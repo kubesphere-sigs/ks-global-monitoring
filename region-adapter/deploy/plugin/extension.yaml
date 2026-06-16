@@ -1,0 +1,17 @@
+# Placeholder KubeSphere extension metadata.
+# Final contents depend on the Whizard alignment contract (implementation-contracts.md §7).
+apiVersion: kubesphere.io/v1alpha1
+kind: Extension
+metadata:
+  name: global-support-region-adapter
+spec:
+  chart:
+    name: global-support-region-adapter
+    version: 0.1.0
+  # TBD: final category, dependencies, and icon once packaging contract is validated.
+  displayName:
+    en: Global Support Region Adapter
+    zh: Global Support 区域适配器
+  description:
+    en: Region Adapter for KubeSphere Global monitoring.
+    zh: KubeSphere Global 监控的区域适配器。

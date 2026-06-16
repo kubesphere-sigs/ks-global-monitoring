@@ -1,0 +1,28 @@
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: global-support-region-adapter
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources: {}
+
+config:
+  region: ""
+  queryBackendType: ""
+  prometheusBaseURL: ""
+  queryTimeout: 30s
+  collectInterval: 30s
+  freshnessThreshold: 90s
+  listenAddress: ":8080"
+  metricsPath: "/metrics"
+  metricGroups: []
