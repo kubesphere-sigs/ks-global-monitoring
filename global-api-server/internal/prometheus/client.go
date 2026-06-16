@@ -1,24 +1,36 @@
-// Package prometheus provides a Prometheus query client for global-api-server.
+// Package prometheus defines the Global Prometheus query client contract.
 package prometheus
 
 import (
+	"context"
+	"fmt"
+	"time"
+
 	"github.com/Gentleelephant/global-support/global-api-server/internal/config"
-	"github.com/prometheus/client_golang/api"
 )
 
-// Client is the Prometheus query client interface. It is intentionally empty
-// while the package is a stub; methods will be added in Task D3.
-type Client interface{}
-
-type stubClient struct {
-	api api.Client
+// client is the production Prometheus query client.
+type client struct {
+	baseURL string
+	timeout time.Duration
 }
 
-// NewClient creates a new stub Prometheus client from configuration.
+// NewClient returns a Client backed by Global Prometheus configured in cfg.
 func NewClient(cfg *config.Config) (Client, error) {
-	c, err := api.NewClient(api.Config{Address: cfg.PrometheusURL})
-	if err != nil {
-		return nil, err
-	}
-	return stubClient{api: c}, nil
+	return &client{
+		baseURL: cfg.PrometheusURL,
+		timeout: cfg.QueryTimeout,
+	}, nil
+}
+
+// InstantQuery performs an instant query. The real response parsing will be
+// implemented once the Global Prometheus query contract is validated.
+func (c *client) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
+	return nil, fmt.Errorf("instant query not yet implemented: %q", expr)
+}
+
+// RangeQuery performs a range query. The real response parsing will be
+// implemented once the Global Prometheus query contract is validated.
+func (c *client) RangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]Series, error) {
+	return nil, fmt.Errorf("range query not yet implemented: %q", expr)
 }

@@ -3,7 +3,6 @@ module github.com/Gentleelephant/global-support/global-api-server
 go 1.24
 
 require (
-	github.com/prometheus/client_golang v1.20.5
 	github.com/stretchr/testify v1.11.1
 	gopkg.in/yaml.v3 v3.0.1
 )
