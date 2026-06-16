@@ -104,7 +104,19 @@ prometheus_base_url: "http://thanos:9090"
 	cfg, err := Load(p)
 	require.NoError(t, err)
 	assert.Equal(t, 30*time.Second, cfg.CollectInterval)
+	assert.Equal(t, 90*time.Second, cfg.FreshnessThreshold)
 	assert.Equal(t, 30*time.Second, cfg.QueryTimeout)
 	assert.Equal(t, ":8080", cfg.ListenAddress)
 	assert.Equal(t, "/metrics", cfg.MetricsPath)
+}
+
+func TestLoad_FreshnessThresholdEnvOverride(t *testing.T) {
+	t.Setenv("REGION_ADAPTER_FRESHNESS_THRESHOLD", "120s")
+	p := writeTemp(t, "config.yaml", `
+region: "region-a"
+prometheus_base_url: "http://thanos:9090"
+`)
+	cfg, err := Load(p)
+	require.NoError(t, err)
+	assert.Equal(t, 120*time.Second, cfg.FreshnessThreshold)
 }

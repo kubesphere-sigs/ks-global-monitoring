@@ -32,6 +32,11 @@ type Config struct {
 	// (spec §7.6). Env: REGION_ADAPTER_COLLECT_INTERVAL.
 	CollectInterval time.Duration `yaml:"collect_interval"`
 
+	// FreshnessThreshold bounds how old the last successful collection may be
+	// before /readyz reports not-ready. Defaults to 3 * CollectInterval.
+	// Env: REGION_ADAPTER_FRESHNESS_THRESHOLD.
+	FreshnessThreshold time.Duration `yaml:"freshness_threshold"`
+
 	// ListenAddress is the HTTP listen address for /metrics, /healthz, /readyz.
 	// Env: REGION_ADAPTER_LISTEN_ADDRESS.
 	ListenAddress string `yaml:"listen_address"`
@@ -61,6 +66,9 @@ func (c *Config) Validate() error {
 	if c.QueryTimeout < 0 {
 		return fmt.Errorf("config: query_timeout must be non-negative, got %s", c.QueryTimeout)
 	}
+	if c.FreshnessThreshold < 0 {
+		return fmt.Errorf("config: freshness_threshold must be non-negative, got %s", c.FreshnessThreshold)
+	}
 	return nil
 }
 
@@ -72,6 +80,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.QueryTimeout == 0 {
 		c.QueryTimeout = 30 * time.Second
+	}
+	if c.FreshnessThreshold == 0 {
+		c.FreshnessThreshold = 3 * c.CollectInterval
 	}
 	if c.ListenAddress == "" {
 		c.ListenAddress = ":8080"

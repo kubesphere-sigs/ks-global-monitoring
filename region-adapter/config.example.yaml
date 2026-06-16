@@ -7,6 +7,7 @@ query_backend_type: "kubesphere-global-monitoring"  # validated later
 prometheus_base_url: "http://thanos-query.kubesphere-monitoring-system.svc:9090"  # validated later
 query_timeout: "30s"
 collect_interval: "30s"                  # recommended 30s-60s per spec §7.6
+freshness_threshold: "90s"               # defaults to 3 * collect_interval
 listen_address: ":8080"
 metrics_path: "/metrics"
 metric_groups:                           # collector group list per spec §7.3

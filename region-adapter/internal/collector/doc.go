@@ -1,6 +1,7 @@
-// Package collector will orchestrate per-cycle metric-group collection.
+// Package collector orchestrates one collection cycle.
 //
-// It is intentionally empty in the skeleton phase. Implementation is task B10,
-// blocked on B1 (query endpoint) and B8 (frozen metric contract).
-// See task-breakdown.md B10.
+// The concrete query/transform logic is intentionally left as stubs because
+// the Region query contract has not yet been validated (tasks B1/B8/B10).
+// Cycle provides the scheduler.Collector implementation that wires a QueryFunc
+// into the exporter and selfmetrics packages.
 package collector

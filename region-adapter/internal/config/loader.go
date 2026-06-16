@@ -65,6 +65,13 @@ func applyEnv(c *Config) error {
 		}
 		c.CollectInterval = d
 	}
+	if v, ok := os.LookupEnv(envPrefix + "FRESHNESS_THRESHOLD"); ok {
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			return fmt.Errorf("config: env %s%s: invalid duration %q", envPrefix, "FRESHNESS_THRESHOLD", v)
+		}
+		c.FreshnessThreshold = d
+	}
 	if v, ok := os.LookupEnv(envPrefix + "LISTEN_ADDRESS"); ok {
 		c.ListenAddress = v
 	}
