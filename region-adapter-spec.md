@@ -1,0 +1,646 @@
+# Region Adapter Specification
+
+## 1. Purpose
+
+This document is the consolidated implementation specification for the Region Adapter in phase 1.
+
+It combines the previous module-design and metric-contract documents into one place so that implementation can proceed without switching between multiple files.
+
+## 2. Runtime Role
+
+The Region Adapter is a Region-side component that:
+
+- reads pre-aggregated monitoring metrics from the Region unified monitoring query layer
+- converts them into the Global metric contract
+- exposes them as Prometheus metrics
+- reports its own health and collection status
+
+The recommended implementation is:
+
+- for multi-cluster Regions, KubeSphere global monitoring acts as the required Region-level query layer
+- Prometheus recording rules calculate most Region-local summary metrics
+- a lightweight Go adapter queries those rule results and exposes them on `/metrics`
+- Region Prometheus or Prometheus Agent scrapes the adapter and remote_writes summary metrics to Global Prometheus
+
+## 3. Design Goals
+
+- reuse existing Region monitoring as much as possible
+- reuse KubeSphere Region global monitoring as the default data source for multi-cluster Regions
+- keep adapter logic thin
+- avoid recalculating raw metrics in Go when PromQL can already do it
+- isolate Global integration logic from Prometheus configuration
+- make future metric additions low-risk
+
+## 4. Non-Goals
+
+- not a replacement for Region monitoring stack
+- not a full raw metrics exporter
+- not a generic observability pipeline
+- not a long-term storage system
+
+## 5. Runtime Position
+
+```text
+Region Monitoring Stack
+  -> Region Global Monitoring query layer
+  -> Prometheus recording rules produce global_* summary metrics
+  -> Region Adapter queries global_* metrics from the unified query layer and exposes /metrics
+  -> Region Prometheus or Prometheus Agent scrapes adapter metrics
+  -> Region Prometheus or Prometheus Agent remote_writes to Global Prometheus
+```
+
+## 6. High-Level Module Layout
+
+Recommended modules:
+
+1. `config`
+2. `prometheus_client`
+3. `collector`
+4. `transformer`
+5. `exporter`
+6. `scheduler`
+7. `self_metrics`
+8. `health`
+
+## 7. Module Responsibilities
+
+### 7.1 config
+
+Responsibilities:
+
+- load Region identity
+- load query list or metric group definitions
+- load collection interval and timeout settings
+- load adapter listener settings
+- optionally load sender-discovery hints for Region Prometheus integration
+
+Suggested config fields:
+
+- `region`
+- `query_backend_type`
+- `prometheus_base_url`
+- `query_timeout`
+- `collect_interval`
+- `listen_address`
+- `metrics_path`
+- `metric_groups`
+
+### 7.2 prometheus_client
+
+Responsibilities:
+
+- call the Region unified monitoring query API
+- query precomputed `global_*` metrics
+- support instant query for current snapshots
+- optionally support range query if future requirements need it
+
+Recommended API surface:
+
+- `Query(ctx, expr string) ([]Sample, error)`
+- `QueryMetricGroup(ctx, group MetricGroup) ([]Sample, error)`
+
+The client should not embed business logic beyond API invocation and basic response parsing.
+
+Phase-1 backend rule:
+
+- for multi-cluster Regions, the backend must be KubeSphere global monitoring
+- direct per-member Prometheus querying is not a supported phase-1 architecture
+
+### 7.3 collector
+
+Responsibilities:
+
+- define which metric groups are collected in one cycle
+- call Prometheus client for each required metric group
+- group results by page-oriented domain
+- enforce collection ordering if needed
+
+Suggested metric groups:
+
+- `platform_overview`
+- `zone_resources`
+- `cluster_resources`
+- `node_summary`
+- `compute_node_summary`
+- `control_plane`
+- `workspace_usage`
+- `namespace_usage`
+- `adapter_status`
+
+### 7.4 transformer
+
+Responsibilities:
+
+- normalize Prometheus samples into the Global metric contract
+- validate required labels
+- inject static Region metadata if missing
+- filter unexpected or high-cardinality labels
+- map internal query names to final metric names if needed
+
+Transformation rules:
+
+- keep metric names stable
+- ensure all required labels are present
+- drop unsupported dimensions
+- reject malformed records rather than exposing ambiguous data
+
+### 7.5 exporter
+
+Responsibilities:
+
+- expose transformed metrics on `/metrics`
+- keep the latest successfully collected snapshot in memory
+- export adapter self metrics together with summary metrics
+- ensure metrics are safe for Prometheus scraping
+
+Recommended behavior:
+
+- only publish the latest valid collection result
+- preserve previous valid values if a single collection cycle fails
+- expose collection freshness so stale data can be detected
+
+Export model:
+
+- use Prometheus exposition format
+- let Region Prometheus or Prometheus Agent scrape the adapter
+- let Region Prometheus or Prometheus Agent handle Remote Write to Global
+
+### 7.6 scheduler
+
+Responsibilities:
+
+- run collection cycles periodically
+- avoid overlapping runs
+- support jitter to avoid synchronized bursts across Regions
+
+Recommended cycle:
+
+- `30s` to `60s`
+
+Recommended protections:
+
+- single-flight execution per adapter instance
+- per-cycle timeout
+- cycle duration self-metrics
+
+### 7.7 self_metrics
+
+Responsibilities:
+
+- expose adapter operational metrics on `/metrics`
+- help troubleshoot adapter health and performance
+
+Minimum self metrics:
+
+- `global_region_adapter_up`
+- `global_region_adapter_last_collect_timestamp_seconds`
+- `global_region_adapter_last_successful_collect_timestamp_seconds`
+- `global_region_adapter_collection_duration_seconds`
+- `global_region_adapter_query_failure_total`
+- `global_region_adapter_exported_series_total`
+
+### 7.8 health
+
+Responsibilities:
+
+- expose `/healthz`
+- expose `/readyz`
+- reflect whether configuration is loaded, Prometheus is reachable, and last successful collection is within freshness threshold
+
+Suggested health semantics:
+
+- healthy: configuration loaded and recent successful cycle exists
+- degraded: config loaded but recent collection failed
+- unhealthy: cannot initialize or cannot reach Region monitoring for sustained time
+
+For phase 1, inability to reach the Region global monitoring query layer in a multi-cluster Region should be treated as an adapter dependency failure.
+
+## 8. Execution Flow
+
+One adapter cycle should be:
+
+1. scheduler starts a cycle
+2. collector queries configured metric groups
+3. transformer validates and normalizes samples
+4. exporter updates the in-memory metrics snapshot
+5. self metrics are updated
+6. health state is refreshed
+
+## 9. Why Go Adapter Is Still Needed
+
+Prometheus CR resources alone can calculate summary metrics, but they are weak at:
+
+- adapter operational health
+- result normalization
+- stable summary exposition
+- future metric contract changes
+
+In addition, for multi-cluster Regions the adapter should rely on KubeSphere global monitoring as the Region aggregation source instead of rebuilding aggregation by querying every member cluster independently.
+
+Therefore, the adapter should remain a small Go service even if most calculations are expressed as recording rules.
+
+## 10. What Should Be Implemented In Prometheus Rules vs Go
+
+### Put In Prometheus Rules
+
+- CPU, memory, storage aggregation
+- cluster, zone, workspace, namespace summaries
+- control plane summary metrics
+- pod and workload aggregated counts
+- ranking base metrics
+
+### Put In Go Adapter
+
+- query orchestration
+- validation
+- label normalization
+- in-memory summary exposition
+- adapter self-metrics
+- health endpoints
+
+## 11. Error Handling Strategy
+
+Failures should be classified into:
+
+- query failure
+- transform failure
+- export update failure
+
+Recommended behavior:
+
+- query failure: fail current group, mark cycle degraded
+- transform failure: drop invalid records, count them, fail cycle if threshold exceeded
+- export update failure: keep last valid snapshot and mark freshness degradation
+
+## 12. Deployment Recommendation
+
+Recommended deployment shape:
+
+- one adapter deployment per Region
+- one replica in phase 1 unless HA is required
+- separate configuration per Region
+- a scrape configuration from Region Prometheus or Prometheus Agent to the adapter `/metrics` endpoint
+- a Remote Write configuration from Region Prometheus or Prometheus Agent to Global Prometheus
+
+Phase-1 prerequisite:
+
+- for multi-cluster Regions, enable KubeSphere global monitoring before deploying the adapter
+
+Recommended runtime properties:
+
+- low CPU and memory footprint
+- stateless process
+- no long-term local storage
+
+## 13. Security Considerations
+
+- do not embed secrets directly in code
+- use TLS for Region sender to Global Prometheus communication
+- restrict what metrics are exposed
+- avoid leaking user or tenant sensitive identifiers beyond required labels
+
+## 14. Common Labels
+
+All metrics should use a controlled label set.
+
+Required common labels:
+
+- `region`
+- `zone`
+- `cluster`
+
+Optional labels depending on metric scope:
+
+- `workspace`
+- `namespace`
+- `component`
+- `node_role`
+- `resource_type`
+- `rank_type`
+
+Rules:
+
+- use stable names, not display aliases
+- do not use pod UID, container ID, request ID, or other high-cardinality labels
+
+## 15. Adapter Self Metrics
+
+These metrics are required for data validity and troubleshooting.
+
+- `global_region_adapter_up`
+  - type: gauge
+  - meaning: adapter process health
+  - labels: `region`
+
+- `global_region_adapter_last_collect_timestamp_seconds`
+  - type: gauge
+  - meaning: unix timestamp of the last collection attempt
+  - labels: `region`
+
+- `global_region_adapter_last_successful_collect_timestamp_seconds`
+  - type: gauge
+  - meaning: unix timestamp of the last successful collection
+  - labels: `region`
+
+- `global_region_adapter_query_failure_total`
+  - type: counter
+  - meaning: total query failures
+  - labels: `region`
+
+- `global_region_adapter_exported_series_total`
+  - type: gauge
+  - meaning: total series currently exposed by the adapter
+  - labels: `region`
+
+## 16. Summary Metric Contract
+
+### 16.1 Region-Level Metrics
+
+Required for Region overview and global overview pages.
+
+- `global_region_cpu_usage_cores`
+- `global_region_cpu_requests_cores`
+- `global_region_cpu_limits_cores`
+- `global_region_cpu_capacity_cores`
+- `global_region_memory_usage_bytes`
+- `global_region_memory_requests_bytes`
+- `global_region_memory_limits_bytes`
+- `global_region_memory_capacity_bytes`
+- `global_region_storage_usage_bytes`
+- `global_region_storage_capacity_bytes`
+- `global_region_node_total`
+- `global_region_node_ready_total`
+- `global_region_cluster_total`
+
+Minimum labels:
+
+- `region`
+
+### 16.2 Zone-Level Metrics
+
+Required for zone-based physical resource monitoring.
+
+- `global_zone_cpu_usage_cores`
+- `global_zone_cpu_requests_cores`
+- `global_zone_cpu_limits_cores`
+- `global_zone_cpu_capacity_cores`
+- `global_zone_memory_usage_bytes`
+- `global_zone_memory_requests_bytes`
+- `global_zone_memory_limits_bytes`
+- `global_zone_memory_capacity_bytes`
+- `global_zone_storage_usage_bytes`
+- `global_zone_storage_capacity_bytes`
+- `global_zone_node_total`
+- `global_zone_node_ready_total`
+- `global_zone_cluster_total`
+
+Minimum labels:
+
+- `region`
+- `zone`
+
+### 16.3 Cluster-Level Metrics
+
+Required for cluster list, resource ranking, and cross-Region aggregation.
+
+- `global_cluster_cpu_usage_cores`
+- `global_cluster_cpu_requests_cores`
+- `global_cluster_cpu_limits_cores`
+- `global_cluster_cpu_capacity_cores`
+- `global_cluster_memory_usage_bytes`
+- `global_cluster_memory_requests_bytes`
+- `global_cluster_memory_limits_bytes`
+- `global_cluster_memory_capacity_bytes`
+- `global_cluster_storage_usage_bytes`
+- `global_cluster_storage_capacity_bytes`
+- `global_cluster_node_total`
+- `global_cluster_node_ready_total`
+- `global_cluster_pod_total`
+- `global_cluster_running_pod_total`
+- `global_cluster_workload_total`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+
+### 16.4 Node-Level Metrics
+
+Required for cluster node and compute node views.
+
+- `global_node_cpu_usage_cores`
+- `global_node_cpu_allocatable_cores`
+- `global_node_memory_usage_bytes`
+- `global_node_memory_allocatable_bytes`
+- `global_node_pod_total`
+- `global_node_pod_capacity`
+- `global_node_ready`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+- `node`
+
+Recommended labels:
+
+- `node_role`
+  - values such as `worker`, `control-plane`, `compute`
+
+### 16.5 Compute Node Metrics
+
+If "compute node" in the requirement refers to GPU or AI compute nodes, the adapter should also expose:
+
+- `global_compute_node_total`
+- `global_compute_node_ready_total`
+- `global_compute_gpu_total`
+- `global_compute_gpu_allocatable`
+- `global_compute_gpu_used`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+
+### 16.6 Control Plane Metrics
+
+Required by the phase-1 monitoring tabs.
+
+#### etcd
+
+- `global_etcd_up`
+- `global_etcd_has_leader`
+- `global_etcd_backend_commit_duration_seconds_p99`
+- `global_etcd_request_failures_total`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+- `component="etcd"`
+
+#### API Server
+
+- `global_apiserver_request_qps`
+- `global_apiserver_request_duration_seconds_p99`
+- `global_apiserver_request_errors_total`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+- `component="apiserver"`
+
+#### Scheduler
+
+- `global_scheduler_schedule_attempts_total`
+- `global_scheduler_e2e_scheduling_duration_seconds_p99`
+- `global_scheduler_schedule_failures_total`
+
+Minimum labels:
+
+- `region`
+- `zone`
+- `cluster`
+- `component="scheduler"`
+
+### 16.7 Workspace-Level Metrics
+
+Required because phase-1 includes workspace or enterprise-space resource usage views.
+
+- `global_workspace_cpu_used_cores`
+- `global_workspace_memory_used_bytes`
+- `global_workspace_storage_used_bytes`
+- `global_workspace_pod_total`
+- `global_workspace_running_pod_total`
+- `global_workspace_workload_total`
+- `global_workspace_namespace_total`
+
+Minimum labels:
+
+- `region`
+- `workspace`
+
+Optional if workspace spans multiple zones or clusters:
+
+- `zone`
+- `cluster`
+
+### 16.8 Namespace or Project-Level Metrics
+
+Required because phase-1 includes namespace management, project permissions, and resource usage views.
+
+- `global_namespace_cpu_used_cores`
+- `global_namespace_memory_used_bytes`
+- `global_namespace_storage_used_bytes`
+- `global_namespace_pod_total`
+- `global_namespace_running_pod_total`
+- `global_namespace_workload_total`
+
+Minimum labels:
+
+- `region`
+- `workspace`
+- `namespace`
+
+Optional labels:
+
+- `zone`
+- `cluster`
+
+### 16.9 Ranking Metrics
+
+Phase-1 explicitly requires CPU and memory top 10 and resource usage ranking.
+
+The adapter can satisfy this in one of two ways:
+
+#### Option A: Expose Base Metrics Only
+
+Expose cluster, workspace, and namespace usage metrics. Global computes top-N using PromQL.
+
+This is the preferred option because:
+
+- metric semantics stay clean
+- ranking remains query-time and flexible
+
+#### Option B: Expose Precomputed Ranking Candidates
+
+If query performance becomes a problem, the adapter can also expose:
+
+- `global_rank_candidate_cpu_usage`
+- `global_rank_candidate_memory_usage`
+
+Labels:
+
+- `region`
+- `zone`
+- `cluster`
+- `workspace`
+- `namespace`
+- `rank_type`
+
+Phase-1 recommendation:
+
+- start with Option A
+
+## 17. Minimum Required Dataset
+
+If the team needs a strict minimum set to start implementation, the adapter must at least provide:
+
+### Platform Monitoring Minimum
+
+- Region CPU and memory usage/capacity
+- Zone CPU and memory usage/capacity
+- cluster CPU and memory usage/capacity
+- cluster node totals and ready totals
+- cluster pod totals and running pod totals
+- node CPU and memory usage
+- etcd summary metrics
+- API Server summary metrics
+- scheduler summary metrics
+- adapter status metrics
+
+### Business Resource Minimum
+
+- workspace CPU, memory, storage used
+- workspace pod count
+- workspace workload count
+- namespace CPU, memory, storage used
+- namespace pod count
+- namespace workload count
+
+## 18. Data That Should Not Be Exposed In Phase 1
+
+Do not expose:
+
+- per-pod raw time series
+- per-container raw time series
+- full workload raw time series
+- business application custom metrics
+- logs, traces, and events as monitoring metrics
+- hard quota metrics in phase-1 monitoring implementation
+
+## 19. Phase-1 Implementation Sequence
+
+1. define final `global_*` summary metric names
+2. ensure KubeSphere global monitoring is enabled for multi-cluster Regions
+3. add Region Prometheus recording rules
+4. implement thin Go adapter query and exposition loop
+5. validate adapter `/metrics` output in Region
+6. configure Region Prometheus or Prometheus Agent scrape and Remote Write
+7. implement Global Prometheus receiver and API queries
+
+## 20. Final Recommendation
+
+The best phase-1 implementation is not pure Prometheus CR and not heavy custom code. It is:
+
+- Prometheus recording rules for most metric computation
+- a thin Go Region Adapter for collection, normalization, and exposition
+- Region Prometheus or Prometheus Agent for scrape and Remote Write delivery
+
+This keeps computation where Prometheus is strong and keeps integration where an application service is more appropriate.
