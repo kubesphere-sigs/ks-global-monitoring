@@ -262,3 +262,4 @@ fabric.properties
 # Chart dependencies
 **/charts/*.tgz
 
+.worktrees/
