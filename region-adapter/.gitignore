@@ -1,0 +1,8 @@
+# Compiled binary
+region-adapter
+
+# Test binary
+*.test
+
+# Output of go coverage
+*.out

@@ -5,9 +5,10 @@ unified Global API for metrics, Region metadata, and health.
 
 ## Status
 
-Skeleton phase (Task D1). The config loader, Prometheus query client, and all
-HTTP handlers except `/healthz` are intentionally stubbed — full implementations
-are covered by later tasks D2-D4.
+Phase-1 skeleton complete (Tasks D1/D2). The config loader and Prometheus query
+client interface are implemented. All page-oriented HTTP handlers return
+placeholder `501 Not Implemented` responses until the Global Prometheus query
+contract and API semantics are finalized.
 
 ## Build
 
@@ -15,25 +16,35 @@ are covered by later tasks D2-D4.
 
 ## Run
 
-    go run ./cmd/global-api-server
+    go run ./cmd/global-api-server -config config.example.yaml
 
-A config path may be provided with `--config <path>` or via the
-`GLOBAL_API_SERVER_CONFIG` environment variable. The skeleton currently returns
-defaults and does not read the file; config loading is implemented in Task D2.
+A config path may be provided with `-config <path>` or via the
+`GLOBAL_API_SERVER_CONFIG` environment variable.
 
 ## Endpoints
 
-| Path              | Status      | Description                                  |
-|-------------------|-------------|----------------------------------------------|
-| `/api/v1/query`   | placeholder | PromQL-compatible instant query proxy (D3)   |
-| `/api/v1/regions` | placeholder | List registered Regions and their status (D4)|
-| `/healthz`        | implemented | Liveness probe                               |
-| `/readyz`         | placeholder | Readiness probe (D4)                         |
-| `/metrics`        | placeholder | Prometheus self-metrics (D4)                 |
+All routes are registered under `/kapis/global-monitoring/v1alpha1`.
+
+| Path                                              | Status      | Description                                  |
+|---------------------------------------------------|-------------|----------------------------------------------|
+| `GET /healthz`                                    | implemented | Liveness probe                               |
+| `GET /regions`                                    | placeholder | List visible Regions                         |
+| `GET /regions/{region}/overview`                  | placeholder | Region overview                              |
+| `GET /regions/{region}/zones`                     | placeholder | Zone summaries                               |
+| `GET /regions/{region}/clusters`                  | placeholder | Cluster summaries                            |
+| `GET /regions/{region}/clusters/{cluster}/nodes`  | placeholder | Cluster node summaries                       |
+| `GET /regions/{region}/nodes/{node}`              | placeholder | Node summary                                 |
+| `GET /regions/{region}/control-plane`             | placeholder | etcd/API server/scheduler summary            |
+| `GET /rankings`                                   | placeholder | CPU/memory top-N                             |
+| `GET /workspaces/{workspace}/usage`               | placeholder | Workspace usage summary                      |
+| `GET /namespaces/{namespace}/usage`               | placeholder | Namespace usage summary                      |
+| `GET /status`                                     | placeholder | Global dependency health                     |
 
 ## Layout
 
 - `cmd/global-api-server/` - Service entrypoint and graceful shutdown.
-- `internal/config/` - Config loading (Task D2).
-- `internal/prometheus/` - Region Prometheus query client (Task D3).
-- `internal/server/` - HTTP handlers and routing (Task D4).
+- `internal/config/` - Config loading with env overrides and validation.
+- `internal/prometheus/` - Global Prometheus query client interface and mock.
+- `internal/server/` - HTTP handlers and routing.
+- `internal/handlers/` - Page-oriented API handlers.
+- `internal/response/` - Shared response models.

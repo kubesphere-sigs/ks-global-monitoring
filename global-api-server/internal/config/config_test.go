@@ -40,3 +40,35 @@ func TestLoad_RequiresPrometheusURL(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "prometheus_url is required")
 }
+
+func TestLoad_EnvOverrides(t *testing.T) {
+	t.Setenv("GLOBAL_REGION", "env-region")
+	t.Setenv("GLOBAL_API_SERVER_LISTEN_ADDRESS", ":9091")
+	t.Setenv("GLOBAL_PROMETHEUS_URL", "http://env-prom:9090")
+	t.Setenv("GLOBAL_API_SERVER_QUERY_TIMEOUT", "45s")
+	t.Setenv("GLOBAL_API_SERVER_API_PREFIX", "/env/prefix")
+
+	cfg, err := Load("")
+	require.NoError(t, err)
+	assert.Equal(t, "env-region", cfg.Region)
+	assert.Equal(t, ":9091", cfg.ListenAddress)
+	assert.Equal(t, "http://env-prom:9090", cfg.PrometheusURL)
+	assert.Equal(t, 45*time.Second, cfg.QueryTimeout)
+	assert.Equal(t, "/env/prefix", cfg.APIPrefix)
+}
+
+func TestLoad_EnvOverridesFile(t *testing.T) {
+	p := writeTempConfig(t, `
+region: "file-region"
+prometheus_url: "http://file-prom:9090"
+query_timeout: "10s"
+`)
+	t.Setenv("GLOBAL_PROMETHEUS_URL", "http://env-prom:9090")
+	t.Setenv("GLOBAL_API_SERVER_QUERY_TIMEOUT", "20s")
+
+	cfg, err := Load(p)
+	require.NoError(t, err)
+	assert.Equal(t, "file-region", cfg.Region)
+	assert.Equal(t, "http://env-prom:9090", cfg.PrometheusURL)
+	assert.Equal(t, 20*time.Second, cfg.QueryTimeout)
+}

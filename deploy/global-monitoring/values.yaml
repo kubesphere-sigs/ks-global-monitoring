@@ -33,6 +33,5 @@ prometheus:
     type: ClusterIP
     port: 9090
   retention: 15d
-  storage: 10Gi
   resources: {}
   enableRemoteWriteReceiver: true
