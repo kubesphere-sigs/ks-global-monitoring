@@ -18,9 +18,9 @@ The Region Adapter is a Region-side component that:
 The recommended implementation is:
 
 - for multi-cluster Regions, KubeSphere global monitoring acts as the required Region-level query layer
-- Prometheus recording rules calculate most Region-local summary metrics
-- a lightweight Go adapter queries those rule results and exposes them on `/metrics`
-- Region Prometheus or Prometheus Agent scrapes the adapter and remote_writes summary metrics to Global Prometheus
+- Host-side Region monitoring is treated primarily as a unified query frontend
+- a lightweight Go adapter queries fixed validated PromQL expressions from the unified query layer and exposes the final summary metrics on `/metrics`
+- existing Region Vector Aggregator scrapes the adapter and remote_writes summary metrics to Global Prometheus through plugin-provided Secret configuration
 
 ## 3. Design Goals
 
@@ -43,10 +43,10 @@ The recommended implementation is:
 ```text
 Region Monitoring Stack
   -> Region Global Monitoring query layer
-  -> Prometheus recording rules produce global_* summary metrics
-  -> Region Adapter queries global_* metrics from the unified query layer and exposes /metrics
-  -> Region Prometheus or Prometheus Agent scrapes adapter metrics
-  -> Region Prometheus or Prometheus Agent remote_writes to Global Prometheus
+  -> Region Adapter queries fixed validated PromQL expressions from the unified query layer
+  -> Region Adapter exposes final /metrics
+  -> Existing Region Vector Aggregator scrapes adapter metrics
+  -> Existing Region Vector Aggregator remote_writes to Global Prometheus
 ```
 
 ## 6. High-Level Module Layout
@@ -72,7 +72,7 @@ Responsibilities:
 - load query list or metric group definitions
 - load collection interval and timeout settings
 - load adapter listener settings
-- optionally load sender-discovery hints for Region Prometheus integration
+- optionally load Vector Aggregator integration hints
 
 Suggested config fields:
 
@@ -90,7 +90,8 @@ Suggested config fields:
 Responsibilities:
 
 - call the Region unified monitoring query API
-- query precomputed `global_*` metrics
+- query precomputed `global_*` metrics where available
+- query validated fixed expressions where rules are not the best phase-1 fit
 - support instant query for current snapshots
 - optionally support range query if future requirements need it
 
@@ -162,8 +163,8 @@ Recommended behavior:
 Export model:
 
 - use Prometheus exposition format
-- let Region Prometheus or Prometheus Agent scrape the adapter
-- let Region Prometheus or Prometheus Agent handle Remote Write to Global
+- let existing Region Vector Aggregator scrape the adapter
+- let existing Region Vector Aggregator handle Remote Write to Global
 
 ### 7.6 scheduler
 
@@ -237,21 +238,16 @@ Prometheus CR resources alone can calculate summary metrics, but they are weak a
 
 In addition, for multi-cluster Regions the adapter should rely on KubeSphere global monitoring as the Region aggregation source instead of rebuilding aggregation by querying every member cluster independently.
 
-Therefore, the adapter should remain a small Go service even if most calculations are expressed as recording rules.
+Therefore, the adapter should remain a small Go service even if metric computation is primarily implemented through fixed PromQL queries.
 
-## 10. What Should Be Implemented In Prometheus Rules vs Go
+## 10. What Should Be Implemented In Go Adapter
 
-### Put In Prometheus Rules
-
-- CPU, memory, storage aggregation
-- cluster, zone, workspace, namespace summaries
-- control plane summary metrics
-- pod and workload aggregated counts
-- ranking base metrics
+The default phase-1 implementation should keep metric production in the Adapter through fixed PromQL queries plus normalization and exposition logic.
 
 ### Put In Go Adapter
 
 - query orchestration
+- fixed PromQL expression execution
 - validation
 - label normalization
 - in-memory summary exposition
@@ -279,8 +275,9 @@ Recommended deployment shape:
 - one adapter deployment per Region
 - one replica in phase 1 unless HA is required
 - separate configuration per Region
-- a scrape configuration from Region Prometheus or Prometheus Agent to the adapter `/metrics` endpoint
-- a Remote Write configuration from Region Prometheus or Prometheus Agent to Global Prometheus
+- per-metric-group configuration that points to fixed query expressions
+- a Secret for existing Vector Aggregator to load scrape and Remote Write configuration
+- adapter service exposure for existing Vector Aggregator scraping
 
 Phase-1 prerequisite:
 
@@ -295,7 +292,7 @@ Recommended runtime properties:
 ## 13. Security Considerations
 
 - do not embed secrets directly in code
-- use TLS for Region sender to Global Prometheus communication
+- use TLS for Vector Aggregator sender to Global Prometheus communication
 - restrict what metrics are exposed
 - avoid leaking user or tenant sensitive identifiers beyond required labels
 
@@ -629,18 +626,17 @@ Do not expose:
 
 1. define final `global_*` summary metric names
 2. ensure KubeSphere global monitoring is enabled for multi-cluster Regions
-3. add Region Prometheus recording rules
-4. implement thin Go adapter query and exposition loop
-5. validate adapter `/metrics` output in Region
-6. configure Region Prometheus or Prometheus Agent scrape and Remote Write
-7. implement Global Prometheus receiver and API queries
+3. implement thin Go adapter query and exposition loop
+4. validate adapter `/metrics` output in Region
+5. provide Vector Aggregator Secret configuration for scrape and Remote Write
+6. implement Global Prometheus receiver and API queries
 
 ## 20. Final Recommendation
 
 The best phase-1 implementation is not pure Prometheus CR and not heavy custom code. It is:
 
-- Prometheus recording rules for most metric computation
 - a thin Go Region Adapter for collection, normalization, and exposition
-- Region Prometheus or Prometheus Agent for scrape and Remote Write delivery
+- Adapter-side fixed validated PromQL queries against the Region unified query layer
+- existing Vector Aggregator for scrape and Remote Write delivery
 
-This keeps computation where Prometheus is strong and keeps integration where an application service is more appropriate.
+This keeps the Region dependency surface simple and keeps integration where an application service is more appropriate.

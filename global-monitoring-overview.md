@@ -132,18 +132,18 @@ Conclusion:
 The final agreed architecture is:
 
 - each Region keeps its existing monitoring stack and raw metrics storage
-- for multi-cluster Regions, KubeSphere global monitoring acts as the Region-level unified monitoring query layer
+- for multi-cluster Regions, KubeSphere global monitoring on Host acts primarily as the Region-level unified monitoring query layer
 - a new Region-side adapter/plugin calculates the monitoring data required by Global from that Region-level unified query layer
 - the adapter exposes calculated monitoring metrics in Prometheus format
-- a Region-side Prometheus or Prometheus Agent scrapes the adapter metrics and remote_writes them to Global Prometheus
+- the existing Region Vector Aggregator loads plugin-provided Secret configuration, scrapes the adapter metrics, and remote_writes them to Global Prometheus
 - Global provides an API Server for frontend access
 - Global provides a Prometheus instance to store summary metrics and support query and aggregation
 
 High-level role split:
 
 - Region keeps raw monitoring and local detailed observability
-- Region global monitoring provides Region-internal multi-cluster aggregation
-- Region Adapter computes and exports Global-facing summary metrics
+- Region global monitoring provides Region-internal unified query capability
+- Region Adapter performs the final Global-facing summary production
 - Global stores summary metrics and provides global monitoring APIs
 
 ## 8. High-Level Architecture
@@ -154,7 +154,7 @@ High-level role split:
 | KubeSphere                                | KubeSphere
 | Monitoring Stack + Region Global Monitor  | Monitoring Stack + Region Global Monitor
 | + Adapter Plugin (/metrics)               | + Adapter Plugin (/metrics)
-| + Prometheus / Agent                      | + Prometheus / Agent
+| + Existing Vector Aggregator              | + Existing Vector Aggregator
 +-------------------+                       +-------------------+
           |                                          |
           | remote_write summary metrics             | remote_write summary metrics
@@ -174,7 +174,7 @@ High-level role split:
     |  | Prometheus       |                          |
     |  | - store summary  |                          |
     |  | - PromQL query   |                          |
-    |  | - recording rules|                          |
+    |  | - summary metric store|                     |
     |  +------------------+                          |
     +------------------------------------------------+
 ```
@@ -206,7 +206,7 @@ Region is responsible for:
 - keeping the existing raw monitoring stack
 - for multi-cluster Regions, providing KubeSphere global monitoring as the Region-level unified query layer
 - calculating summary metrics required by Global through the adapter
-- exposing summary metrics for Region-side scrape and Remote Write
+- exposing summary metrics for existing Vector Aggregator scrape and Remote Write
 
 Region is not expected to:
 
@@ -230,6 +230,7 @@ Constraints:
 - the adapter should only expose summary metrics required by phase-1 pages
 - the adapter should be configurable for query expressions and collection interval
 - the adapter should not implement Prometheus Remote Write by itself in phase 1
+- the adapter should use fixed validated PromQL queries against the Region unified query layer as the default phase-1 collection path
 - for multi-cluster Regions, the adapter depends on KubeSphere global monitoring being enabled
 
 ### 11.3 Global API Server
@@ -260,7 +261,6 @@ Responsibilities:
 - store summary metrics from all Regions
 - provide PromQL query capability for Global APIs
 - support short-term history queries for charts
-- provide recording rules for frequently used aggregations
 
 Positioning:
 
@@ -270,12 +270,12 @@ Positioning:
 ## 12. Data Flow
 
 1. Region monitoring stack collects raw metrics as it does today.
-2. For multi-cluster Regions, Region global monitoring provides the unified query layer across host and member clusters.
-3. Region Adapter periodically queries the Region unified monitoring query layer.
-4. Region Adapter calculates Global-required summary metrics.
+2. For multi-cluster Regions, Region global monitoring on Host provides the unified query layer across host and member clusters.
+3. Region Adapter periodically queries the Region unified monitoring query layer using fixed validated PromQL expressions.
+4. Region Adapter calculates the final Global-required summary metrics.
 5. Region Adapter exposes summary metrics on `/metrics`.
-6. Region Prometheus or Prometheus Agent scrapes adapter metrics.
-7. Region Prometheus or Prometheus Agent remote_writes the scraped summary metrics to Global Prometheus.
+6. Existing Region Vector Aggregator loads plugin-provided Secret configuration and scrapes adapter metrics.
+7. Existing Region Vector Aggregator remote_writes the scraped summary metrics to Global Prometheus.
 8. Global Prometheus stores the metrics.
 9. Global API Server queries Prometheus and performs lightweight aggregation.
 10. Frontend queries Global API Server.
@@ -287,8 +287,8 @@ Use a push-based transport model, but do not use Prometheus Pushgateway as the m
 Phase-1 recommendation:
 
 - adapter exposes metrics in Prometheus format
-- Region-side Prometheus or Prometheus Agent scrapes only adapter-produced summary metrics
-- Region-side Prometheus or Prometheus Agent uses Remote Write to send summary metrics to Global Prometheus
+- existing Region Vector Aggregator scrapes only adapter-produced summary metrics through Secret-based configuration
+- existing Region Vector Aggregator uses Remote Write to send summary metrics to Global Prometheus
 - Global Prometheus Remote Write Receiver must be enabled in supported mode
 
 ## 14. Aggregation Boundary
@@ -380,17 +380,16 @@ Recommended guidance:
 
 - use only summary metrics from Region adapters
 - keep retention short in phase 1, such as 7 to 15 days
-- add recording rules for common overview and top-N queries
 - keep labels stable and low-cardinality
 - avoid unbounded labels such as pod UID or container ID in Global metrics
-- prefer Prometheus Agent or Region Prometheus as the Remote Write sender rather than implementing Remote Write inside adapter code
+- prefer existing Vector Aggregator Secret-based delivery rather than modifying existing monitoring plugins or implementing Remote Write inside adapter code
 
 ## 19. Why This Architecture Was Chosen
 
 This design was chosen because it provides a practical balance:
 
 - it reduces invasive changes to the existing Region monitoring path
-- it reuses the existing KubeSphere Region global monitoring capability instead of rebuilding Region-internal aggregation
+- it reuses the existing KubeSphere Region global monitoring unified query capability instead of rebuilding Region-internal aggregation
 - it avoids Global needing to query many Regions synchronously for every page
 - it keeps Global focused on summary visibility and global monitoring entry points
 - it limits storage scope in Global to the metrics required by phase 1
@@ -466,4 +465,3 @@ Do not re-open these questions unless requirements change:
 
 - `region-adapter-spec.md`
 - `global-query-api-design.md`
-- `recording-rules-draft.md`

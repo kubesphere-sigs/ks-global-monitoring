@@ -8,7 +8,7 @@ In the selected architecture:
 
 - Global does not provide a custom metrics ingest API for Region adapters.
 - Region adapters expose Prometheus metrics.
-- Region Prometheus or Prometheus Agent scrapes adapter metrics and remote_writes them to Global Prometheus.
+- Existing Region Vector Aggregator scrapes adapter metrics and remote_writes them to Global Prometheus.
 - Global API Server provides only query-oriented product APIs for the frontend.
 
 ## 2. Scope
@@ -33,7 +33,7 @@ The Global API Server depends on:
 
 - Global Prometheus as the summary metrics store
 - Region adapters producing `global_*` summary metrics
-- Region Prometheus or Prometheus Agent delivering those metrics through Remote Write
+- existing Region Vector Aggregator delivering those metrics through Remote Write
 
 For phase 1:
 
@@ -380,7 +380,6 @@ Use PromQL against Global Prometheus for:
 
 Recommended approach:
 
-- use recording rules for commonly repeated expressions
 - use instant queries for current cards
 - use range queries for trends
 - keep label filtering explicit

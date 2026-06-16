@@ -37,8 +37,8 @@ Phase-1 implementation excludes:
 
 - Region Adapter Go program
 - Region Adapter deployment plugin
-- Region recording rules for `global_*` summary metrics
-- Region scrape and Remote Write configuration validation
+- Vector Aggregator Secret configuration for scrape and Remote Write
+- Region delivery-path validation
 
 ### 3.2 Global Side Deliverables
 
@@ -59,10 +59,11 @@ The development plan assumes the following are already fixed:
 
 - multi-cluster Regions must enable KubeSphere global monitoring
 - Region Adapter depends on the Region unified monitoring query layer
+- Host-side Region monitoring is treated primarily as a unified query frontend
 - Region Adapter is implemented as a thin Go service
 - Region Adapter exposes summary metrics through `/metrics`
-- Region Prometheus or Prometheus Agent scrapes the adapter
-- Region Prometheus or Prometheus Agent remote_writes summary metrics to Global Prometheus
+- existing Region Vector Aggregator scrapes the adapter through Secret-based extension
+- existing Region Vector Aggregator remote_writes summary metrics to Global Prometheus
 - Global Prometheus is the only metrics receiver
 - Global API Server is query-only
 
@@ -101,6 +102,7 @@ Main tasks:
 - confirm minimum required metric contract from `region-adapter-spec.md`
 - refine metric names if needed
 - finalize label requirements
+- decide the fixed PromQL query contract for each metric group
 - remove or reject non-phase-1 fields
 - align metric definitions with Global page requirements
 
@@ -109,24 +111,24 @@ Expected outputs:
 - frozen phase-1 metric contract
 - reduced ambiguity for adapter and API implementation
 
-## 5.3 Workstream C: Region Recording Rules
+## 5.3 Workstream C: Region Query Contract
 
 Goal:
 
-- implement or refine Region-side recording rules for summary metric computation
+- finalize Region-side fixed PromQL query definitions for summary metric computation
 
 Main tasks:
 
-- validate rule expressions against real Region data
+- validate query expressions against real Region data
 - ensure required labels are present
 - confirm workspace and namespace aggregation behavior
 - confirm control plane metric names in real clusters
-- ensure rule outputs are suitable for adapter querying
+- ensure query outputs are suitable for adapter normalization and exposition
 
 Expected outputs:
 
-- usable Region-side recording rules
 - validated PromQL expressions for phase-1 summary metrics
+- frozen Region-side query contract for adapter implementation
 
 ## 5.4 Workstream D: Region Plugin Packaging
 
@@ -140,7 +142,7 @@ Main tasks:
 - define service exposure for `/metrics`
 - integrate adapter deployment with Region plugin structure
 - define required configuration inputs
-- document scrape expectations for Region Prometheus or Prometheus Agent
+- provide and document Vector Aggregator Secret extension configuration
 
 Expected outputs:
 
@@ -219,7 +221,7 @@ Completion criteria:
 
 Completion criteria:
 
-- Region recording rules validated
+- Region query expressions validated
 - Region Adapter exposes stable `/metrics`
 - required self metrics and health endpoints exist
 
@@ -252,7 +254,7 @@ Recommended order:
 
 1. freeze phase-1 metric contract
 2. validate Region global monitoring queryability
-3. implement and validate recording rules
+3. freeze fixed PromQL query definitions
 4. implement thin Region Adapter
 5. package Region Adapter plugin
 6. deploy Global Prometheus receiver
@@ -266,7 +268,7 @@ Recommended order:
 
 - KubeSphere global monitoring enabled in multi-cluster Regions
 - access to Region unified monitoring query layer
-- access to Region Prometheus or Prometheus Agent configuration path
+- access to existing Vector Aggregator Secret-extension mechanism
 
 ## 8.2 Global Dependencies
 
@@ -278,7 +280,7 @@ Recommended order:
 ## 8.3 Design Dependencies
 
 - final decision on exact metric names if changed from the current draft
-- final decision on Region Prometheus vs Prometheus Agent deployment choice
+- validation of existing Vector Aggregator Secret loading behavior for metrics pipeline use
 - validation of workspace-to-namespace mapping source
 - validation of compute-node definition if needed
 
@@ -292,7 +294,7 @@ Impact:
 
 Mitigation:
 
-- validate labels early in recording rules and adapter transformer
+- validate labels early in query outputs and adapter transformer
 
 ### Risk 2: Region Global Monitoring Query Gaps
 
@@ -303,6 +305,7 @@ Impact:
 Mitigation:
 
 - validate real Region query capabilities before implementing large parts of the adapter
+- do not assume Host is the final raw storage owner; treat it first as a query frontend and validate what can actually be queried and ruled there
 
 ### Risk 3: Remote Write Delivery Issues
 
@@ -339,7 +342,7 @@ Mitigation:
 
 - adapter querying Region unified monitoring
 - adapter `/metrics` exposition
-- Region scrape and Remote Write
+- Vector Aggregator scrape and Remote Write
 - Global Prometheus query availability
 - Global API endpoint correctness
 

@@ -14,7 +14,6 @@ Read documents in this order before making changes:
 2. `global-monitoring-overview.md`
 3. `region-adapter-spec.md`
 4. `global-query-api-design.md`
-5. `recording-rules-draft.md`
 
 ## Fixed Decisions
 
@@ -23,10 +22,12 @@ Do not re-open these decisions unless the user explicitly changes requirements:
 - Phase 1 only targets monitoring panels and summary views.
 - Multi-cluster Regions must enable KubeSphere global monitoring.
 - Region Adapter depends on the Region unified monitoring query layer.
+- Region unified monitoring on Host is treated primarily as a query frontend, not assumed to own final raw-metric storage.
 - Region Adapter is a thin Go service.
 - Region Adapter exposes summary metrics through `/metrics`.
-- Region Prometheus or Prometheus Agent scrapes the adapter.
-- Region Prometheus or Prometheus Agent remote_writes summary metrics to Global Prometheus.
+- Phase-1 default path is Adapter-side fixed PromQL queries against the Region unified monitoring query layer.
+- Existing Vector Aggregator scrapes the adapter through plugin-provided Secret configuration.
+- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus.
 - Global Prometheus is the only metrics receiver.
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
@@ -67,6 +68,16 @@ They can be used to understand existing KubeSphere monitoring capabilities, exte
 
 They are not required runtime dependencies of this project.
 
+## Existing Platform Assumption
+
+The current platform already has Vector-based data pipeline capability.
+
+For the selected phase-1 monitoring design:
+
+- existing Vector Aggregator is reused as the Region-to-Global summary-metrics delivery path
+- this is done by providing plugin-owned Secret configuration
+- existing Vector plugins are not modified
+
 ## Required Deliverables
 
 The current expected deliverables are:
@@ -80,8 +91,9 @@ The Region Adapter should:
 
 - depend on Region unified monitoring query capability
 - expose summary metrics through `/metrics`
-- be scraped by Region Prometheus or Prometheus Agent
+- be scraped by existing Vector Aggregator
 - provide only phase-1 used-resource and aggregated monitoring data
+- be accompanied by plugin-owned Secret configuration that extends existing Vector Aggregator behavior
 
 ### Global Side
 
@@ -102,7 +114,7 @@ When planning implementation work, assume the project splits into these workstre
 2. Region Adapter plugin packaging and deployment
 3. Global API Server implementation
 4. Global Helm chart and deployment assets
-5. Integration validation across Region scrape, Remote Write, and Global query paths
+5. Integration validation across Vector scrape, Remote Write, and Global query paths
 
 Agents should plan against these deliverables instead of re-deriving scope from the architecture discussion.
 
@@ -113,7 +125,6 @@ When updating information:
 - update `global-monitoring-overview.md` for architecture, decisions, scope, or responsibilities
 - update `region-adapter-spec.md` for Region Adapter runtime, modules, deployment, or metric contract
 - update `global-query-api-design.md` for Global API behavior
-- update `recording-rules-draft.md` only for PromQL, recording-rule mapping, or cluster validation details
 - update `README.md` only if reading order or document structure changes
 
 ## Implementation Guidance
@@ -121,7 +132,7 @@ When updating information:
 Prefer these principles:
 
 - keep Region Adapter thin
-- keep aggregation in Region global monitoring and recording rules where possible
+- keep aggregation in Region global monitoring query results and Adapter-side fixed PromQL
 - avoid adding custom ingestion logic to Global API Server
 - avoid high-cardinality labels
 - keep Global as a cross-Region summary plane
@@ -132,8 +143,9 @@ Unless requirements change, prefer the following technical direction:
 
 - implement Region Adapter as a small Go service
 - use Region global monitoring as the required query backend for multi-cluster Regions
-- use recording rules for most summary metric computation
-- use Region Prometheus or Prometheus Agent for scrape and Remote Write delivery
+- treat Region global monitoring primarily as a unified query layer
+- use Adapter-side fixed PromQL queries as the default metric production path
+- use existing Vector Aggregator Secret-based extension for scrape and Remote Write delivery
 - keep Global Prometheus as the only metrics receiver
 - keep Global API Server as a query-only layer
 - follow existing KubeSphere extension and plugin patterns from the monitoring repositories where possible
@@ -146,7 +158,7 @@ At minimum, future implementation work should include:
 
 - unit tests for config loading, query mapping, transformation, and label normalization
 - integration tests for adapter `/metrics` exposure
-- integration validation for Region scrape and Remote Write delivery to Global Prometheus
+- integration validation for Vector Aggregator scrape and Remote Write delivery to Global Prometheus
 - query validation for Region overview, rankings, control plane summaries, and workspace or namespace usage
 - data consistency checks between Region source queries and Global query results
 
@@ -177,7 +189,7 @@ Typical examples of unresolved details:
 - exact quota metric source
 - exact workspace-to-namespace mapping source
 - exact compute-node or GPU-node definition
-- exact Region Prometheus vs Prometheus Agent deployment choice
+- exact Vector Aggregator Secret contract details in the target environment
 
 ## If New Requirements Arrive
 
