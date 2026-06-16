@@ -1,0 +1,19 @@
+{{- if .Values.globalApiServer.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "global-monitoring.fullname" . }}-api-server
+  labels:
+    {{- include "global-monitoring.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api-server
+spec:
+  type: {{ .Values.globalApiServer.service.type }}
+  ports:
+    - port: {{ .Values.globalApiServer.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "global-monitoring.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api-server
+{{- end }}

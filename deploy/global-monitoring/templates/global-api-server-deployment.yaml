@@ -1,0 +1,44 @@
+{{- if .Values.globalApiServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "global-monitoring.fullname" . }}-api-server
+  labels:
+    {{- include "global-monitoring.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api-server
+spec:
+  replicas: {{ .Values.globalApiServer.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "global-monitoring.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api-server
+  template:
+    metadata:
+      labels:
+        {{- include "global-monitoring.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api-server
+    spec:
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      containers:
+        - name: api-server
+          image: "{{ .Values.globalApiServer.image.repository }}:{{ .Values.globalApiServer.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.globalApiServer.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /etc/global-api-server
+              readOnly: true
+          args:
+            - "-config"
+            - "/etc/global-api-server/config.yaml"
+          resources:
+            {{- toYaml .Values.globalApiServer.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "global-monitoring.fullname" . }}-api-server
+{{- end }}
