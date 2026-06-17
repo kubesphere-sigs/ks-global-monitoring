@@ -263,3 +263,6 @@ fabric.properties
 **/charts/*.tgz
 
 .worktrees/
+
+# Ignore all .idea contents
+.idea/

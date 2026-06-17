@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vector-aggregator-prometheus-rw-test
+  namespace: kubesphere-logging-system
+  labels:
+    logging.whizard.io/enable: "true"
+    logging.whizard.io/vector-role: Aggregator
+type: Opaque
+stringData:
+  vector.yaml: |
+    sources:
+      thanos_query_metrics:
+        type: prometheus_scrape
+        endpoints:
+          - http://query-whizard-operated.kubesphere-monitoring-system.svc:10902/metrics
+        scrape_interval_secs: 30
+        honor_labels: true
+
+    transforms:
+      select_thanos_build_info:
+        type: filter
+        inputs:
+          - thanos_query_metrics
+        condition:
+          type: vrl
+          source: '.name == "thanos_build_info"'
+
+      mutate_thanos_build_info:
+        type: remap
+        inputs:
+          - select_thanos_build_info
+        source: |
+          .namespace = "global_support_test"
+          .name = "thanos_build_info_modified"
+          if !exists(.tags) || is_null(.tags) {
+            .tags = {}
+          }
+          .tags.modified_by = "vector"
+          .tags.test_owner = "zhangpeng"
+          .tags.source_service = "query-whizard-operated"
+          .tags.pipeline = "scrape-transform-remote-write"
+
+    sinks:
+      prometheus_remote_write_test:
+        type: prometheus_remote_write
+        inputs:
+          - mutate_thanos_build_info
+        endpoint: http://whizard-monitoring-agent-k-prometheus.kubesphere-monitoring-system.svc:9090/api/v1/write
+        compression: snappy
+        healthcheck:
+          enabled: true
+          uri: http://whizard-monitoring-agent-k-prometheus.kubesphere-monitoring-system.svc:9090/-/ready
+        batch:
+          max_events: 1000
+          timeout_secs: 1
+        buffer:
+          type: disk
+          max_size: 268435488

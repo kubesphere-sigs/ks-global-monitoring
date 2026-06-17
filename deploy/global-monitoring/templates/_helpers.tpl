@@ -42,8 +42,16 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
-Selector labels
+Default Prometheus URL for the global-api-server.
 */}}
+{{- define "global-monitoring.prometheusUrl" -}}
+{{- if .Values.globalApiServer.config.prometheusUrl }}
+{{- .Values.globalApiServer.config.prometheusUrl }}
+{{- else }}
+{{- printf "http://%s-prometheus:9090" (include "global-monitoring.fullname" .) }}
+{{- end }}
+{{- end }}
+
 {{- define "global-monitoring.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "global-monitoring.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
