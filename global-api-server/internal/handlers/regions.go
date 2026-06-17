@@ -28,6 +28,9 @@ type ListRegionsResponse struct {
 // ListRegions returns visible Regions with monitoring status.
 // Regions are discovered from the data in Global Prometheus.
 func (h *Handlers) ListRegions(w http.ResponseWriter, r *http.Request) {
+	if !requireAnyRegion(w, r) {
+		return
+	}
 	ctx := r.Context()
 	base := response.OKBase()
 
@@ -77,7 +80,11 @@ func (h *Handlers) ListRegions(w http.ResponseWriter, r *http.Request) {
 	// Build region list.
 	now := time.Now().Unix()
 	items := make([]RegionItem, 0, len(regionNames))
+	user := userFromRequest(r)
 	for _, name := range regionNames {
+		if user != nil && !user.Admin && !user.CanSeeRegion(name) {
+			continue
+		}
 		item := RegionItem{
 			Name:              name,
 			DisplayName:       name,

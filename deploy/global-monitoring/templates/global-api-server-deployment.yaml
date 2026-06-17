@@ -22,7 +22,7 @@ spec:
         {{- toYaml .Values.imagePullSecrets | nindent 8 }}
       containers:
         - name: api-server
-          image: "{{ .Values.globalApiServer.image.repository }}:{{ .Values.globalApiServer.image.tag | default .Chart.AppVersion }}"
+          image: "{{ .Values.globalApiServer.image.registry }}/{{ .Values.globalApiServer.image.repository }}:{{ .Values.globalApiServer.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.globalApiServer.image.pullPolicy }}
           ports:
             - name: http
@@ -32,13 +32,43 @@ spec:
             - name: config
               mountPath: /etc/global-api-server
               readOnly: true
+            {{- if .Values.prometheus.tls.enabled }}
+            - name: tls
+              mountPath: /etc/global-api-server/tls
+              readOnly: true
+            {{- end }}
           args:
             - "-config"
             - "/etc/global-api-server/config.yaml"
           resources:
             {{- toYaml .Values.globalApiServer.resources | nindent 12 }}
+          {{- if .Values.globalApiServer.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.globalApiServer.probes.liveness.path | quote }}
+              port: http
+            initialDelaySeconds: {{ .Values.globalApiServer.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.globalApiServer.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.globalApiServer.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.globalApiServer.probes.liveness.failureThreshold }}
+          {{- end }}
+          {{- if .Values.globalApiServer.probes.readiness.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.globalApiServer.probes.readiness.path | quote }}
+              port: http
+            initialDelaySeconds: {{ .Values.globalApiServer.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.globalApiServer.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.globalApiServer.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.globalApiServer.probes.readiness.failureThreshold }}
+          {{- end }}
       volumes:
         - name: config
           configMap:
             name: {{ include "global-monitoring.fullname" . }}-api-server
+        {{- if .Values.prometheus.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ required "prometheus.tls.certSecretName is required when TLS is enabled" .Values.prometheus.tls.certSecretName }}
+        {{- end }}
 {{- end }}

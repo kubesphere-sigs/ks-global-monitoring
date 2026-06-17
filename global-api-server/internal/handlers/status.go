@@ -40,7 +40,7 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Check Global Prometheus health.
-	_, err := h.instant(ctx, "up")
+	_, err := h.instant(ctx, "prometheus_build_info")
 	if err != nil {
 		resp.GlobalPrometheusReady = false
 		base.Status = response.StatusDisconnected
@@ -79,10 +79,14 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 	// Build region status list.
 	now := time.Now().Unix()
 	nowf := float64(now)
+	user := userFromRequest(r)
 	regions := make([]RegionStatus, 0, len(regionSamples))
 	for _, s := range regionSamples {
 		name := s.Metric["region"]
 		if name == "" {
+			continue
+		}
+		if user != nil && !user.Admin && !user.CanSeeRegion(name) {
 			continue
 		}
 

@@ -22,6 +22,13 @@ spec:
             http://*|https://*) ;;
             *) echo "invalid prometheus_url: ${url}" >&2; exit 1 ;;
           esac
+          # Verify Global Prometheus is reachable from the API server.
+          # For HTTPS we skip certificate verification because the test pod does not
+          # mount the TLS CA; production Vector senders must verify the certificate.
+          case "${url}" in
+            https://*) wget --no-check-certificate -qO- "${url}/-/healthy" >/dev/null ;;
+            *) wget -qO- "${url}/-/healthy" >/dev/null ;;
+          esac
       volumeMounts:
         - name: config
           mountPath: /config

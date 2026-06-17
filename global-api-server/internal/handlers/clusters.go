@@ -10,19 +10,19 @@ import (
 
 // ClusterItem describes a cluster in the ListClusters response.
 type ClusterItem struct {
-	Cluster            string          `json:"cluster"`
-	Zone               string          `json:"zone"`
-	Status             response.Status `json:"status"`
-	CPUUsageCores      float64         `json:"cpuUsageCores"`
-	CPUCapacityCores   float64         `json:"cpuCapacityCores"`
-	MemoryUsageBytes   float64         `json:"memoryUsageBytes"`
-	MemoryCapacityBytes float64        `json:"memoryCapacityBytes"`
-	NodeTotal          float64         `json:"nodeTotal"`
-	NodeReadyTotal     float64         `json:"nodeReadyTotal"`
-	PodTotal           float64         `json:"podTotal"`
-	RunningPodTotal    float64         `json:"runningPodTotal"`
-	WorkloadTotal      float64         `json:"workloadTotal"`
-	UpdatedAt          int64           `json:"updatedAt"`
+	Cluster             string          `json:"cluster"`
+	Zone                string          `json:"zone"`
+	Status              response.Status `json:"status"`
+	CPUUsageCores       float64         `json:"cpuUsageCores"`
+	CPUCapacityCores    float64         `json:"cpuCapacityCores"`
+	MemoryUsageBytes    float64         `json:"memoryUsageBytes"`
+	MemoryCapacityBytes float64         `json:"memoryCapacityBytes"`
+	NodeTotal           float64         `json:"nodeTotal"`
+	NodeReadyTotal      float64         `json:"nodeReadyTotal"`
+	PodTotal            float64         `json:"podTotal"`
+	RunningPodTotal     float64         `json:"runningPodTotal"`
+	WorkloadTotal       float64         `json:"workloadTotal"`
+	UpdatedAt           int64           `json:"updatedAt"`
 }
 
 // ListClustersResponse is the response for ListClusters.
@@ -33,8 +33,11 @@ type ListClustersResponse struct {
 
 // ListClusters returns cluster summaries for a Region.
 func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	region := h.regionFromRequest(r)
+	if !requireRegionAccess(w, r, region) {
+		return
+	}
+	ctx := r.Context()
 	base := response.OKBase()
 
 	m := map[string]string{"region": region}
@@ -94,17 +97,17 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 
 // ClusterNodeItem describes a node in the ListClusterNodes response.
 type ClusterNodeItem struct {
-	Node                  string  `json:"node"`
-	Zone                  string  `json:"zone"`
-	NodeRole              string  `json:"nodeRole"`
-	Ready                 bool    `json:"ready"`
-	CPUUsageCores         float64 `json:"cpuUsageCores"`
-	CPUAllocatableCores   float64 `json:"cpuAllocatableCores"`
-	MemoryUsageBytes      float64 `json:"memoryUsageBytes"`
+	Node                   string  `json:"node"`
+	Zone                   string  `json:"zone"`
+	NodeRole               string  `json:"nodeRole"`
+	Ready                  bool    `json:"ready"`
+	CPUUsageCores          float64 `json:"cpuUsageCores"`
+	CPUAllocatableCores    float64 `json:"cpuAllocatableCores"`
+	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
 	MemoryAllocatableBytes float64 `json:"memoryAllocatableBytes"`
-	PodTotal              float64 `json:"podTotal"`
-	PodCapacity           float64 `json:"podCapacity"`
-	UpdatedAt             int64   `json:"updatedAt"`
+	PodTotal               float64 `json:"podTotal"`
+	PodCapacity            float64 `json:"podCapacity"`
+	UpdatedAt              int64   `json:"updatedAt"`
 }
 
 // ListClusterNodesResponse is the response for ListClusterNodes.
@@ -115,20 +118,23 @@ type ListClusterNodesResponse struct {
 
 // ListClusterNodes returns node summaries for a cluster.
 func (h *Handlers) ListClusterNodes(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	region := h.regionFromRequest(r)
+	if !requireRegionAccess(w, r, region) {
+		return
+	}
+	ctx := r.Context()
 	cluster := r.PathValue("cluster")
 	base := response.OKBase()
 
 	m := map[string]string{"region": region, "cluster": cluster}
 	metricMap := map[string]func(item *ClusterNodeItem, v float64){
-		"global_node_cpu_usage_cores":         func(item *ClusterNodeItem, v float64) { item.CPUUsageCores = v },
-		"global_node_cpu_allocatable_cores":   func(item *ClusterNodeItem, v float64) { item.CPUAllocatableCores = v },
-		"global_node_memory_usage_bytes":      func(item *ClusterNodeItem, v float64) { item.MemoryUsageBytes = v },
+		"global_node_cpu_usage_cores":          func(item *ClusterNodeItem, v float64) { item.CPUUsageCores = v },
+		"global_node_cpu_allocatable_cores":    func(item *ClusterNodeItem, v float64) { item.CPUAllocatableCores = v },
+		"global_node_memory_usage_bytes":       func(item *ClusterNodeItem, v float64) { item.MemoryUsageBytes = v },
 		"global_node_memory_allocatable_bytes": func(item *ClusterNodeItem, v float64) { item.MemoryAllocatableBytes = v },
-		"global_node_pod_total":               func(item *ClusterNodeItem, v float64) { item.PodTotal = v },
-		"global_node_pod_capacity":            func(item *ClusterNodeItem, v float64) { item.PodCapacity = v },
-		"global_node_ready":                   func(item *ClusterNodeItem, v float64) { item.Ready = v > 0 },
+		"global_node_pod_total":                func(item *ClusterNodeItem, v float64) { item.PodTotal = v },
+		"global_node_pod_capacity":             func(item *ClusterNodeItem, v float64) { item.PodCapacity = v },
+		"global_node_ready":                    func(item *ClusterNodeItem, v float64) { item.Ready = v > 0 },
 	}
 
 	items := make(map[string]*ClusterNodeItem)

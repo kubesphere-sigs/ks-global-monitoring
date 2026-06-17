@@ -1,0 +1,235 @@
+package handlers
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/Gentleelephant/global-support/global-api-server/internal/auth"
+	"github.com/Gentleelephant/global-support/global-api-server/internal/config"
+	"github.com/Gentleelephant/global-support/global-api-server/internal/prometheus"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func testConfig() *config.Config {
+	return &config.Config{
+		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		PrometheusURL: "http://prom:9090",
+	}
+}
+
+func requestWithUser(method, path string, user *auth.User) *http.Request {
+	req := httptest.NewRequest(method, path, nil)
+	if user != nil {
+		req = req.WithContext(auth.WithUser(req.Context(), user))
+	}
+	return req
+}
+
+func TestListRegions_FiltersByVisibility(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"count by (region) (global_region_cluster_total)": {
+				{Metric: map[string]string{"region": "region-a"}, Value: 1},
+				{Metric: map[string]string{"region": "region-b"}, Value: 1},
+			},
+			"global_region_adapter_up": {},
+			"global_region_adapter_last_successful_collect_timestamp_seconds": {},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions", user)
+	rec := httptest.NewRecorder()
+
+	h.ListRegions(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListRegionsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "region-a", resp.Items[0].Name)
+}
+
+func TestListRegions_NoVisibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{}}
+	req := requestWithUser(http.MethodGet, "/regions", user)
+	rec := httptest.NewRecorder()
+
+	h.ListRegions(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestRegionOverview_DeniesInvisibleRegion(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-b/overview", user)
+	req.SetPathValue("region", "region-b")
+	rec := httptest.NewRecorder()
+
+	h.RegionOverview(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"sum(global_region_cpu_usage_cores{region=\"region-a\"})":       {{Value: 1}},
+			"sum(global_region_cpu_capacity_cores{region=\"region-a\"})":    {{Value: 2}},
+			"sum(global_region_memory_usage_bytes{region=\"region-a\"})":    {{Value: 3}},
+			"sum(global_region_memory_capacity_bytes{region=\"region-a\"})": {{Value: 4}},
+			"sum(global_region_storage_usage_bytes{region=\"region-a\"})":   {{Value: 5}},
+			"sum(global_region_storage_capacity_bytes{region=\"region-a\"})": {{Value: 6}},
+			"sum(global_region_node_total{region=\"region-a\"})":            {{Value: 7}},
+			"sum(global_region_node_ready_total{region=\"region-a\"})":      {{Value: 8}},
+			"sum(global_region_cluster_total{region=\"region-a\"})":         {{Value: 9}},
+			"sum(global_region_pod_total{region=\"region-a\"})":             {{Value: 10}},
+			"sum(global_region_running_pod_total{region=\"region-a\"})":     {{Value: 11}},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-a/overview", user)
+	req.SetPathValue("region", "region-a")
+	rec := httptest.NewRecorder()
+
+	h.RegionOverview(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp RegionOverviewResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, 1.0, resp.CPUUsageCores)
+	assert.Equal(t, 11.0, resp.RunningPodTotal)
+}
+
+func TestWorkspaceUsage_DeniesInvisibleWorkspace(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleWorkspaces: []string{"ws1"}}
+	req := requestWithUser(http.MethodGet, "/workspaces/ws2/usage", user)
+	req.SetPathValue("workspace", "ws2")
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceUsage(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestNamespaceUsage_RequiresRegion(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}, VisibleWorkspaces: []string{"ws1"}, VisibleNamespaces: map[string][]string{"ws1": {"ns1"}}}
+	req := requestWithUser(http.MethodGet, "/namespaces/ns1/usage?workspace=ws1", user)
+	req.SetPathValue("namespace", "ns1")
+	rec := httptest.NewRecorder()
+
+	h.NamespaceUsage(rec, req)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestNamespaceUsage_DeniesInvisibleNamespace(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}, VisibleWorkspaces: []string{"ws1"}, VisibleNamespaces: map[string][]string{"ws1": {"ns1"}}}
+	req := requestWithUser(http.MethodGet, "/namespaces/ns2/usage?workspace=ws1&region=region-a", user)
+	req.SetPathValue("namespace", "ns2")
+	rec := httptest.NewRecorder()
+
+	h.NamespaceUsage(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestRankings_FiltersWorkspacesByVisibility(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"global_workspace_cpu_used_cores": {
+				{Metric: map[string]string{"workspace": "ws1"}, Value: 10},
+				{Metric: map[string]string{"workspace": "ws2"}, Value: 20},
+				{Metric: map[string]string{"workspace": "ws3"}, Value: 30},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleWorkspaces: []string{"ws1", "ws3"}}
+	req := requestWithUser(http.MethodGet, "/rankings?metric=cpu&scope=workspace", user)
+	rec := httptest.NewRecorder()
+
+	h.Rankings(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp RankingsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 2)
+	assert.Equal(t, "ws3", resp.Items[0].Name)
+	assert.Equal(t, "ws1", resp.Items[1].Name)
+}
+
+func TestRankings_DeniesInvisibleRegion(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/rankings?metric=cpu&scope=cluster&region=region-b", user)
+	rec := httptest.NewRecorder()
+
+	h.Rankings(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestMonitoringStatus_FiltersRegionsByVisibility(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"prometheus_build_info": {{Value: 1}},
+			"count by (region) (global_region_cluster_total)": {
+				{Metric: map[string]string{"region": "region-a"}, Value: 1},
+				{Metric: map[string]string{"region": "region-b"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/status", user)
+	rec := httptest.NewRecorder()
+
+	h.MonitoringStatus(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MonitoringStatusResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Regions, 1)
+	assert.Equal(t, "region-a", resp.Regions[0].Name)
+}
+
+func TestControlPlaneOverview_ReturnsDataForVisibleRegion(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			fmt.Sprintf("sum(global_etcd_up{region=\"region-a\"})"):                                     {{Value: 1}},
+			fmt.Sprintf("sum(global_etcd_has_leader{region=\"region-a\"})"):                             {{Value: 1}},
+			fmt.Sprintf("avg(global_etcd_backend_commit_duration_seconds_p99{region=\"region-a\"})"):    {{Value: 0.01}},
+			fmt.Sprintf("sum(global_etcd_request_failures_total{region=\"region-a\"})"):                 {{Value: 0}},
+			fmt.Sprintf("sum(global_apiserver_request_qps{region=\"region-a\"})"):                       {{Value: 100}},
+			fmt.Sprintf("avg(global_apiserver_request_duration_seconds_p99{region=\"region-a\"})"):       {{Value: 0.05}},
+			fmt.Sprintf("sum(global_apiserver_request_errors_total{region=\"region-a\"})"):               {{Value: 0}},
+			fmt.Sprintf("sum(global_scheduler_schedule_attempts_total{region=\"region-a\"})"):           {{Value: 50}},
+			fmt.Sprintf("avg(global_scheduler_e2e_scheduling_duration_seconds_p99{region=\"region-a\"})"): {{Value: 0.1}},
+			fmt.Sprintf("sum(global_scheduler_schedule_failures_total{region=\"region-a\"})"):           {{Value: 1}},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-a/control-plane", user)
+	req.SetPathValue("region", "region-a")
+	rec := httptest.NewRecorder()
+
+	h.ControlPlaneOverview(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ControlPlaneResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, 1.0, resp.Etcd.Up)
+	assert.Equal(t, 100.0, resp.APIServer.RequestQPS)
+}

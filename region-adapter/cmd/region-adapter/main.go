@@ -38,6 +38,10 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
+	if cfg.QueryBackendType != "" && cfg.QueryBackendType != "kubesphere-global-monitoring" {
+		log.Fatalf("unsupported query_backend_type %q; phase 1 only supports kubesphere-global-monitoring", cfg.QueryBackendType)
+	}
+
 	reg := prometheus.NewRegistry()
 	sm := selfmetrics.New(reg, cfg.Region)
 
@@ -46,7 +50,11 @@ func main() {
 
 	pc := client.New(cfg.PrometheusBaseURL, cfg.QueryTimeout)
 	xt := transformer.New(cfg.Region)
-	groups := collector.DefaultMetricGroups()
+	groups := collector.SelectGroups(collector.DefaultMetricGroups(), cfg.MetricGroups)
+	if len(groups) == 0 {
+		log.Fatalf("no metric groups selected")
+	}
+	log.Printf("region-adapter configured metric_groups: %v", groupNames(groups))
 	query := collector.NewGroupCollector(pc, xt, groups)
 	cycle := collector.NewCycle(query, exp, sm, cfg.Region)
 	sched := scheduler.New(cycle, cfg.CollectInterval, cfg.QueryTimeout)
@@ -78,4 +86,12 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+}
+
+func groupNames(groups []collector.MetricGroup) []string {
+	names := make([]string, 0, len(groups))
+	for _, g := range groups {
+		names = append(names, g.Name)
+	}
+	return names
 }

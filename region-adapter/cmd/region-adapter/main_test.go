@@ -35,10 +35,10 @@ func TestWiring_EndpointsExist(t *testing.T) {
 	exp := exporter.New(reg, sm, cfg.Region)
 	hlth := health.New(cfg, sm)
 
-	query := func(ctx context.Context) ([]model.MetricSample, error) {
+	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		return []model.MetricSample{
 			{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": cfg.Region}, Value: 1},
-		}, nil
+		}, nil, nil
 	}
 	cycle := collector.NewCycle(query, exp, sm, cfg.Region)
 	_ = scheduler.New(cycle, cfg.CollectInterval, cfg.QueryTimeout)

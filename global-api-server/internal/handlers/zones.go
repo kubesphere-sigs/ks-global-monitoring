@@ -31,8 +31,11 @@ type ListZonesResponse struct {
 
 // ListZones returns Zone summaries for a Region.
 func (h *Handlers) ListZones(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	region := h.regionFromRequest(r)
+	if !requireRegionAccess(w, r, region) {
+		return
+	}
+	ctx := r.Context()
 	base := response.OKBase()
 
 	m := map[string]string{"region": region}

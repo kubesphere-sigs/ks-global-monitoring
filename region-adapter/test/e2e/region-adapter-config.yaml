@@ -14,4 +14,3 @@ metric_groups:
   - control_plane
   - workspace_usage
   - namespace_usage
-  - adapter_status

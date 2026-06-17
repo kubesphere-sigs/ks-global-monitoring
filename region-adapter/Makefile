@@ -46,7 +46,7 @@ helm-template:
 	  --set 'config.metricGroups[4]=control_plane' \
 	  --set 'config.metricGroups[5]=workspace_usage' \
 	  --set 'config.metricGroups[6]=namespace_usage' \
-	  --set 'config.metricGroups[7]=adapter_status'
+	  --set 'config.metricGroups[7]='
 
 helm-test:
 	helm test test-release $(CHART_DIR)

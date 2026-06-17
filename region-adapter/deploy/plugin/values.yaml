@@ -22,9 +22,6 @@ serviceAccount:
   annotations: {}
   name: ""
 
-rbac:
-  create: true
-
 config:
   region: ""
   queryBackendType: ""

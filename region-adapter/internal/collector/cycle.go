@@ -2,6 +2,8 @@ package collector
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Gentleelephant/global-support/region-adapter/internal/exporter"
@@ -10,7 +12,10 @@ import (
 )
 
 // QueryFunc performs the actual metric query for one collection cycle.
-type QueryFunc func(ctx context.Context) ([]model.MetricSample, error)
+// It returns collected samples, any group names that failed, and an error if
+// the whole cycle is non-recoverable. Per-group failures do not stop the cycle;
+// they are reported as failedGroups and the partial snapshot is still published.
+type QueryFunc func(ctx context.Context) ([]model.MetricSample, []string, error)
 
 // Cycle implements scheduler.Collector. It runs query, updates the exporter
 // snapshot, and records self metrics for the cycle.
@@ -29,12 +34,15 @@ func NewCycle(query QueryFunc, exp *exporter.Exporter, self *selfmetrics.SelfMet
 // Collect implements scheduler.Collector.
 func (c *Cycle) Collect(ctx context.Context) error {
 	start := time.Now()
-	samples, err := c.query(ctx)
+	samples, failedGroups, err := c.query(ctx)
 	if err != nil {
 		c.self.RecordCollection(c.region, start, err, 0)
 		return err
 	}
 	c.exporter.Update(samples)
-	c.self.RecordCollection(c.region, start, nil, len(samples))
+	if len(failedGroups) > 0 {
+		err = fmt.Errorf("partial failure in groups: %s", strings.Join(failedGroups, ", "))
+	}
+	c.self.RecordCollection(c.region, start, err, len(samples))
 	return nil
 }

@@ -26,8 +26,11 @@ type RegionOverviewResponse struct {
 
 // RegionOverview returns summary metrics for a Region.
 func (h *Handlers) RegionOverview(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	region := h.regionFromRequest(r)
+	if !requireRegionAccess(w, r, region) {
+		return
+	}
+	ctx := r.Context()
 	base := response.OKBase()
 
 	overview := RegionOverviewResponse{}
@@ -67,22 +70,25 @@ func (h *Handlers) RegionOverview(w http.ResponseWriter, r *http.Request) {
 
 // GlobalOverview returns summary metrics aggregated across all Regions.
 func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
+	if !requireAnyRegion(w, r) {
+		return
+	}
 	ctx := r.Context()
 	base := response.OKBase()
 
 	overview := RegionOverviewResponse{}
 	queries := map[string]*float64{
-		"sum(global_region_cpu_usage_cores)":                              &overview.CPUUsageCores,
-		"sum(global_region_cpu_capacity_cores)":                           &overview.CPUCapacityCores,
-		"sum(global_region_memory_usage_bytes)":                           &overview.MemoryUsageBytes,
-		"sum(global_region_memory_capacity_bytes)":                        &overview.MemoryCapacityBytes,
-		"sum(global_region_storage_usage_bytes)":                          &overview.StorageUsageBytes,
-		"sum(global_region_storage_capacity_bytes)":                       &overview.StorageCapacityBytes,
-		"sum(global_region_node_total)":                                   &overview.NodeTotal,
-		"sum(global_region_node_ready_total)":                             &overview.NodeReadyTotal,
-		"sum(global_region_cluster_total)":                                &overview.ClusterTotal,
-		"sum(global_region_pod_total)":                                    &overview.PodTotal,
-		"sum(global_region_running_pod_total)":                            &overview.RunningPodTotal,
+		"sum(global_region_cpu_usage_cores)":        &overview.CPUUsageCores,
+		"sum(global_region_cpu_capacity_cores)":     &overview.CPUCapacityCores,
+		"sum(global_region_memory_usage_bytes)":     &overview.MemoryUsageBytes,
+		"sum(global_region_memory_capacity_bytes)":  &overview.MemoryCapacityBytes,
+		"sum(global_region_storage_usage_bytes)":    &overview.StorageUsageBytes,
+		"sum(global_region_storage_capacity_bytes)": &overview.StorageCapacityBytes,
+		"sum(global_region_node_total)":             &overview.NodeTotal,
+		"sum(global_region_node_ready_total)":       &overview.NodeReadyTotal,
+		"sum(global_region_cluster_total)":          &overview.ClusterTotal,
+		"sum(global_region_pod_total)":              &overview.PodTotal,
+		"sum(global_region_running_pod_total)":      &overview.RunningPodTotal,
 	}
 
 	var lastErr error

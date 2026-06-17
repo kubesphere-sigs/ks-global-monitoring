@@ -14,10 +14,30 @@ import (
 	"syscall"
 	"time"
 
+	"fmt"
+
+	"github.com/Gentleelephant/global-support/global-api-server/internal/auth"
 	"github.com/Gentleelephant/global-support/global-api-server/internal/config"
 	"github.com/Gentleelephant/global-support/global-api-server/internal/prometheus"
 	"github.com/Gentleelephant/global-support/global-api-server/internal/server"
 )
+
+func buildAuthenticator(cfg *config.Config) (auth.Authenticator, error) {
+	switch cfg.AuthMode {
+	case "noop":
+		return auth.NewNoop(), nil
+	case "header":
+		return auth.NewHeader(
+			cfg.AuthHeaderUser,
+			cfg.AuthHeaderRegions,
+			cfg.AuthHeaderWorkspaces,
+			cfg.AuthHeaderNamespaces,
+			cfg.AuthHeaderDelimiter,
+		), nil
+	default:
+		return nil, fmt.Errorf("unsupported auth_mode %q", cfg.AuthMode)
+	}
+}
 
 func main() {
 	configPath := flag.String("config", "", "path to global-api-server config file")
@@ -36,7 +56,12 @@ func main() {
 		log.Fatalf("failed to create prometheus client: %v", err)
 	}
 
-	srv, err := server.New(cfg, client)
+	authenticator, err := buildAuthenticator(cfg)
+	if err != nil {
+		log.Fatalf("failed to create authenticator: %v", err)
+	}
+
+	srv, err := server.New(cfg, client, authenticator)
 	if err != nil {
 		log.Fatalf("failed to create server: %v", err)
 	}

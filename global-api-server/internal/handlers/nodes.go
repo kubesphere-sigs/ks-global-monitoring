@@ -10,24 +10,27 @@ import (
 // NodeSummaryResponse is the response for NodeSummary.
 type NodeSummaryResponse struct {
 	response.Base
-	Node                  string  `json:"node"`
-	Cluster               string  `json:"cluster"`
-	Zone                  string  `json:"zone"`
-	NodeRole              string  `json:"nodeRole"`
-	Ready                 bool    `json:"ready"`
-	CPUUsageCores         float64 `json:"cpuUsageCores"`
-	CPUAllocatableCores   float64 `json:"cpuAllocatableCores"`
-	MemoryUsageBytes      float64 `json:"memoryUsageBytes"`
+	Node                   string  `json:"node"`
+	Cluster                string  `json:"cluster"`
+	Zone                   string  `json:"zone"`
+	NodeRole               string  `json:"nodeRole"`
+	Ready                  bool    `json:"ready"`
+	CPUUsageCores          float64 `json:"cpuUsageCores"`
+	CPUAllocatableCores    float64 `json:"cpuAllocatableCores"`
+	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
 	MemoryAllocatableBytes float64 `json:"memoryAllocatableBytes"`
-	PodTotal              float64 `json:"podTotal"`
-	PodCapacity           float64 `json:"podCapacity"`
-	UpdatedAt             int64   `json:"updatedAt"`
+	PodTotal               float64 `json:"podTotal"`
+	PodCapacity            float64 `json:"podCapacity"`
+	UpdatedAt              int64   `json:"updatedAt"`
 }
 
 // NodeSummary returns a single node summary.
 func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	region := h.regionFromRequest(r)
+	if !requireRegionAccess(w, r, region) {
+		return
+	}
+	ctx := r.Context()
 	node := r.PathValue("node")
 	base := response.OKBase()
 
@@ -67,7 +70,6 @@ func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
 	if err == nil && firstValue(readySamples) > 0 {
 		ns.Ready = true
 	}
-
 
 	ns.Base = base
 	ns.UpdatedAt = base.UpdatedAt

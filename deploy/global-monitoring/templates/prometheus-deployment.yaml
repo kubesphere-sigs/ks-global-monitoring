@@ -30,6 +30,9 @@ spec:
             {{- if .Values.prometheus.enableRemoteWriteReceiver }}
             - "--enable-feature=remote-write-receiver"
             {{- end }}
+            {{- if .Values.prometheus.tls.enabled }}
+            - "--web.config.file=/etc/prometheus/web.config.yml"
+            {{- end }}
           ports:
             - name: http
               containerPort: 9090
@@ -40,12 +43,27 @@ spec:
               readOnly: true
             - name: storage
               mountPath: /prometheus
+            {{- if .Values.prometheus.tls.enabled }}
+            - name: tls
+              mountPath: /etc/prometheus/tls
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.prometheus.resources | nindent 12 }}
       volumes:
         - name: config
           configMap:
             name: {{ include "global-monitoring.fullname" . }}-prometheus
+        {{- if .Values.prometheus.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ required "prometheus.tls.certSecretName is required when TLS is enabled" .Values.prometheus.tls.certSecretName }}
+        {{- end }}
         - name: storage
+          {{- if .Values.prometheus.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "global-monitoring.fullname" . }}-prometheus
+          {{- else }}
           emptyDir: {}
+          {{- end }}
 {{- end }}

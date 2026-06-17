@@ -90,15 +90,20 @@ func (s *SelfMetrics) RecordCollection(region string, start time.Time, cycleErr 
 	s.lastCollectTimestamp.WithLabelValues(region).Set(float64(start.Unix()))
 	s.collectionDuration.WithLabelValues(region).Observe(time.Since(start).Seconds())
 
-	if cycleErr == nil {
+	// If we emitted a partial snapshot, record the success timestamp and series
+	// count so that /readyz sees fresh data, but keep lastCycleOK false when any
+	// group failed.
+	if seriesCount > 0 {
 		s.lastSuccess = start
-		s.lastCycleOK = true
 		s.lastSuccessfulTimestamp.WithLabelValues(region).Set(float64(start.Unix()))
 		s.seriesCount = seriesCount
 		s.exportedSeries.WithLabelValues(region).Set(float64(seriesCount))
-	} else {
+	}
+	if cycleErr != nil {
 		s.lastCycleOK = false
 		s.queryFailures.WithLabelValues(region).Inc()
+	} else {
+		s.lastCycleOK = true
 	}
 }
 

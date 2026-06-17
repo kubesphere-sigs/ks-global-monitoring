@@ -3,10 +3,13 @@ package prometheus
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +31,23 @@ func NewClient(cfg *config.Config) (Client, error) {
 		return nil, fmt.Errorf("prometheus client: prometheus_url is required")
 	}
 	httpClient := &http.Client{}
+	if cfg.PrometheusCAFile != "" {
+		caCert, err := os.ReadFile(cfg.PrometheusCAFile)
+		if err != nil {
+			return nil, fmt.Errorf("prometheus client: read CA file %s: %w", cfg.PrometheusCAFile, err)
+		}
+		caCertPool := x509.NewCertPool()
+		if !caCertPool.AppendCertsFromPEM(caCert) {
+			return nil, fmt.Errorf("prometheus client: failed to parse CA file %s", cfg.PrometheusCAFile)
+		}
+		httpClient.Transport = &http.Transport{
+			TLSClientConfig: &tls.Config{
+				RootCAs:    caCertPool,
+				MinVersion: tls.VersionTLS12,
+			},
+		}
+	}
+
 	if cfg.QueryTimeout > 0 {
 		httpClient.Timeout = cfg.QueryTimeout
 	}

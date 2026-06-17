@@ -18,9 +18,14 @@ Implemented metric groups for phase 1:
 - `control_plane`
 - `workspace_usage`
 - `namespace_usage`
-- `adapter_status` (via self metrics on `/metrics`)
 
 Phase-1 ranking follows `region-adapter-spec.md` §16.9 **Option A**: the adapter exposes the cluster, workspace, and namespace base metrics required for ranking; Global computes top-N via PromQL. No pre-computed `global_rank_candidate_*` metrics are emitted.
+
+Runtime notes:
+
+- The `metric_groups` config field is now honored; only configured groups are collected.
+- A collection cycle continues even if individual metric groups fail, exposing a partial snapshot and marking the cycle degraded via self metrics.
+- `adapter_status` is not a query group; adapter self metrics are always registered independently.
 
 Out of scope for phase 1:
 
@@ -35,6 +40,9 @@ Out of scope for phase 1:
 
 The e2e stack is in `test/e2e/` and validates the full path:
 Region Adapter → `/metrics` → Vector Aggregator → Remote Write → Global Prometheus.
+
+The Region Adapter plugin chart enforces the `global_*` metric boundary on the
+Vector sink via `write_relabel_configs`.
 
 ## Build
 

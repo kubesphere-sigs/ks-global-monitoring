@@ -109,6 +109,12 @@ sinks:
     batch:
       max_events: 1000
       timeout_secs: 1
+    # Enforce the phase-1 architecture boundary: only adapter-produced summary
+    # metrics (global_*) are forwarded to Global Prometheus.
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: '^global_.*$'
+        action: keep
     {{- if .Values.vector.buffer.enabled }}
     buffer:
       type: disk

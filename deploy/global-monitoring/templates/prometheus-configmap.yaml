@@ -8,10 +8,22 @@ metadata:
     app.kubernetes.io/component: prometheus
 data:
   prometheus.yml: |
-    global:
-      scrape_interval: 15s
-    scrape_configs: []
-    # Remote Write receiver: Vector delivers only adapter-produced
-    # global_* metrics, so no additional write-relabeling is required.
-    # If other senders are added later, they must be filtered here.
+global:
+  scrape_interval: 15s
+scrape_configs: []
+{{- if .Values.prometheus.remoteWrite.relabelOnlyGlobal }}
+    # Enforce the phase-1 architecture boundary: Global Prometheus stores only
+    # adapter-produced summary metrics whose names begin with global_.
+    # NOTE: write_relabel_configs belongs under a remote_write sink config on
+    # the sender side (Vector). This receiver-only Prometheus does not declare
+    # a remote_write section; filtering is enforced by the Vector sink relabel
+    # rules in the Region Adapter plugin chart.
+{{- end }}
+  {{- if .Values.prometheus.tls.enabled }}
+  web.config.yml: |
+    tls_server_config:
+      cert_file: /etc/prometheus/tls/tls.crt
+      key_file: /etc/prometheus/tls/tls.key
+      client_auth_type: NoClientCert
+  {{- end }}
 {{- end }}

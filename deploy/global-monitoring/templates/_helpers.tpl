@@ -48,8 +48,15 @@ Default Prometheus URL for the global-api-server.
 {{- if .Values.globalApiServer.config.prometheusUrl }}
 {{- .Values.globalApiServer.config.prometheusUrl }}
 {{- else }}
-{{- printf "http://%s-prometheus:9090" (include "global-monitoring.fullname" .) }}
+{{- printf "%s://%s-prometheus:9090" (include "global-monitoring.prometheusScheme" .) (include "global-monitoring.fullname" .) }}
 {{- end }}
+{{- end }}
+
+{{/*
+Prometheus URL scheme based on TLS configuration.
+*/}}
+{{- define "global-monitoring.prometheusScheme" -}}
+{{- if .Values.prometheus.tls.enabled }}https{{ else }}http{{ end }}
 {{- end }}
 
 {{- define "global-monitoring.selectorLabels" -}}

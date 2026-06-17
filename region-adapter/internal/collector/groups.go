@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/Gentleelephant/global-support/region-adapter/internal/client"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/transformer"
 )
@@ -19,6 +18,11 @@ import (
 type MetricGroup struct {
 	Name    string  `yaml:"name"`
 	Queries []Query `yaml:"queries"`
+}
+
+// Querier is the minimal surface needed by the collector. It matches *client.Client.
+type Querier interface {
+	Query(ctx context.Context, expr string) ([]model.MetricSample, error)
 }
 
 // Query maps a PromQL expression to the final Global metric name and required labels.
@@ -32,6 +36,9 @@ type Query struct {
 // because the test environment has no zone labels.
 func DefaultMetricGroups() []MetricGroup {
 	return []MetricGroup{
+		// adapter_status is not a query group; self metrics are registered
+		// independently by selfmetrics. It is omitted here so that config lists
+		// only groups that actually execute PromQL.
 		{
 			Name: "platform_overview",
 			Queries: []Query{
@@ -146,15 +153,18 @@ func DefaultMetricGroups() []MetricGroup {
 // Label normalization (zone fallback, node mapping, component injection) is
 // delegated to the transformer. Only workspace/namespace label rewriting
 // (which depends on query-specific join semantics) stays here.
-func NewGroupCollector(c *client.Client, xf *transformer.Transformer, groups []MetricGroup) QueryFunc {
-	return func(ctx context.Context) ([]model.MetricSample, error) {
+func NewGroupCollector(c Querier, xf *transformer.Transformer, groups []MetricGroup) QueryFunc {
+	return func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		var all []model.MetricSample
+		var failedGroups []string
 		for _, g := range groups {
+			var groupErr error
 			for _, q := range g.Queries {
 				raw, err := c.Query(ctx, q.Expr)
 				if err != nil {
 					log.Printf("collector: query failed group=%s query=%s err=%v", g.Name, q.Name, err)
-					return nil, fmt.Errorf("group %s query %s: %w", g.Name, q.Name, err)
+					groupErr = err
+					continue
 				}
 				log.Printf("collector: group=%s query=%s raw_samples=%d", g.Name, q.Name, len(raw))
 
@@ -166,14 +176,41 @@ func NewGroupCollector(c *client.Client, xf *transformer.Transformer, groups []M
 				converted, err := xf.Transform(q.Name, raw, q.RequiredLabels)
 				if err != nil {
 					log.Printf("collector: transform failed group=%s query=%s err=%v", g.Name, q.Name, err)
-					return nil, fmt.Errorf("group %s query %s: %w", g.Name, q.Name, err)
+					groupErr = err
+					continue
 				}
 				log.Printf("collector: group=%s query=%s converted_samples=%d", g.Name, q.Name, len(converted))
 				all = append(all, converted...)
 			}
+			if groupErr != nil {
+				failedGroups = append(failedGroups, g.Name)
+			}
 		}
-		return all, nil
+		if len(all) == 0 && len(failedGroups) > 0 {
+			return nil, failedGroups, fmt.Errorf("all groups failed: %v", failedGroups)
+		}
+		return all, failedGroups, nil
 	}
+}
+
+// SelectGroups returns the subset of available groups whose names appear in
+// names. If names is empty, all available groups are returned. Unknown names
+// are silently ignored so that extra config entries do not crash the adapter.
+func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
+	if len(names) == 0 {
+		return available
+	}
+	index := make(map[string]MetricGroup, len(available))
+	for _, g := range available {
+		index[g.Name] = g
+	}
+	selected := make([]MetricGroup, 0, len(names))
+	for _, n := range names {
+		if g, ok := index[n]; ok {
+			selected = append(selected, g)
+		}
+	}
+	return selected
 }
 
 // rewriteWorkspaceNamespace normalizes labels from queries that join with

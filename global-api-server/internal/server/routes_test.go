@@ -1,10 +1,12 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Gentleelephant/global-support/global-api-server/internal/auth"
 	"github.com/Gentleelephant/global-support/global-api-server/internal/config"
 	"github.com/Gentleelephant/global-support/global-api-server/internal/prometheus"
 	"github.com/stretchr/testify/require"
@@ -15,11 +17,12 @@ func TestRoutes_Exist(t *testing.T) {
 		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
-	srv, err := New(cfg, &prometheus.MockClient{})
+	srv, err := New(cfg, &prometheus.MockClient{}, auth.NewNoop())
 	require.NoError(t, err)
 
 	paths := []string{
 		"/kapis/global-monitoring/v1alpha1/healthz",
+		"/kapis/global-monitoring/v1alpha1/readyz",
 		"/kapis/global-monitoring/v1alpha1/overview",
 		"/kapis/global-monitoring/v1alpha1/regions",
 		"/kapis/global-monitoring/v1alpha1/regions/r1/overview",
@@ -40,4 +43,32 @@ func TestRoutes_Exist(t *testing.T) {
 		srv.Handler().ServeHTTP(rec, req)
 		require.NotEqual(t, http.StatusNotFound, rec.Code, "path %s should be registered", p)
 	}
+}
+
+func TestRoutes_Ready_Healthy(t *testing.T) {
+	cfg := &config.Config{
+		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		PrometheusURL: "http://prom:9090",
+	}
+	srv, err := New(cfg, &prometheus.MockClient{}, auth.NewNoop())
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestRoutes_Ready_Unhealthy(t *testing.T) {
+	cfg := &config.Config{
+		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		PrometheusURL: "http://prom:9090",
+	}
+	srv, err := New(cfg, &prometheus.MockClient{InstantErr: fmt.Errorf("connection refused")}, auth.NewNoop())
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
 }

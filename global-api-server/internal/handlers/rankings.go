@@ -37,6 +37,9 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "metric and scope query parameters are required")
 		return
 	}
+	if region != "" && !requireRegionAccess(w, r, region) {
+		return
+	}
 
 	var promExpr string
 	var nameKey string
@@ -103,6 +106,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	items := make([]RankingItem, 0, len(samples))
+	user := userFromRequest(r)
 	for _, s := range samples {
 		item := RankingItem{
 			Name:   s.Metric[nameKey],
@@ -113,6 +117,15 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		}
 		if item.Name == "" {
 			continue
+		}
+		if scope == "workspace" && user != nil && !user.Admin && !user.CanSeeWorkspace(item.Name) {
+			continue
+		}
+		if scope == "namespace" && user != nil && !user.Admin {
+			ws := s.Metric["workspace"]
+			if !user.CanSeeNamespace(ws, item.Name) {
+				continue
+			}
 		}
 		items = append(items, item)
 	}

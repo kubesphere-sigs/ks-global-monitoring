@@ -8,6 +8,7 @@ globalApiServer:
   enabled: true
   replicaCount: 1
   image:
+    registry: docker.io
     repository: global-api-server
     pullPolicy: IfNotPresent
     tag: ""
@@ -20,6 +21,21 @@ globalApiServer:
     prometheusUrl: ""
     queryTimeout: 30s
     apiPrefix: "/kapis/global-monitoring/v1alpha1"
+  probes:
+    liveness:
+      enabled: true
+      path: "/kapis/global-monitoring/v1alpha1/healthz"
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readiness:
+      enabled: true
+      path: "/kapis/global-monitoring/v1alpha1/readyz"
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
 
 prometheus:
   enabled: true
@@ -34,3 +50,22 @@ prometheus:
   retention: 15d
   resources: {}
   enableRemoteWriteReceiver: true
+  remoteWrite:
+    # Keep only adapter-produced global_* metrics. Required by architecture:
+    # Global Prometheus must store only summary metrics.
+    relabelOnlyGlobal: true
+  tls:
+    # Enable TLS on the Prometheus web server (including Remote Write receiver).
+    # When enabled, Vector must send metrics over HTTPS and the API server must
+    # trust the CA certificate.
+    enabled: false
+    # Name of an existing Secret containing:
+    #   tls.crt  - server certificate
+    #   tls.key  - server private key
+    #   ca.crt   - CA certificate used to verify the server (self-signed or CA)
+    certSecretName: ""
+  persistence:
+    enabled: false
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    size: 10Gi

@@ -1,7 +1,9 @@
 package server
 
 import (
+	"context"
 	"net/http"
+	"time"
 )
 
 func (s *Server) registerRoutes() {
@@ -13,16 +15,29 @@ func (s *Server) registerRoutes() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	s.mux.HandleFunc("GET "+prefix+"/overview", h.GlobalOverview)
-	s.mux.HandleFunc("GET "+prefix+"/regions", h.ListRegions)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/overview", h.RegionOverview)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/zones", h.ListZones)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/clusters", h.ListClusters)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/clusters/{cluster}/nodes", h.ListClusterNodes)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/nodes/{node}", h.NodeSummary)
-	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/control-plane", h.ControlPlaneOverview)
-	s.mux.HandleFunc("GET "+prefix+"/rankings", h.Rankings)
-	s.mux.HandleFunc("GET "+prefix+"/workspaces/{workspace}/usage", h.WorkspaceUsage)
-	s.mux.HandleFunc("GET "+prefix+"/namespaces/{namespace}/usage", h.NamespaceUsage)
-	s.mux.HandleFunc("GET "+prefix+"/status", h.MonitoringStatus)
+	s.mux.HandleFunc("GET "+prefix+"/readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		// Use prometheus_build_info instead of up: up is empty when there are no
+		// scrape targets, which is the normal state for a receiver-only Prometheus.
+		if _, err := s.client.InstantQuery(ctx, "prometheus_build_info"); err != nil {
+			http.Error(w, "not ready: prometheus unreachable", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	s.mux.HandleFunc("GET "+prefix+"/overview", s.withAuth(h.GlobalOverview))
+	s.mux.HandleFunc("GET "+prefix+"/regions", s.withAuth(h.ListRegions))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/overview", s.withAuth(h.RegionOverview))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/zones", s.withAuth(h.ListZones))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/clusters", s.withAuth(h.ListClusters))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/clusters/{cluster}/nodes", s.withAuth(h.ListClusterNodes))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/nodes/{node}", s.withAuth(h.NodeSummary))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/control-plane", s.withAuth(h.ControlPlaneOverview))
+	s.mux.HandleFunc("GET "+prefix+"/rankings", s.withAuth(h.Rankings))
+	s.mux.HandleFunc("GET "+prefix+"/workspaces/{workspace}/usage", s.withAuth(h.WorkspaceUsage))
+	s.mux.HandleFunc("GET "+prefix+"/namespaces/{namespace}/usage", s.withAuth(h.NamespaceUsage))
+	s.mux.HandleFunc("GET "+prefix+"/status", s.withAuth(h.MonitoringStatus))
 }

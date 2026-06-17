@@ -1,11 +1,13 @@
 package collector
 
 import (
+	"context"
 	"testing"
 
 	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/transformer"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRewriteWorkspaceNamespace_PropagatesWorkspaceFromJoin(t *testing.T) {
@@ -122,4 +124,50 @@ func TestRewriteWorkspaceNamespace_ZoneFallbackPreservesClusterDimension(t *test
 	assert.Len(t, out, 1)
 	assert.Equal(t, "c1", out[0].Labels["cluster"])
 	assert.Empty(t, out[0].Labels["zone"])
+}
+
+func TestSelectGroups_ReturnsAllWhenNamesEmpty(t *testing.T) {
+	all := DefaultMetricGroups()
+	selected := SelectGroups(all, nil)
+	assert.Len(t, selected, len(all))
+}
+
+func TestSelectGroups_FiltersByName(t *testing.T) {
+	all := DefaultMetricGroups()
+	selected := SelectGroups(all, []string{"platform_overview", "control_plane"})
+	assert.Len(t, selected, 2)
+	assert.Equal(t, "platform_overview", selected[0].Name)
+	assert.Equal(t, "control_plane", selected[1].Name)
+}
+
+func TestSelectGroups_IgnoresUnknownNames(t *testing.T) {
+	all := DefaultMetricGroups()
+	selected := SelectGroups(all, []string{"platform_overview", "unknown_group"})
+	assert.Len(t, selected, 1)
+	assert.Equal(t, "platform_overview", selected[0].Name)
+}
+
+func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {
+	c := &stubClient{failExpr: "up{job=\"kube-etcd\"}"}
+	xf := transformer.New("region-a")
+	groups := SelectGroups(DefaultMetricGroups(), []string{"platform_overview", "control_plane"})
+	qf := NewGroupCollector(c, xf, groups)
+
+	samples, failed, err := qf(context.Background())
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, len(samples), 13)
+	assert.Equal(t, []string{"control_plane"}, failed)
+}
+
+type stubClient struct {
+	failExpr string
+}
+
+func (s *stubClient) Query(ctx context.Context, expr string) ([]model.MetricSample, error) {
+	if expr == s.failExpr {
+		return nil, assert.AnError
+	}
+	return []model.MetricSample{
+		{Name: "", Labels: map[string]string{"cluster": "c1"}, Value: 1},
+	}, nil
 }

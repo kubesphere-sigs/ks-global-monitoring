@@ -24,6 +24,7 @@ listen_address: ":9090"
 prometheus_url: "http://prom:9090"
 query_timeout: "5s"
 api_prefix: "/custom/prefix"
+prometheus_ca_file: "/etc/certs/ca.crt"
 `)
 	cfg, err := Load(p)
 	require.NoError(t, err)
@@ -31,6 +32,7 @@ api_prefix: "/custom/prefix"
 	assert.Equal(t, "http://prom:9090", cfg.PrometheusURL)
 	assert.Equal(t, 5*time.Second, cfg.QueryTimeout)
 	assert.Equal(t, "/custom/prefix", cfg.APIPrefix)
+	assert.Equal(t, "/etc/certs/ca.crt", cfg.PrometheusCAFile)
 }
 
 func TestLoad_RequiresPrometheusURL(t *testing.T) {
@@ -44,6 +46,7 @@ func TestLoad_EnvOverrides(t *testing.T) {
 	t.Setenv("GLOBAL_PROMETHEUS_URL", "http://env-prom:9090")
 	t.Setenv("GLOBAL_API_SERVER_QUERY_TIMEOUT", "45s")
 	t.Setenv("GLOBAL_API_SERVER_API_PREFIX", "/env/prefix")
+	t.Setenv("GLOBAL_PROMETHEUS_CA_FILE", "/env/ca.crt")
 
 	cfg, err := Load("")
 	require.NoError(t, err)
@@ -51,6 +54,7 @@ func TestLoad_EnvOverrides(t *testing.T) {
 	assert.Equal(t, "http://env-prom:9090", cfg.PrometheusURL)
 	assert.Equal(t, 45*time.Second, cfg.QueryTimeout)
 	assert.Equal(t, "/env/prefix", cfg.APIPrefix)
+	assert.Equal(t, "/env/ca.crt", cfg.PrometheusCAFile)
 }
 
 func TestLoad_EnvOverridesFile(t *testing.T) {

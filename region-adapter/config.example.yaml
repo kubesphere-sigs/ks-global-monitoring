@@ -18,6 +18,5 @@ metric_groups:                           # collector group list per spec §7.3
   - control_plane
   - workspace_usage
   - namespace_usage
-  - adapter_status
 # Phase-1 ranking is handled by Global PromQL over base metrics (Option A).
 # No compute_node_summary group is enabled because global_compute_* is deferred.

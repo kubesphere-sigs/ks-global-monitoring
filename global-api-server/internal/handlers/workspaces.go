@@ -10,21 +10,24 @@ import (
 // WorkspaceUsageResponse is the response for WorkspaceUsage.
 type WorkspaceUsageResponse struct {
 	response.Base
-	Workspace       string  `json:"workspace"`
-	CPUUsedCores    float64 `json:"cpuUsedCores"`
-	MemoryUsedBytes float64 `json:"memoryUsedBytes"`
+	Workspace        string  `json:"workspace"`
+	CPUUsedCores     float64 `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
 	StorageUsedBytes float64 `json:"storageUsedBytes"`
-	PodTotal        float64 `json:"podTotal"`
-	RunningPodTotal float64 `json:"runningPodTotal"`
-	WorkloadTotal   float64 `json:"workloadTotal"`
-	NamespaceTotal  float64 `json:"namespaceTotal"`
-	UpdatedAt       int64   `json:"updatedAt"`
+	PodTotal         float64 `json:"podTotal"`
+	RunningPodTotal  float64 `json:"runningPodTotal"`
+	WorkloadTotal    float64 `json:"workloadTotal"`
+	NamespaceTotal   float64 `json:"namespaceTotal"`
+	UpdatedAt        int64   `json:"updatedAt"`
 }
 
 // WorkspaceUsage returns aggregated resource usage for a workspace.
 func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	workspace := r.PathValue("workspace")
+	if !requireWorkspaceAccess(w, r, workspace) {
+		return
+	}
+	ctx := r.Context()
 	region := h.regionFromRequest(r)
 	base := response.OKBase()
 

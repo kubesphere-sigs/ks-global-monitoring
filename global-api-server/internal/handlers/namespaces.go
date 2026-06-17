@@ -10,16 +10,16 @@ import (
 // NamespaceUsageResponse is the response for NamespaceUsage.
 type NamespaceUsageResponse struct {
 	response.Base
-	Namespace       string  `json:"namespace"`
-	Workspace       string  `json:"workspace"`
-	Region          string  `json:"region"`
-	CPUUsedCores    float64 `json:"cpuUsedCores"`
-	MemoryUsedBytes float64 `json:"memoryUsedBytes"`
+	Namespace        string  `json:"namespace"`
+	Workspace        string  `json:"workspace"`
+	Region           string  `json:"region"`
+	CPUUsedCores     float64 `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
 	StorageUsedBytes float64 `json:"storageUsedBytes"`
-	PodTotal        float64 `json:"podTotal"`
-	RunningPodTotal float64 `json:"runningPodTotal"`
-	WorkloadTotal   float64 `json:"workloadTotal"`
-	UpdatedAt       int64   `json:"updatedAt"`
+	PodTotal         float64 `json:"podTotal"`
+	RunningPodTotal  float64 `json:"runningPodTotal"`
+	WorkloadTotal    float64 `json:"workloadTotal"`
+	UpdatedAt        int64   `json:"updatedAt"`
 }
 
 // NamespaceUsage returns aggregated resource usage for a namespace.
@@ -31,6 +31,13 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 
 	if workspace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "workspace query parameter is required")
+		return
+	}
+	if region == "" {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "region query parameter is required")
+		return
+	}
+	if !requireRegionAccess(w, r, region) || !requireNamespaceAccess(w, r, workspace, namespace) {
 		return
 	}
 
