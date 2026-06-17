@@ -4,6 +4,7 @@ package response
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 )
 
 // Status is the logical monitoring state of a resource.
@@ -23,6 +24,16 @@ type Base struct {
 	Status    Status `json:"status"`
 	Message   string `json:"message,omitempty"`
 	UpdatedAt int64  `json:"updatedAt,omitempty"`
+}
+
+// OKBase returns a healthy Base populated with the current timestamp.
+func OKBase() Base {
+	return Base{Status: StatusHealthy, UpdatedAt: time.Now().Unix()}
+}
+
+// ErrorBase returns a Base with the given status and message.
+func ErrorBase(status Status, message string) Base {
+	return Base{Status: status, Message: message, UpdatedAt: time.Now().Unix()}
 }
 
 // JSON writes v as JSON with the given HTTP status.

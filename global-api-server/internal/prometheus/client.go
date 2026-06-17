@@ -3,7 +3,12 @@ package prometheus
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Gentleelephant/global-support/global-api-server/internal/config"
@@ -13,24 +18,205 @@ import (
 type client struct {
 	baseURL string
 	timeout time.Duration
+	http    *http.Client
 }
 
 // NewClient returns a Client backed by Global Prometheus configured in cfg.
 func NewClient(cfg *config.Config) (Client, error) {
+	base := strings.TrimRight(cfg.PrometheusURL, "/")
+	if base == "" {
+		return nil, fmt.Errorf("prometheus client: prometheus_url is required")
+	}
+	httpClient := &http.Client{}
+	if cfg.QueryTimeout > 0 {
+		httpClient.Timeout = cfg.QueryTimeout
+	}
 	return &client{
-		baseURL: cfg.PrometheusURL,
+		baseURL: base,
 		timeout: cfg.QueryTimeout,
+		http:    httpClient,
 	}, nil
 }
 
-// InstantQuery performs an instant query. The real response parsing will be
-// implemented once the Global Prometheus query contract is validated.
-func (c *client) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
-	return nil, fmt.Errorf("instant query not yet implemented: %q", expr)
+// apiResponse is the top-level JSON envelope returned by Prometheus.
+type apiResponse struct {
+	Status string   `json:"status"`
+	Data   apiData  `json:"data"`
+	Error  string   `json:"error,omitempty"`
+	Errors []string `json:"errors,omitempty"`
 }
 
-// RangeQuery performs a range query. The real response parsing will be
-// implemented once the Global Prometheus query contract is validated.
+type apiData struct {
+	ResultType string          `json:"resultType"`
+	Result     json.RawMessage `json:"result"`
+}
+
+type apiVectorResult struct {
+	Metric map[string]string `json:"metric"`
+	Value  [2]any            `json:"value"`
+}
+
+type apiMatrixResult struct {
+	Metric map[string]string `json:"metric"`
+	Values [][2]any          `json:"values"`
+}
+
+func parseFloat(v any) (float64, error) {
+	switch x := v.(type) {
+	case string:
+		return strconv.ParseFloat(x, 64)
+	case float64:
+		return x, nil
+	case json.Number:
+		return x.Float64()
+	default:
+		return strconv.ParseFloat(fmt.Sprintf("%v", v), 64)
+	}
+}
+
+func parseTimestamp(v any) (time.Time, error) {
+	switch x := v.(type) {
+	case float64:
+		return time.Unix(int64(x), 0), nil
+	case string:
+		f, err := strconv.ParseFloat(x, 64)
+		if err != nil {
+			return time.Time{}, err
+		}
+		return time.Unix(int64(f), 0), nil
+	case json.Number:
+		f, err := x.Float64()
+		if err != nil {
+			return time.Time{}, err
+		}
+		return time.Unix(int64(f), 0), nil
+	default:
+		return time.Time{}, fmt.Errorf("unsupported timestamp type %T", v)
+	}
+}
+
+func (c *client) do(ctx context.Context, path string, params url.Values) (*apiResponse, error) {
+	u, err := url.Parse(c.baseURL + path)
+	if err != nil {
+		return nil, fmt.Errorf("prometheus client: invalid url: %w", err)
+	}
+	u.RawQuery = params.Encode()
+
+	reqCtx := ctx
+	if c.timeout > 0 {
+		var cancel context.CancelFunc
+		reqCtx, cancel = context.WithTimeout(ctx, c.timeout)
+		defer cancel()
+	}
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, fmt.Errorf("prometheus client: new request: %w", err)
+	}
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("prometheus client: query %s: %w", path, err)
+	}
+	defer resp.Body.Close()
+
+	var apiResp apiResponse
+	if err := json.NewDecoder(resp.Body).Decode(&apiResp); err != nil {
+		return nil, fmt.Errorf("prometheus client: decode response from %s: %w", path, err)
+	}
+
+	if resp.StatusCode != http.StatusOK || apiResp.Status != "success" {
+		msg := apiResp.Error
+		if msg == "" && len(apiResp.Errors) > 0 {
+			msg = strings.Join(apiResp.Errors, "; ")
+		}
+		if msg == "" {
+			msg = fmt.Sprintf("unexpected status %q from Prometheus", apiResp.Status)
+		}
+		return nil, fmt.Errorf("prometheus client: query %s failed (%d): %s", path, resp.StatusCode, msg)
+	}
+
+	return &apiResp, nil
+}
+
+// InstantQuery performs an instant query.
+func (c *client) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
+	params := url.Values{}
+	params.Set("query", expr)
+	params.Set("time", fmt.Sprintf("%d", time.Now().Unix()))
+
+	apiResp, err := c.do(ctx, "/api/v1/query", params)
+	if err != nil {
+		return nil, err
+	}
+
+	if apiResp.Data.ResultType != "vector" {
+		return nil, fmt.Errorf("prometheus client: expected vector result, got %q", apiResp.Data.ResultType)
+	}
+
+	var raw []apiVectorResult
+	if err := json.Unmarshal(apiResp.Data.Result, &raw); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal vector: %w", err)
+	}
+
+	samples := make([]Sample, 0, len(raw))
+	for _, r := range raw {
+		val, err := parseFloat(r.Value[1])
+		if err != nil {
+			return nil, fmt.Errorf("prometheus client: parse sample value %v: %w", r.Value[1], err)
+		}
+		samples = append(samples, Sample{
+			Metric: r.Metric,
+			Value:  val,
+		})
+	}
+	return samples, nil
+}
+
+// RangeQuery performs a range query.
 func (c *client) RangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]Series, error) {
-	return nil, fmt.Errorf("range query not yet implemented: %q", expr)
+	if step <= 0 {
+		return nil, fmt.Errorf("prometheus client: step must be positive")
+	}
+	params := url.Values{}
+	params.Set("query", expr)
+	params.Set("start", fmt.Sprintf("%d", start.Unix()))
+	params.Set("end", fmt.Sprintf("%d", end.Unix()))
+	params.Set("step", fmt.Sprintf("%d", int64(step.Seconds())))
+
+	apiResp, err := c.do(ctx, "/api/v1/query_range", params)
+	if err != nil {
+		return nil, err
+	}
+
+	if apiResp.Data.ResultType != "matrix" {
+		return nil, fmt.Errorf("prometheus client: expected matrix result, got %q", apiResp.Data.ResultType)
+	}
+
+	var raw []apiMatrixResult
+	if err := json.Unmarshal(apiResp.Data.Result, &raw); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal matrix: %w", err)
+	}
+
+	series := make([]Series, 0, len(raw))
+	for _, r := range raw {
+		points := make([]Point, 0, len(r.Values))
+		for _, v := range r.Values {
+			ts, err := parseTimestamp(v[0])
+			if err != nil {
+				return nil, fmt.Errorf("prometheus client: parse point timestamp %v: %w", v[0], err)
+			}
+			val, err := parseFloat(v[1])
+			if err != nil {
+				return nil, fmt.Errorf("prometheus client: parse point value %v: %w", v[1], err)
+			}
+			points = append(points, Point{Timestamp: ts, Value: val})
+		}
+		series = append(series, Series{
+			Metric: r.Metric,
+			Points: points,
+		})
+	}
+	return series, nil
 }

@@ -20,7 +20,7 @@ type Server struct {
 func New(cfg *config.Config, client prometheus.Client) (*Server, error) {
 	s := &Server{
 		cfg:      cfg,
-		handlers: handlers.New(client),
+		handlers: handlers.New(cfg, client),
 		mux:      http.NewServeMux(),
 	}
 	s.registerRoutes()
