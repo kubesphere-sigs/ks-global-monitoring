@@ -12,8 +12,10 @@ Read documents in this order before making changes:
 
 1. `README.md`
 2. `global-monitoring-overview.md`
-3. `region-adapter-spec.md`
-4. `global-query-api-design.md`
+3. `architecture.md`
+4. `region-adapter-spec.md`
+5. `global-query-api-design.md`
+6. `reference.md`
 
 ## Fixed Decisions
 
@@ -122,9 +124,11 @@ Agents should plan against these deliverables instead of re-deriving scope from 
 
 When updating information:
 
-- update `global-monitoring-overview.md` for architecture, decisions, scope, or responsibilities
+- update `global-monitoring-overview.md` for context, scope, goals, or risks
+- update `architecture.md` for component model, data flow, or fixed architecture decisions
 - update `region-adapter-spec.md` for Region Adapter runtime, modules, deployment, or metric contract
 - update `global-query-api-design.md` for Global API behavior
+- update `reference.md` for reference repositories, platform assumptions, or supplementary notes
 - update `README.md` only if reading order or document structure changes
 
 ## Implementation Guidance
@@ -136,6 +140,17 @@ Prefer these principles:
 - avoid adding custom ingestion logic to Global API Server
 - avoid high-cardinality labels
 - keep Global as a cross-Region summary plane
+
+## Public Development Dependency Policy
+
+This project is developed against public Go module sources, not offline delivery packages.
+
+- Do not use `vendor/` for Go dependency management.
+- Do not run `go mod vendor`.
+- Do not add or commit any `vendor/` directory.
+- Keep Go dependencies managed only through `go.mod` and `go.sum`.
+- If a `vendor/` directory is accidentally generated, remove it and keep only `go.mod`/`go.sum` changes.
+- CI and scripts must not force `-mod=vendor` or `GOFLAGS=-mod=vendor`.
 
 ## Technical Preferences
 

@@ -145,6 +145,11 @@ Transformation rules:
 - drop unsupported dimensions
 - reject malformed records rather than exposing ambiguous data
 
+Phase-1 label normalization notes:
+
+- `region` must be injected by the adapter from configuration because Region unified monitoring query results do not provide a `region` label
+- `zone` defaults to the value of `cluster` in the current environment because no topology/zone labels exist on nodes; this fallback is validated for phase 1
+
 ### 7.5 exporter
 
 Responsibilities:
@@ -448,7 +453,11 @@ Recommended labels:
 
 ### 16.5 Compute Node Metrics
 
-If "compute node" in the requirement refers to GPU or AI compute nodes, the adapter should also expose:
+State for phase 1: **TBD / deferred**.
+
+No GPU or AI-specific node labels were observed in the validated environment, and the exact business meaning of "compute node" is still unresolved. Therefore `global_compute_*` metrics are out of scope for phase 1 unless requirements change.
+
+If "compute node" is later confirmed to refer to GPU or AI compute nodes, the adapter should expose:
 
 - `global_compute_node_total`
 - `global_compute_node_ready_total`
@@ -640,3 +649,44 @@ The best phase-1 implementation is not pure Prometheus CR and not heavy custom c
 - existing Vector Aggregator for scrape and Remote Write delivery
 
 This keeps the Region dependency surface simple and keeps integration where an application service is more appropriate.
+
+## 21. Completion Criteria
+
+This section defines what counts as "done" for the Region Adapter module. Every criterion must be verifiable. An item is complete only when the corresponding test or check passes in the target environment.
+
+### 21.1 Go Program — Functional Requirements
+
+All of the following must work in a running adapter instance:
+
+- [ ] Config loading reads region identity, query backend URL, collection interval, and listen address from configuration file or environment
+- [ ] Prometheus client successfully queries the Region unified monitoring query layer using fixed PromQL expressions
+- [ ] Collector executes all configured phase-1 metric groups in each collection cycle
+- [ ] Transformer normalizes labels correctly: injects `region` from config, maps `zone` from `cluster`, and drops high-cardinality labels
+- [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
+- [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)
+- [ ] Self-metrics are present and semantically correct on `/metrics`
+- [ ] `/healthz` and `/readyz` endpoints respond with the correct HTTP status and body
+
+### 21.2 Go Program — Testing
+
+- [ ] Unit tests for config loading (valid config, missing fields, invalid values)
+- [ ] Unit tests for query response parsing (valid Prometheus response, empty response, error response)
+- [ ] Unit tests for label transformation and normalization (correct injection, fallback behavior, invalid label rejection)
+- [ ] Unit tests for metric group collection (group execution, partial failure handling)
+- [ ] Integration test: `/metrics` returns valid Prometheus exposition format that Prometheus can scrape
+- [ ] Integration test: `/healthz` returns healthy state; `/readyz` returns ready state
+
+### 21.3 Plugin Packaging
+
+- [ ] Plugin directory structure matches existing KubeSphere extension patterns from the reference repositories
+- [ ] Plugin includes Secret configuration that extends Vector Aggregator to scrape the adapter `/metrics` endpoint
+- [ ] Plugin includes Secret configuration that extends Vector Aggregator to remote_write summary metrics to Global Prometheus
+- [ ] Plugin can be deployed to a Region and the existing Vector Aggregator successfully discovers and scrapes the adapter
+
+### 21.4 Verification in Target Environment
+
+- [ ] Adapter starts and runs without error given valid configuration
+- [ ] After one collection cycle, `/metrics` contains non-empty `global_*` metrics with correct labels
+- [ ] After adapter restart, self-metrics reset and collection resumes correctly
+- [ ] When Region unified monitoring is unavailable, adapter reports degraded health state
+- [ ] Adapter CPU/memory footprint is within expected range (low-resource, stateless process)

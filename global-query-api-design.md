@@ -414,3 +414,85 @@ Recommended response model:
 ## 13. Phase-1 Recommendation
 
 For phase 1, keep the API surface compact and page-oriented. Do not add a custom metrics ingest API to Global API Server. Let Global Prometheus remain the only metrics receiver, and keep Global API Server focused on authorization, PromQL-based querying, and response shaping. Hard quota fields are out of scope for the phase-1 monitoring API.
+
+## 14. Completion Criteria — Global API Server
+
+This section defines what counts as "done" for the Global API Server module. Every criterion must be verifiable.
+
+### 14.1 API Implementation
+
+All of the following endpoints must be registered and return correct responses:
+
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions` — returns Regions visible to the current user with freshness and health summary
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/overview` — returns Region overview cards and charts
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/zones` — returns Zone summaries for a Region
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters` — returns cluster list with usage
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes` — returns node summary
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/control-plane` — returns etcd, API server, and scheduler views
+- [ ] `GET /kapis/global-monitoring/v1alpha1/rankings` — returns CPU and memory rankings with scope and metric params
+- [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage` — returns workspace usage summary
+- [ ] `GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage` — returns namespace usage summary (with workspace and region params)
+- [ ] `GET /kapis/global-monitoring/v1alpha1/status` — returns system-wide dependency health
+
+### 14.2 Query Execution
+
+- [ ] Each endpoint executes the correct PromQL query against Global Prometheus
+- [ ] Time-range parameters (`time_range`, `step`) are forwarded correctly to PromQL range queries
+- [ ] Instant queries are used for current-state cards; range queries for trends
+- [ ] Response models match the field definitions in section 8
+
+### 14.3 Authentication and Authorization
+
+- [ ] Unauthenticated requests are rejected
+- [ ] Region visibility filtering works: users only see Regions they have access to
+- [ ] Workspace/namespace results are filtered by user role bindings
+- [ ] Permission-aware responses are returned instead of silently empty data
+- [ ] Hidden Regions are not exposed as empty data
+
+### 14.4 Testing
+
+- [ ] Unit tests for PromQL mapping (correct metric name to PromQL expression translation)
+- [ ] Unit tests for response shaping (raw Prometheus results correctly converted to API response models)
+- [ ] Unit tests for permission filtering (Region visibility, workspace/namespace scoping)
+- [ ] Integration test: query data path through Global Prometheus returns expected results
+- [ ] Integration test: each endpoint returns correct HTTP status for valid and invalid inputs
+
+## 15. Completion Criteria — Global Prometheus and Helm Chart
+
+### 15.1 Deployment
+
+- [ ] Prometheus deployed via Helm chart included in the project
+- [ ] Remote Write receiver mode is enabled
+- [ ] Query endpoint is accessible from Global API Server
+- [ ] Retention period is configured (7–15 days recommended for phase 1)
+- [ ] Write-relabeling is configured to accept only `global_*` summary metrics
+
+### 15.2 Configuration
+
+- [ ] Helm chart values allow configuring Global Prometheus address, retention, and storage
+- [ ] Helm chart includes a Service for Global Prometheus query access
+- [ ] Helm chart includes configuration for Remote Write receiver
+- [ ] Global API Server deployment references the correct Prometheus query address
+
+## 16. Completion Criteria — Integration Validation
+
+These criteria validate the end-to-end data path across all components.
+
+### 16.1 Delivery Path
+
+- [ ] Vector Aggregator can scrape the Region Adapter `/metrics` endpoint using plugin-provided Secret configuration
+- [ ] Vector Aggregator can remote_write the scraped metrics to Global Prometheus
+- [ ] Global Prometheus receives and stores the remote_written `global_*` metrics
+- [ ] Global API Server can query Global Prometheus and return correct results for all endpoints
+
+### 16.2 Data Consistency
+
+- [ ] For an equivalent time window, Region source query results and Global query results match within acceptable tolerance
+- [ ] Cross-Region data appears correctly in Global queries (multiple Regions contributing distinct metric series)
+- [ ] When a Region adapter goes down, that Region's data stops updating and the status endpoint reflects the failure
+
+### 16.3 Freshness and Health
+
+- [ ] Adapter self-metrics are visible in Global Prometheus after delivery
+- [ ] Global API status endpoint reflects the correct dependency health
+- [ ] Stale Regions appear with `data_delayed` or `disconnected` status

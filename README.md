@@ -2,18 +2,20 @@
 
 ## Purpose
 
-This directory contains the consolidated phase-1 Global monitoring design documents for KubeSphere Global support.
+This directory contains the phase-1 design for KubeSphere Global monitoring support.
 
-This README is the single entry point.
+This README is the single entry point to the document set.
 
 ## Recommended Reading Order
 
 If you are new to this work, read the documents in this order:
 
-1. `global-monitoring-overview.md`
-2. `region-adapter-spec.md`
-3. `global-query-api-design.md`
-4. `recording-rules-draft.md`
+1. `README.md` — this entry point
+2. [global-monitoring-overview.md](global-monitoring-overview.md) — context and background
+3. [architecture.md](architecture.md) — system architecture and data flow
+4. [region-adapter-spec.md](region-adapter-spec.md) — Region Adapter implementation
+5. [global-query-api-design.md](global-query-api-design.md) — Global API design
+6. [reference.md](reference.md) — reference repositories and supplementary notes
 
 ## Core Decisions
 
@@ -23,68 +25,77 @@ These decisions are already fixed for phase 1:
 - Multi-cluster Regions must enable KubeSphere global monitoring.
 - Region Adapter depends on the Region unified monitoring query layer.
 - Region Adapter exposes summary metrics through `/metrics`.
-- Region Prometheus or Prometheus Agent scrapes adapter metrics.
-- Region Prometheus or Prometheus Agent remote_writes summary metrics to Global Prometheus.
+- Existing Vector Aggregator scrapes Region Adapter `/metrics` via plugin-owned Secret configuration.
+- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus.
 - Global Prometheus is the only metrics receiver.
 - Global API Server only provides query APIs, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
 
-## Document Roles
+## Document Map
 
-### 1. Context
+### Context
 
-- `global-monitoring-overview.md`
+- [global-monitoring-overview.md](global-monitoring-overview.md)
   - why this work exists
-  - phase-1 boundary
-  - what was discussed and what was decided
-  - end-to-end system architecture
-  - Global and Region responsibilities
-  - data flow and aggregation boundary
+  - phase-1 scope boundaries
+  - architecture options considered
+  - goals, non-goals, risks
 
-### 2. Region Implementation
+### Architecture
 
-- `region-adapter-spec.md`
-  - Region Adapter module split
-  - runtime behavior
+- [architecture.md](architecture.md)
+  - component model and responsibilities
+  - data flow end-to-end
+  - aggregation and metric scope boundaries
+  - push/delivery model, topology labels, freshness model
+  - fixed architecture decisions
+
+### Region Implementation
+
+- [region-adapter-spec.md](region-adapter-spec.md)
+  - Region Adapter module split and responsibilities
+  - runtime behavior and execution flow
   - scrape and Remote Write delivery model
-  - metric contract that adapter must expose
-  - minimum required metric set
+  - metric contract (`global_*` metrics)
+  - **completion criteria** — what counts as done for Region Adapter
 
-### 3. Global Implementation
+### Global Implementation
 
-- `global-query-api-design.md`
+- [global-query-api-design.md](global-query-api-design.md)
   - Global API Server query API surface
-  - frontend-facing endpoints
-  - permission and response model
+  - frontend-facing endpoints, response models, auth strategy
+  - **completion criteria** — what counts as done for Global API Server, Global Prometheus, and integration
 
-### 4. Reference
+### Reference
 
-- `recording-rules-draft.md`
-  - PromQL and recording-rule mapping draft
-  - implementation reference
-  - cluster validation checklist
+- [reference.md](reference.md)
+  - reference repositories
+  - existing platform assumptions
+  - Prometheus design notes
+  - component README pointers
+  - open questions
 
-## Document Layers
-
-### Layer A: Must Read
+### Entry Point
 
 - `README.md`
-- `global-monitoring-overview.md`
+- `AGENTS.md` — agent-specific reading order and instruction override
 
-### Layer B: Implementation
+## Current Truth
 
-- `region-adapter-spec.md`
-- `global-query-api-design.md`
+This is the phase-1 data path as currently fixed:
 
-### Layer C: Reference
-
-- `recording-rules-draft.md`
+- Region Adapter queries the Region unified monitoring query layer.
+- Region Adapter exposes summary metrics on `/metrics`.
+- Existing Vector Aggregator scrapes the Region Adapter `/metrics` endpoint.
+- Existing Vector Aggregator remote_writes those summary metrics to Global Prometheus.
+- Global API Server queries Global Prometheus summary metrics and shapes product APIs.
 
 ## Practical Rule
 
 For any new information:
 
 - if it changes system responsibilities or fixed decisions, update `global-monitoring-overview.md`
+- if it changes the component model or data flow, update `architecture.md`
 - if it changes Region implementation, update `region-adapter-spec.md`
 - if it changes frontend/backend query behavior, update `global-query-api-design.md`
-- if it is only PromQL or validation detail, update `recording-rules-draft.md`
+- if it updates reference material, repository pointers, or supplementary notes, update `reference.md`
