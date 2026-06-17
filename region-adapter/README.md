@@ -27,10 +27,14 @@ Out of scope for phase 1:
 - `compute_node_summary` / `global_compute_*` metrics (deferred until compute-node definition is confirmed)
 - hard quota metrics
 
-Remaining validation before production rollout:
+## Validation
 
-- End-to-end Vector Aggregator scrape and Remote Write delivery to Global Prometheus.
-- Live validation of fixed PromQL queries against the Region unified monitoring query layer.
+- Unit tests: `make test`
+- Helm lint/template: `make helm-lint` / `make helm-template`
+- End-to-end scrape + remote write: `make e2e` (requires Docker and docker-compose)
+
+The e2e stack is in `test/e2e/` and validates the full path:
+Region Adapter → `/metrics` → Vector Aggregator → Remote Write → Global Prometheus.
 
 ## Build
 
@@ -52,5 +56,7 @@ Remaining validation before production rollout:
 - `internal/scheduler/` - Periodic metric refresh scheduler.
 - `internal/selfmetrics/` - Adapter self-metrics.
 - `internal/transformer/` - Region query result to Global summary metric transformation.
+- `deploy/plugin/` - Helm chart and KubeSphere extension packaging.
+- `test/e2e/` - Docker Compose end-to-end validation stack.
 
 See `../region-adapter-spec.md` §6 for the module map.

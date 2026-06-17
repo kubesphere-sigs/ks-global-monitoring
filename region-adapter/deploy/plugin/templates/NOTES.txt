@@ -1,0 +1,26 @@
+Region Adapter has been installed.
+
+Release name: {{ .Release.Name }}
+Namespace:    {{ .Release.Namespace }}
+Service:      {{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+{{- if .Values.vector.enabled }}
+Vector Aggregator Secret:
+  Name:      {{ .Values.vector.secretName }}
+  Namespace: {{ .Values.vector.namespace }}
+
+The Secret extends the existing Vector Aggregator to scrape:
+  http://{{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/metrics
+
+and remote_write summary metrics to:
+  {{ .Values.vector.globalPrometheusRemoteWriteEndpoint }}
+
+Ensure the Vector Aggregator in namespace "{{ .Values.vector.namespace }}" is configured
+to load Secrets labeled:
+  logging.whizard.io/enable: "true"
+  logging.whizard.io/vector-role: Aggregator
+{{- end }}
+
+Verify the adapter /metrics endpoint:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "region-adapter.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+  curl http://localhost:{{ .Values.service.port }}/metrics

@@ -17,7 +17,7 @@ import (
 )
 
 // Collector is the cycle body. The real implementation is task B10 (blocked on
-// B1/B8); tests use stubs. Collect must honor ctx for cancellation/timeout.
+// Collect must honor ctx for cancellation/timeout.
 type Collector interface {
 	Collect(ctx context.Context) error
 }

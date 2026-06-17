@@ -5,8 +5,26 @@ This directory contains the deployable plugin packaging for the Region Adapter.
 ## Contents
 
 - Helm chart (`Chart.yaml`, `values.yaml`, `templates/`)
-- Extension metadata placeholder (`extension.yaml`)
-- Permissions placeholder (`permissions.yaml`)
+- Extension metadata (`extension.yaml`)
+- Permissions (`permissions.yaml`)
+- Static assets (`static/`)
+
+## Install
+
+```bash
+helm upgrade --install region-adapter ./deploy/plugin \
+  --namespace kubesphere-logging-system \
+  --set config.region=<your-region> \
+  --set config.prometheusBaseURL=<region-monitoring-query-url> \
+  --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
+```
+
+The chart creates:
+
+- Region Adapter Deployment / Service / ConfigMap
+- ServiceAccount + ClusterRole + ClusterRoleBinding
+- Vector Aggregator Secret in `vector.namespace` that tells the existing Vector
+  Aggregator to scrape the adapter and remote_write to Global Prometheus
 
 ## Vector test mode
 
@@ -23,3 +41,10 @@ Set:
 
 This is useful for validating that the aggregator can both scrape metrics and remote write
 them to Global Prometheus before the full adapter metric contract is ready.
+
+## Build and push the image
+
+```bash
+make docker-build
+make docker-push
+```

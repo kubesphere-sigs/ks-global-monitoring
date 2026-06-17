@@ -1,0 +1,17 @@
+region: "region-a"
+query_backend_type: "mock-prometheus"
+prometheus_base_url: "http://mock-prometheus:9090"
+query_timeout: "10s"
+collect_interval: "10s"
+freshness_threshold: "30s"
+listen_address: ":8080"
+metrics_path: "/metrics"
+metric_groups:
+  - platform_overview
+  - zone_resources
+  - cluster_resources
+  - node_summary
+  - control_plane
+  - workspace_usage
+  - namespace_usage
+  - adapter_status

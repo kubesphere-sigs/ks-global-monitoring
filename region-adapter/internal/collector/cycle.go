@@ -10,7 +10,6 @@ import (
 )
 
 // QueryFunc performs the actual metric query for one collection cycle.
-// The real implementation is blocked on B1/B8/B10; skeleton callers supply a stub.
 type QueryFunc func(ctx context.Context) ([]model.MetricSample, error)
 
 // Cycle implements scheduler.Collector. It runs query, updates the exporter

@@ -14,11 +14,12 @@ spec:
       labels:
         {{- include "region-adapter.selectorLabels" . | nindent 8 }}
     spec:
+      serviceAccountName: {{ include "region-adapter.serviceAccountName" . }}
       imagePullSecrets:
         {{- toYaml .Values.imagePullSecrets | nindent 8 }}
       containers:
         - name: region-adapter
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http

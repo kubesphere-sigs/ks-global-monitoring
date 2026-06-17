@@ -29,13 +29,10 @@ provider:
     name: QingCloud Technologies
     email: kubesphere@yunify.com
     url: https://kubesphere.co/
-dependencies:
-  - name: region-adapter
-    tags:
-      - extension
 # installationMode describes how to install subcharts. HostOnly means the
 # extension is only deployed to the host cluster where KubeSphere runs.
 installationMode: HostOnly
 namespace: kubesphere-logging-system
 images:
   - docker.io/kubesphere/global-support-region-adapter:0.1.0
+icon: ./static/favicon.svg
