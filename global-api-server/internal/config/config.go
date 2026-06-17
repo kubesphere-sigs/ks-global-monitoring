@@ -12,8 +12,6 @@ import (
 
 // Config holds global-api-server runtime configuration.
 type Config struct {
-	// Region is the Global control-plane region identity.
-	Region string `yaml:"region"`
 
 	// ListenAddress is the HTTP listen address.
 	ListenAddress string `yaml:"listen_address"`
@@ -54,9 +52,6 @@ func (c *Config) applyDefaults() {
 
 // applyEnv overlays environment variables on the file-loaded Config.
 func applyEnv(c *Config) error {
-	if v := os.Getenv("GLOBAL_REGION"); v != "" {
-		c.Region = v
-	}
 	if v := os.Getenv("GLOBAL_API_SERVER_LISTEN_ADDRESS"); v != "" {
 		c.ListenAddress = v
 	}

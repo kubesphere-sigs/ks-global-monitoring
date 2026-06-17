@@ -1,7 +1,6 @@
 # Example configuration for global-api-server.
 # Override values via environment variables (see applyEnv in config.go).
 
-region: "global"
 listen_address: ":8080"
 prometheus_url: "http://global-prometheus:9090"
 query_timeout: "30s"

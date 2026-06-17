@@ -11,4 +11,7 @@ data:
     global:
       scrape_interval: 15s
     scrape_configs: []
+    # Remote Write receiver: Vector delivers only adapter-produced
+    # global_* metrics, so no additional write-relabeling is required.
+    # If other senders are added later, they must be filtered here.
 {{- end }}

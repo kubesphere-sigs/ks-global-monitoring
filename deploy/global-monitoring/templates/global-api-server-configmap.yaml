@@ -8,9 +8,8 @@ metadata:
     app.kubernetes.io/component: api-server
 data:
   config.yaml: |
-    region: {{ .Values.region | quote }}
     listen_address: {{ .Values.globalApiServer.config.listenAddress | quote }}
-    prometheus_url: {{ .Values.globalApiServer.config.prometheusUrl | quote }}
+    prometheus_url: {{ include "global-monitoring.prometheusUrl" . | quote }}
     query_timeout: {{ .Values.globalApiServer.config.queryTimeout | quote }}
     api_prefix: {{ .Values.globalApiServer.config.apiPrefix | quote }}
 {{- end }}

@@ -13,6 +13,7 @@ func (s *Server) registerRoutes() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
+	s.mux.HandleFunc("GET "+prefix+"/overview", h.GlobalOverview)
 	s.mux.HandleFunc("GET "+prefix+"/regions", h.ListRegions)
 	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/overview", h.RegionOverview)
 	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/zones", h.ListZones)

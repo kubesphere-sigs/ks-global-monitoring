@@ -20,6 +20,7 @@ func TestRoutes_Exist(t *testing.T) {
 
 	paths := []string{
 		"/kapis/global-monitoring/v1alpha1/healthz",
+		"/kapis/global-monitoring/v1alpha1/overview",
 		"/kapis/global-monitoring/v1alpha1/regions",
 		"/kapis/global-monitoring/v1alpha1/regions/r1/overview",
 		"/kapis/global-monitoring/v1alpha1/regions/r1/zones",

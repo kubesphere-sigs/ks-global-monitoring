@@ -1,7 +1,6 @@
 nameOverride: ""
 fullnameOverride: ""
 
-region: "global"
 
 imagePullSecrets: []
 
@@ -18,7 +17,7 @@ globalApiServer:
   resources: {}
   config:
     listenAddress: ":8080"
-    prometheusUrl: "http://{{ include \"global-monitoring.fullname\" . }}-prometheus:9090"
+    prometheusUrl: ""
     queryTimeout: 30s
     apiPrefix: "/kapis/global-monitoring/v1alpha1"
 
