@@ -26,3 +26,29 @@ config:
   listenAddress: ":8080"
   metricsPath: "/metrics"
   metricGroups: []
+
+vector:
+  enabled: true
+  secretName: region-adapter-metrics
+  namespace: kubesphere-logging-system
+  scrapeIntervalSeconds: 30
+  scrapeMode: adapter
+  adapterServiceDNS: '{{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:8080'
+  scrapeEndpoints: []
+  globalPrometheusRemoteWriteEndpoint: http://global-prometheus.global-monitoring.svc:9090/api/v1/write
+  honorLabels: true
+  buffer:
+    enabled: true
+    maxSizeBytes: 268435488
+  staticMetrics:
+    enabled: false
+    intervalSeconds: 30
+    namespace: global_support_test
+    metrics:
+      - name: vector_remote_write_probe
+        kind: absolute
+        gauge:
+          value: 1
+        tags:
+          source: vector
+          purpose: remote-write-test

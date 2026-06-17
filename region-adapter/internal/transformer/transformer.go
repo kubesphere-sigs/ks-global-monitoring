@@ -1,0 +1,183 @@
+// Package transformer normalizes Prometheus samples into the Global metric contract.
+//
+// Responsibilities from region-adapter-spec.md §7.4:
+//   - keep metric names stable
+//   - ensure required labels are present
+//   - inject static Region metadata if missing
+//   - apply label normalization (zone←cluster, node←instance, component injection)
+//   - filter unexpected or high-cardinality labels
+//   - reject malformed records rather than exposing ambiguous data
+package transformer
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
+)
+
+// Transformer holds the Region identity and controlled label set.
+type Transformer struct {
+	region string
+}
+
+// New creates a Transformer that injects region into every sample.
+func New(region string) *Transformer {
+	return &Transformer{region: region}
+}
+
+// allowedLabels is the controlled label set per region-adapter-spec.md §14.
+var allowedLabels = map[string]bool{
+	"region":        true,
+	"zone":          true,
+	"cluster":       true,
+	"workspace":     true,
+	"namespace":     true,
+	"component":     true,
+	"node_role":     true,
+	"resource_type": true,
+	"rank_type":     true,
+	"node":          true,
+}
+
+// high-cardinality labels that must never be exposed.
+var droppedLabels = map[string]bool{
+	"__name__":                      true,
+	"instance":                      true,
+	"pod":                           true,
+	"container":                     true,
+	"uid":                           true,
+	"endpoint":                      true,
+	"service":                       true,
+	"job":                           true,
+	"prometheus":                    true,
+	"metrics_path":                  true,
+	"cluster_id":                    true, // cluster_id duplicates cluster
+	"label_kubesphere_io_workspace": true, // renamed to workspace by collector
+}
+
+// controlPlaneMetrics maps metric name prefixes to their component label values.
+var controlPlaneComponents = []struct {
+	prefix    string
+	component string
+}{
+	{"global_etcd_", "etcd"},
+	{"global_apiserver_", "apiserver"},
+	{"global_scheduler_", "scheduler"},
+}
+
+// isNodeMetric returns true for node-level metric names.
+func isNodeMetric(name string) bool {
+	return strings.HasPrefix(name, "global_node_")
+}
+
+// isControlPlaneMetric returns true for control-plane metric names.
+func isControlPlaneMetric(name string) bool {
+	return strings.HasPrefix(name, "global_etcd_") ||
+		strings.HasPrefix(name, "global_apiserver_") ||
+		strings.HasPrefix(name, "global_scheduler_")
+}
+
+// detectComponent returns the component label value for a control-plane metric,
+// or empty string if the metric is not a known control-plane metric.
+func detectComponent(name string) string {
+	for _, cp := range controlPlaneComponents {
+		if strings.HasPrefix(name, cp.prefix) {
+			return cp.component
+		}
+	}
+	return ""
+}
+
+// Transform converts raw Prometheus samples into Global contract samples.
+// It applies the following normalization in order:
+//
+//  1. Sets metric name
+//  2. Injects region from config if missing
+//  3. Zone fallback: zone defaults to cluster when zone is empty
+//  4. Node mapping: node defaults to instance when node is empty
+//  5. Component injection: injects component label for control-plane metrics
+//  6. Namespace cleanup: removes namespace from node and control-plane metrics
+//  7. Validates required labels — rejects records with missing required labels
+//  8. Drops high-cardinality labels
+//  9. Filters to allowed labels only
+//
+// Zone fallback, node mapping, and component injection are applied before
+// required-label validation so that these computed labels satisfy the contract.
+func (t *Transformer) Transform(name string, samples []model.MetricSample, required []string) ([]model.MetricSample, error) {
+	out := make([]model.MetricSample, 0, len(samples))
+	for _, s := range samples {
+		s.Name = name
+
+		if s.Labels == nil {
+			s.Labels = map[string]string{}
+		}
+
+		// 1. Inject region from config if not present.
+		if s.Labels["region"] == "" {
+			s.Labels["region"] = t.region
+		}
+
+		// 2. Zone fallback: zone defaults to cluster.
+		if s.Labels["zone"] == "" && s.Labels["cluster"] != "" {
+			s.Labels["zone"] = s.Labels["cluster"]
+		}
+
+		// 3. Node mapping: node defaults to instance.
+		if s.Labels["node"] == "" && s.Labels["instance"] != "" {
+			s.Labels["node"] = s.Labels["instance"]
+		}
+
+		// 4. Component injection for control-plane metrics.
+		if component := detectComponent(s.Name); component != "" {
+			s.Labels["component"] = component
+		}
+
+		// 5. Namespace cleanup: node and control-plane metrics should never
+		// carry a namespace label (namespace is irrelevant at those scopes).
+		if isNodeMetric(s.Name) || isControlPlaneMetric(s.Name) {
+			delete(s.Labels, "namespace")
+		}
+
+		// 6. Validate required labels after normalization.
+		missing := []string{}
+		for _, label := range required {
+			if s.Labels[label] == "" {
+				missing = append(missing, label)
+			}
+		}
+		if len(missing) > 0 {
+			// Reject malformed records rather than exposing ambiguous data.
+			continue
+		}
+
+		// 7. Drop high-cardinality and unsupported labels.
+		filtered := make(map[string]string, len(s.Labels))
+		for k, v := range s.Labels {
+			if droppedLabels[k] {
+				continue
+			}
+			if !allowedLabels[k] {
+				continue
+			}
+			filtered[k] = v
+		}
+		s.Labels = filtered
+
+		out = append(out, s)
+	}
+	if len(out) == 0 && len(samples) > 0 {
+		return nil, fmt.Errorf("transform: all %d samples for %q dropped (missing required labels or high-cardinality)", len(samples), name)
+	}
+	return out, nil
+}
+
+// SanitizeName replaces characters that are unsafe in metric names with underscores.
+func SanitizeName(s string) string {
+	return strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == ':' {
+			return r
+		}
+		return '_'
+	}, s)
+}

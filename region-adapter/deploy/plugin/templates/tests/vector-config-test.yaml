@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "region-adapter.fullname" . }}-vector-config-test
+  labels:
+    {{- include "region-adapter.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: vector-config-check
+      image: busybox:1.36
+      command:
+        - /bin/sh
+        - -c
+        - |
+          set -e
+          encoded=$(sed -n 's/^  vector.yaml: //p' /secret/vector.yaml)
+          decoded=$(echo "${encoded}" | base64 -d)
+          echo "--- decoded vector.yaml ---"
+          echo "${decoded}"
+          echo "--- checks ---"
+          echo "${decoded}" | grep -q 'type: prometheus_scrape' || { echo "missing prometheus_scrape source" >&2; exit 1; }
+          echo "${decoded}" | grep -q 'type: prometheus_remote_write' || { echo "missing prometheus_remote_write sink" >&2; exit 1; }
+          endpoint=$(echo "${decoded}" | sed -n 's/^    endpoint: //p')
+          echo "endpoint=${endpoint}"
+          case "${endpoint}" in
+            http://*|https://*) ;;
+            *) echo "invalid remote write endpoint: ${endpoint}" >&2; exit 1 ;;
+          esac
+          echo "All vector config checks passed."
+      volumeMounts:
+        - name: secret
+          mountPath: /secret
+  volumes:
+    - name: secret
+      secret:
+        secretName: {{ .Values.vector.secretName }}
+        items:
+          - key: vector.yaml
+            path: vector.yaml

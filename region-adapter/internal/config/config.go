@@ -1,8 +1,7 @@
 // Package config loads and validates Region Adapter configuration.
 //
-// Field set follows region-adapter-spec.md §7.1 and the minimum contract fields
-// in implementation-contracts.md §3.3. Required fields are validated on load and
-// the loader fails fast rather than silently defaulting them.
+// Field set follows region-adapter-spec.md §7.1. Required fields are validated
+// on load and the loader fails fast rather than silently defaulting them.
 package config
 
 import (
@@ -18,7 +17,7 @@ type Config struct {
 	Region string `yaml:"region"`
 
 	// QueryBackendType identifies the Region unified monitoring query backend.
-	// Validated later (implementation-contracts.md §3). Env: REGION_ADAPTER_QUERY_BACKEND_TYPE.
+	// Env: REGION_ADAPTER_QUERY_BACKEND_TYPE.
 	QueryBackendType string `yaml:"query_backend_type"`
 
 	// PrometheusBaseURL is the base URL of the Region unified monitoring query

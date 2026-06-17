@@ -33,3 +33,74 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/name: {{ include "region-adapter.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "region-adapter.vectorConfig" -}}
+data_dir: /vector-data-dir
+
+api:
+  enabled: true
+  address: 0.0.0.0:8686
+
+sources:
+  scrape_target_metrics:
+    type: prometheus_scrape
+    endpoints:
+    {{- if eq .Values.vector.scrapeMode "endpoints" }}
+    {{- range .Values.vector.scrapeEndpoints }}
+      - {{ tpl . $ | quote }}
+    {{- end }}
+    {{- else }}
+      - http://{{ tpl .Values.vector.adapterServiceDNS . }}/metrics
+    {{- end }}
+    scrape_interval_secs: {{ .Values.vector.scrapeIntervalSeconds }}
+    honor_labels: {{ .Values.vector.honorLabels }}
+  {{- if .Values.vector.staticMetrics.enabled }}
+  static_probe_metrics:
+    type: static_metrics
+    interval_secs: {{ .Values.vector.staticMetrics.intervalSeconds }}
+    namespace: {{ .Values.vector.staticMetrics.namespace }}
+    metrics:
+    {{- range .Values.vector.staticMetrics.metrics }}
+      - name: {{ .name }}
+        kind: {{ default "absolute" .kind }}
+        {{- with .tags }}
+        tags:
+        {{- range $key, $value := . }}
+          {{ $key }}: {{ $value | quote }}
+        {{- end }}
+        {{- end }}
+        value:
+        {{- if .gauge }}
+          gauge:
+            value: {{ .gauge.value }}
+        {{- else if .counter }}
+          counter:
+            value: {{ .counter.value }}
+        {{- else }}
+          gauge:
+            value: 1
+        {{- end }}
+    {{- end }}
+  {{- end }}
+
+sinks:
+  global_prometheus_rw:
+    type: prometheus_remote_write
+    inputs:
+      - scrape_target_metrics
+      {{- if .Values.vector.staticMetrics.enabled }}
+      - static_probe_metrics
+      {{- end }}
+    endpoint: {{ tpl .Values.vector.globalPrometheusRemoteWriteEndpoint . }}
+    compression: snappy
+    healthcheck:
+      enabled: true
+    batch:
+      max_events: 1000
+      timeout_secs: 1
+    {{- if .Values.vector.buffer.enabled }}
+    buffer:
+      type: disk
+      max_size: {{ printf "%d" (int .Values.vector.buffer.maxSizeBytes) }}
+    {{- end }}
+{{- end }}

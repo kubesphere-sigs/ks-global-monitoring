@@ -14,13 +14,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Gentleelephant/global-support/region-adapter/internal/client"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/collector"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/config"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/exporter"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/health"
-	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/scheduler"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/selfmetrics"
+	"github.com/Gentleelephant/global-support/region-adapter/internal/transformer"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -43,10 +44,10 @@ func main() {
 	exp := exporter.New(reg, sm, cfg.Region)
 	hlth := health.New(cfg, sm)
 
-	// Skeleton query: real implementation blocked on B1/B8/B10.
-	query := func(ctx context.Context) ([]model.MetricSample, error) {
-		return nil, nil
-	}
+	pc := client.New(cfg.PrometheusBaseURL, cfg.QueryTimeout)
+	xt := transformer.New(cfg.Region)
+	groups := collector.DefaultMetricGroups()
+	query := collector.NewGroupCollector(pc, xt, groups)
 	cycle := collector.NewCycle(query, exp, sm, cfg.Region)
 	sched := scheduler.New(cycle, cfg.CollectInterval, cfg.QueryTimeout)
 

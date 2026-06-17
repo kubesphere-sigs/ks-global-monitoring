@@ -1,17 +1,41 @@
-# Placeholder KubeSphere extension metadata.
-# Final contents depend on the Whizard alignment contract (implementation-contracts.md §7).
 apiVersion: kubesphere.io/v1alpha1
-kind: Extension
-metadata:
-  name: global-support-region-adapter
-spec:
-  chart:
-    name: global-support-region-adapter
-    version: 0.1.0
-  # TBD: final category, dependencies, and icon once packaging contract is validated.
-  displayName:
-    en: Global Support Region Adapter
-    zh: Global Support 区域适配器
-  description:
-    en: Region Adapter for KubeSphere Global monitoring.
-    zh: KubeSphere Global 监控的区域适配器。
+name: global-support-region-adapter
+version: 0.1.0
+displayName:
+  zh: Global Support Region Adapter
+  en: Global Support Region Adapter
+description:
+  zh: KubeSphere Global 监控的区域适配器。将 Region 统一监控查询结果转换为 Global 摘要指标，并通过现有 Vector Aggregator 推送到 Global Prometheus。
+  en: Region Adapter for KubeSphere Global monitoring. Converts Region unified monitoring query results into Global summary metrics and pushes them to Global Prometheus via the existing Vector Aggregator.
+category: observability
+keywords:
+  - observability
+  - monitoring
+  - global
+  - region-adapter
+home: https://kubesphere.com.cn/
+sources: []
+kubeVersion: '>=1.19.0-0'
+ksVersion: '>=4.2.0-0'
+maintainers:
+  - name: KubeSphere
+    email: kubesphere@yunify.com
+provider:
+  zh:
+    name: 北京青云科技股份有限公司
+    email: kubesphere@yunify.com
+    url: https://kubesphere.com.cn/
+  en:
+    name: QingCloud Technologies
+    email: kubesphere@yunify.com
+    url: https://kubesphere.co/
+dependencies:
+  - name: region-adapter
+    tags:
+      - extension
+# installationMode describes how to install subcharts. HostOnly means the
+# extension is only deployed to the host cluster where KubeSphere runs.
+installationMode: HostOnly
+namespace: kubesphere-logging-system
+images:
+  - docker.io/kubesphere/global-support-region-adapter:0.1.0

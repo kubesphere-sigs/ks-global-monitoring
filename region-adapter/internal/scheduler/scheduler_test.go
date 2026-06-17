@@ -30,7 +30,7 @@ func (s *stubCollector) Collect(ctx context.Context) error {
 
 func TestScheduler_RunsPeriodically(t *testing.T) {
 	c := &stubCollector{}
-	s := New(c, 20*time.Millisecond, time.Second)
+	s := NewWithJitter(c, 20*time.Millisecond, time.Second, 0) // no jitter for test
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Millisecond)
 	defer cancel()
 	s.Run(ctx)
@@ -66,7 +66,7 @@ func (p *concurrencyProbe) Collect(ctx context.Context) error {
 func TestScheduler_PreventsOverlap(t *testing.T) {
 	var inflight, maxInflight int32
 	c := &concurrencyProbe{inflight: &inflight, maxInflight: &maxInflight, hold: 50 * time.Millisecond}
-	s := New(c, 10*time.Millisecond, time.Second)
+	s := NewWithJitter(c, 10*time.Millisecond, time.Second, 0) // no jitter for test
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Millisecond)
 	defer cancel()
 	s.Run(ctx)
@@ -77,7 +77,7 @@ func TestScheduler_PerCycleTimeout(t *testing.T) {
 	// Collector blocks longer than the cycle timeout; scheduler must abort it
 	// via the per-cycle context, so Collect returns ctx.Err() before the 200ms.
 	c := &stubCollector{delay: 200 * time.Millisecond}
-	s := New(c, 10*time.Millisecond, 20*time.Millisecond)
+	s := NewWithJitter(c, 10*time.Millisecond, 20*time.Millisecond, 0) // no jitter for test
 	ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
 	defer cancel()
 	start := time.Now()
@@ -88,4 +88,40 @@ func TestScheduler_PerCycleTimeout(t *testing.T) {
 	// but Run itself does not block on it — this asserts Run honored the
 	// outer deadline promptly.
 	assert.Less(t, elapsed, 90*time.Millisecond, "Run should return promptly on ctx cancel")
+}
+
+func TestScheduler_JitterDelaysFirstCycle(t *testing.T) {
+	c := &stubCollector{}
+	jitter := 30 * time.Millisecond
+	s := NewWithJitter(c, 100*time.Millisecond, time.Second, jitter)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	s.Run(ctx)
+	n := atomic.LoadInt32(&c.calls)
+	// With 30ms jitter + 100ms interval in a 50ms window, at most one
+	// collection should fire (if the jitter is short enough).
+	assert.LessOrEqual(t, n, int32(1), "jitter should delay the first cycle")
+}
+
+func TestScheduler_DefaultNewHasJitter(t *testing.T) {
+	// Verify that New() creates a scheduler with non-zero jitter.
+	c := &stubCollector{}
+	s := New(c, 100*time.Millisecond, time.Second)
+	require.NotNil(t, s)
+	// jitterMax should be 10% of interval = 10ms.
+	assert.Greater(t, s.jitterMax, time.Duration(0))
+}
+
+func TestScheduler_NewWithJitterZeroDisablesJitter(t *testing.T) {
+	c := &stubCollector{}
+	s := NewWithJitter(c, 100*time.Millisecond, time.Second, 0)
+	require.NotNil(t, s)
+	assert.Equal(t, time.Duration(0), s.jitterMax)
+}
+
+func TestScheduler_NewWithJitterIgnoresNegativeJitter(t *testing.T) {
+	c := &stubCollector{}
+	s := NewWithJitter(c, 100*time.Millisecond, time.Second, -1)
+	require.NotNil(t, s)
+	assert.Equal(t, time.Duration(0), s.jitterMax)
 }

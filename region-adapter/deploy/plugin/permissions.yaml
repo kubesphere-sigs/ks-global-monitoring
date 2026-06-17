@@ -1,7 +1,31 @@
-# Placeholder permissions for the Region Adapter plugin.
-# Final rules depend on the target extension framework contract.
-apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
-metadata:
-  name: global-support-region-adapter
-rules: []
+rules:
+  # Manage the Region Adapter Deployment, Service, ConfigMap, and Secret
+  # in the namespace where the extension is installed.
+  - verbs:
+      - create
+      - patch
+      - update
+      - get
+      - list
+      - watch
+      - delete
+    apiGroups:
+      - ''
+    resources:
+      - services
+      - configmaps
+      - secrets
+      - serviceaccounts
+  - verbs:
+      - create
+      - patch
+      - update
+      - get
+      - list
+      - watch
+      - delete
+    apiGroups:
+      - apps
+    resources:
+      - deployments
