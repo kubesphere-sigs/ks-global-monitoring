@@ -8,9 +8,9 @@ metadata:
     app.kubernetes.io/component: prometheus
 data:
   prometheus.yml: |
-global:
-  scrape_interval: 15s
-scrape_configs: []
+    global:
+      scrape_interval: 15s
+    scrape_configs: []
 {{- if .Values.prometheus.remoteWrite.relabelOnlyGlobal }}
     # Enforce the phase-1 architecture boundary: Global Prometheus stores only
     # adapter-produced summary metrics whose names begin with global_.

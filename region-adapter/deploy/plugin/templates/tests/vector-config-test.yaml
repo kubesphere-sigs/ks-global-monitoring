@@ -16,14 +16,13 @@ spec:
         - -c
         - |
           set -e
-          encoded=$(sed -n 's/^  vector.yaml: //p' /secret/vector.yaml)
-          decoded=$(echo "${encoded}" | base64 -d)
-          echo "--- decoded vector.yaml ---"
-          echo "${decoded}"
+          config=$(cat /secret/vector.yaml)
+          echo "--- vector.yaml ---"
+          echo "${config}"
           echo "--- checks ---"
-          echo "${decoded}" | grep -q 'type: prometheus_scrape' || { echo "missing prometheus_scrape source" >&2; exit 1; }
-          echo "${decoded}" | grep -q 'type: prometheus_remote_write' || { echo "missing prometheus_remote_write sink" >&2; exit 1; }
-          endpoint=$(echo "${decoded}" | sed -n 's/^    endpoint: //p')
+          echo "${config}" | grep -q 'type: prometheus_scrape' || { echo "missing prometheus_scrape source" >&2; exit 1; }
+          echo "${config}" | grep -q 'type: prometheus_remote_write' || { echo "missing prometheus_remote_write sink" >&2; exit 1; }
+          endpoint=$(echo "${config}" | sed -n 's/^    endpoint: //p')
           echo "endpoint=${endpoint}"
           case "${endpoint}" in
             http://*|https://*) ;;

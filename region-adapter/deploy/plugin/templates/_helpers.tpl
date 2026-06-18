@@ -94,14 +94,23 @@ sources:
     {{- end }}
   {{- end }}
 
-sinks:
-  global_prometheus_rw:
-    type: prometheus_remote_write
+transforms:
+  keep_global_metrics:
+    type: filter
     inputs:
       - scrape_target_metrics
       {{- if .Values.vector.staticMetrics.enabled }}
       - static_probe_metrics
       {{- end }}
+    condition:
+      type: vrl
+      source: 'match(string!(.name), r''^global_.*$'')'
+
+sinks:
+  global_prometheus_rw:
+    type: prometheus_remote_write
+    inputs:
+      - keep_global_metrics
     endpoint: {{ tpl .Values.vector.globalPrometheusRemoteWriteEndpoint . }}
     compression: snappy
     healthcheck:
@@ -110,11 +119,7 @@ sinks:
       max_events: 1000
       timeout_secs: 1
     # Enforce the phase-1 architecture boundary: only adapter-produced summary
-    # metrics (global_*) are forwarded to Global Prometheus.
-    write_relabel_configs:
-      - source_labels: [__name__]
-        regex: '^global_.*$'
-        action: keep
+    # metrics (global_*) are forwarded to Global Prometheus via the keep_global_metrics filter.
     {{- if .Values.vector.buffer.enabled }}
     buffer:
       type: disk
