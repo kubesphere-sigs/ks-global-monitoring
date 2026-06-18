@@ -12,7 +12,7 @@ This directory contains the deployable plugin packaging for the Region Adapter.
 ## Install
 
 ```bash
-helm upgrade --install region-adapter ./deploy/plugin \
+helm upgrade --install region-adapter ./deploy/region-adapter \
   --namespace kubesphere-logging-system \
   --set config.region=<your-region> \
   --set config.prometheusBaseURL=<region-monitoring-query-url> \

@@ -64,7 +64,7 @@ Vector sink via `write_relabel_configs`.
 - `internal/scheduler/` - Periodic metric refresh scheduler.
 - `internal/selfmetrics/` - Adapter self-metrics.
 - `internal/transformer/` - Region query result to Global summary metric transformation.
-- `deploy/plugin/` - Helm chart and KubeSphere extension packaging.
+- `../deploy/region-adapter/` - Helm chart and KubeSphere extension packaging.
 - `test/e2e/` - Docker Compose end-to-end validation stack.
 
 See `../region-adapter-spec.md` §6 for the module map.
