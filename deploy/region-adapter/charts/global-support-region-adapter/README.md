@@ -26,6 +26,12 @@ The chart creates:
 - Vector Aggregator Secret in `vector.namespace` that tells the existing Vector
   Aggregator to scrape the adapter and remote_write to Global Prometheus
 
+By default, `vector.globalPrometheusRemoteWriteEndpoint` targets the Global
+Monitoring chart installed as release `global-monitoring` in
+`kubesphere-logging-system`:
+`http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write`.
+Override it if the Global Monitoring release name or namespace differs.
+
 ## Vector test mode
 
 The chart can also render a Vector Aggregator Secret for pipeline validation without the
