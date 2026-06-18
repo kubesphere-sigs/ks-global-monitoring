@@ -5,8 +5,8 @@ displayName:
   zh: Global Support Region Adapter
   en: Global Support Region Adapter
 description:
-  zh: KubeSphere Global 监控的区域适配器。将 Region 统一监控查询结果转换为 Global 摘要指标，并通过现有 Vector Aggregator 推送到 Global Prometheus。
-  en: Region Adapter for KubeSphere Global monitoring. Converts Region unified monitoring query results into Global summary metrics and pushes them to Global Prometheus via the existing Vector Aggregator.
+  zh: KubeSphere Global 监控的 Region Adapter 扩展。将 Region 统一监控查询结果转换为 Global 摘要指标，并通过现有 Vector Aggregator 推送到 Global Prometheus。
+  en: Region Adapter extension for KubeSphere Global monitoring. Converts Region unified monitoring query results into Global summary metrics and pushes them to Global Prometheus via the existing Vector Aggregator.
 category: observability
 keywords:
   - observability
@@ -29,10 +29,14 @@ provider:
     name: QingCloud Technologies
     email: kubesphere@yunify.com
     url: https://kubesphere.co/
-# installationMode describes how to install subcharts. HostOnly means the
-# extension is only deployed to the host cluster where KubeSphere runs.
+staticFileDirectory: static
+icon: ./static/favicon.svg
+dependencies:
+  - name: global-support-region-adapter
+    tags:
+      - extension
 installationMode: HostOnly
 namespace: kubesphere-logging-system
 images:
-  - docker.io/kubesphere/global-support-region-adapter:0.1.0
-icon: ./static/favicon.svg
+  - docker.io/kubesphere/region-adapter:main
+docs: https://docs.kubesphere.com.cn/

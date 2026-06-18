@@ -1,0 +1,43 @@
+apiVersion: kubesphere.io/v1alpha1
+name: global-monitoring
+version: 0.1.0
+displayName:
+  zh: Global Monitoring
+  en: Global Monitoring
+description:
+  zh: KubeSphere Global 监控扩展，部署 Global Prometheus 和 Global API Server，提供跨 Region 摘要指标接收和查询能力。
+  en: KubeSphere Global monitoring extension. Deploys Global Prometheus and Global API Server for cross-Region summary metric receiving and querying.
+category: observability
+keywords:
+  - observability
+  - monitoring
+  - global
+  - prometheus
+home: https://kubesphere.com.cn/
+sources: []
+kubeVersion: '>=1.19.0-0'
+ksVersion: '>=4.2.0-0'
+maintainers:
+  - name: KubeSphere
+    email: kubesphere@yunify.com
+provider:
+  zh:
+    name: 北京青云科技股份有限公司
+    email: kubesphere@yunify.com
+    url: https://kubesphere.com.cn/
+  en:
+    name: QingCloud Technologies
+    email: kubesphere@yunify.com
+    url: https://kubesphere.co/
+staticFileDirectory: static
+icon: ./static/favicon.svg
+dependencies:
+  - name: global-monitoring
+    tags:
+      - extension
+installationMode: HostOnly
+namespace: kubesphere-logging-system
+images:
+  - docker.io/kubesphere/global-api-server:main
+  - docker.io/prom/prometheus:v2.53.0
+docs: https://docs.kubesphere.com.cn/

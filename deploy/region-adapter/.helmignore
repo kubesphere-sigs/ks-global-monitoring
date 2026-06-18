@@ -4,6 +4,4 @@
 .gitignore
 .idea
 .vscode
-*.md
 *.tgz
-charts/*.tgz

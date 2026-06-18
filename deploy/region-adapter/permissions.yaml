@@ -1,7 +1,5 @@
 kind: ClusterRole
 rules:
-  # Manage the Region Adapter Deployment, Service, ConfigMap, and Secret
-  # in the namespace where the extension is installed.
   - verbs:
       - create
       - patch
@@ -29,3 +27,15 @@ rules:
       - apps
     resources:
       - deployments
+  - verbs:
+      - create
+      - patch
+      - update
+      - get
+      - list
+      - watch
+      - delete
+    apiGroups:
+      - extensions.kubesphere.io
+    resources:
+      - '*'

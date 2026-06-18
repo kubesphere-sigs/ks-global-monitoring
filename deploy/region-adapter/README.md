@@ -1,50 +1,29 @@
-# Region Adapter Plugin Packaging
+# Region Adapter Extension
 
-This directory contains the deployable plugin packaging for the Region Adapter.
+This directory is the KubeSphere extension package for the Region side.
 
-## Contents
+It deploys:
 
-- Helm chart (`Chart.yaml`, `values.yaml`, `templates/`)
-- Extension metadata (`extension.yaml`)
-- Permissions (`permissions.yaml`)
-- Static assets (`static/`)
+- Region Adapter Deployment, Service, ConfigMap, and ServiceAccount
+- Plugin-owned Vector Aggregator Secret configuration for scraping adapter `/metrics`
+  and remote writing `global_*` metrics to Global Prometheus
 
-## Install
+## Structure
+
+- `extension.yaml`: KubeSphere extension metadata
+- `permissions.yaml`: installer permissions
+- `values.yaml`: extension root values for the `global-support-region-adapter` subchart
+- `static/`: extension static assets
+- `charts/global-support-region-adapter/`: Helm chart source
+- `charts/global-support-region-adapter-0.1.0.tgz`: packaged subchart
+
+## Development
 
 ```bash
-helm upgrade --install region-adapter ./deploy/region-adapter \
-  --namespace kubesphere-logging-system \
+helm template region-adapter charts/global-support-region-adapter \
   --set config.region=<your-region> \
   --set config.prometheusBaseURL=<region-monitoring-query-url> \
   --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
-```
 
-The chart creates:
-
-- Region Adapter Deployment / Service / ConfigMap
-- ServiceAccount + ClusterRole + ClusterRoleBinding
-- Vector Aggregator Secret in `vector.namespace` that tells the existing Vector
-  Aggregator to scrape the adapter and remote_write to Global Prometheus
-
-## Vector test mode
-
-The chart can also render a Vector Aggregator Secret for pipeline validation without the
-Region Adapter.
-
-Set:
-
-- `vector.scrapeMode: endpoints`
-- `vector.scrapeEndpoints` to one or more Prometheus-style `/metrics` endpoints such as
-  Prometheus or Thanos
-- `vector.staticMetrics.enabled: true` to emit a synthetic probe metric alongside the
-  scraped metrics
-
-This is useful for validating that the aggregator can both scrape metrics and remote write
-them to Global Prometheus before the full adapter metric contract is ready.
-
-## Build and push the image
-
-```bash
-make docker-build
-make docker-push
+helm package charts/global-support-region-adapter --destination charts
 ```
