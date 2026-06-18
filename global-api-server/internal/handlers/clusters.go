@@ -56,7 +56,7 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*ClusterItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (cluster) (%s%s)", metric, matchers(m))
+		expr := fmt.Sprintf("sum by (cluster,zone) (%s%s)", metric, matchers(m))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -70,7 +70,7 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 			if items[cluster] == nil {
 				items[cluster] = &ClusterItem{
 					Cluster:   cluster,
-					Zone:      cluster,
+					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
 					UpdatedAt: base.UpdatedAt,
 				}
@@ -140,7 +140,7 @@ func (h *Handlers) ListClusterNodes(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*ClusterNodeItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (node) (%s%s)", metric, matchers(m))
+		expr := fmt.Sprintf("sum by (node,zone,node_role) (%s%s)", metric, matchers(m))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err

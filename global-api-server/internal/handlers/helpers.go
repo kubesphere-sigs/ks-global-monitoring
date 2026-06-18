@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -96,8 +97,15 @@ func matchers(m map[string]string) string {
 	if len(m) == 0 {
 		return ""
 	}
-	var parts []string
-	for k, v := range m {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		v := m[k]
 		parts = append(parts, fmt.Sprintf("%s=%q", k, v))
 	}
 	return "{" + strings.Join(parts, ",") + "}"

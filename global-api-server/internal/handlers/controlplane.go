@@ -48,6 +48,13 @@ func (h *Handlers) ControlPlaneOverview(w http.ResponseWriter, r *http.Request) 
 	base := response.OKBase()
 
 	m := map[string]string{"region": region}
+	params := parseParams(r)
+	if params.zone != "" {
+		m["zone"] = params.zone
+	}
+	if params.cluster != "" {
+		m["cluster"] = params.cluster
+	}
 	cp := ControlPlaneResponse{}
 
 	queries := []struct {

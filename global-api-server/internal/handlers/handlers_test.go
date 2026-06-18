@@ -147,7 +147,7 @@ func TestNamespaceUsage_DeniesInvisibleNamespace(t *testing.T) {
 func TestRankings_FiltersWorkspacesByVisibility(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_workspace_cpu_used_cores": {
+			"sum by (region,workspace) (global_workspace_cpu_used_cores)": {
 				{Metric: map[string]string{"region": "region-a", "workspace": "ws1"}, Value: 10},
 				{Metric: map[string]string{"region": "region-a", "workspace": "ws2"}, Value: 20},
 				{Metric: map[string]string{"region": "region-a", "workspace": "ws3"}, Value: 30},
@@ -169,6 +169,31 @@ func TestRankings_FiltersWorkspacesByVisibility(t *testing.T) {
 	assert.Equal(t, "ws1", resp.Items[1].Name)
 }
 
+func TestRankings_AggregatesWorkspacesBeforeSorting(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"sum by (region,workspace) (global_workspace_memory_used_bytes{region=\"region-a\"})": {
+				{Metric: map[string]string{"region": "region-a", "workspace": "ws-a"}, Value: 30},
+				{Metric: map[string]string{"region": "region-a", "workspace": "ws-b"}, Value: 20},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}, VisibleWorkspaces: []string{"ws-a", "ws-b"}}
+	req := requestWithUser(http.MethodGet, "/rankings?metric=memory&scope=workspace&region=region-a", user)
+	rec := httptest.NewRecorder()
+
+	h.Rankings(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp RankingsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 2)
+	assert.Equal(t, "ws-a", resp.Items[0].Name)
+	assert.Equal(t, 30.0, resp.Items[0].Value)
+	assert.Equal(t, []string{"sum by (region,workspace) (global_workspace_memory_used_bytes{region=\"region-a\"})"}, mock.InstantCalls)
+}
+
 func TestRankings_DeniesInvisibleRegion(t *testing.T) {
 	mock := &prometheus.MockClient{}
 	h := New(testConfig(), mock)
@@ -183,9 +208,9 @@ func TestRankings_DeniesInvisibleRegion(t *testing.T) {
 func TestRankings_FiltersClustersByRegionVisibility(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_cluster_cpu_usage_cores": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1"}, Value: 10},
-				{Metric: map[string]string{"region": "region-b", "cluster": "c2"}, Value: 30},
+			"sum by (region,zone,cluster) (global_cluster_cpu_usage_cores)": {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 10},
+				{Metric: map[string]string{"region": "region-b", "zone": "z2", "cluster": "c2"}, Value: 30},
 			},
 		},
 	}
@@ -202,6 +227,7 @@ func TestRankings_FiltersClustersByRegionVisibility(t *testing.T) {
 	require.Len(t, resp.Items, 1)
 	assert.Equal(t, "c1", resp.Items[0].Name)
 	assert.Equal(t, "region-a", resp.Items[0].Region)
+	assert.Equal(t, "z1", resp.Items[0].Zone)
 }
 
 func TestMonitoringStatus_FiltersRegionsByVisibility(t *testing.T) {
@@ -226,6 +252,36 @@ func TestMonitoringStatus_FiltersRegionsByVisibility(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Len(t, resp.Regions, 1)
 	assert.Equal(t, "region-a", resp.Regions[0].Name)
+}
+
+func TestControlPlaneOverview_FiltersByZoneAndCluster(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"sum(global_etcd_up{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":                                       {{Value: 1}},
+			"sum(global_etcd_has_leader{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":                               {{Value: 1}},
+			"avg(global_etcd_backend_commit_duration_seconds_p99{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":      {{Value: 0.02}},
+			"sum(global_etcd_request_failures_total{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":                   {{Value: 0}},
+			"sum(global_apiserver_request_qps{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":                         {{Value: 20}},
+			"avg(global_apiserver_request_duration_seconds_p99{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":        {{Value: 0.03}},
+			"sum(global_apiserver_request_errors_total{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":                {{Value: 0}},
+			"sum(global_scheduler_schedule_attempts_total{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":             {{Value: 10}},
+			"avg(global_scheduler_e2e_scheduling_duration_seconds_p99{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})": {{Value: 0.04}},
+			"sum(global_scheduler_schedule_failures_total{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})":             {{Value: 1}},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-a/control-plane?zone=z1&cluster=c1", user)
+	req.SetPathValue("region", "region-a")
+	rec := httptest.NewRecorder()
+
+	h.ControlPlaneOverview(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ControlPlaneResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, 20.0, resp.APIServer.RequestQPS)
+	assert.Contains(t, mock.InstantCalls, "sum(global_apiserver_request_qps{cluster=\"c1\",region=\"region-a\",zone=\"z1\"})")
 }
 
 func TestControlPlaneOverview_ReturnsDataForVisibleRegion(t *testing.T) {

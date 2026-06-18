@@ -47,9 +47,11 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	var promExpr string
 	var nameKey string
 	var unit string
+	var groupLabels string
 
 	switch scope {
 	case "cluster":
+		groupLabels = "region,zone,cluster"
 		switch metric {
 		case "cpu":
 			promExpr = "global_cluster_cpu_usage_cores"
@@ -64,6 +66,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "workspace":
+		groupLabels = "region,workspace"
 		switch metric {
 		case "cpu":
 			promExpr = "global_workspace_cpu_used_cores"
@@ -78,6 +81,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "namespace":
+		groupLabels = "region,workspace,namespace"
 		switch metric {
 		case "cpu":
 			promExpr = "global_namespace_cpu_used_cores"
@@ -100,7 +104,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	if region != "" {
 		m["region"] = region
 	}
-	expr := fmt.Sprintf("%s%s", promExpr, matchers(m))
+	expr := fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, promExpr, matchers(m))
 
 	samples, err := h.instant(ctx, expr)
 	if err != nil {
