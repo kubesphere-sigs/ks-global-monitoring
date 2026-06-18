@@ -40,6 +40,9 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	if region != "" && !requireRegionAccess(w, r, region) {
 		return
 	}
+	if region == "" && !requireAnyRegion(w, r) {
+		return
+	}
 
 	var promExpr string
 	var nameKey string
@@ -116,6 +119,9 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 			Unit:   unit,
 		}
 		if item.Name == "" {
+			continue
+		}
+		if user != nil && !user.Admin && !user.CanSeeRegion(item.Region) {
 			continue
 		}
 		if scope == "workspace" && user != nil && !user.Admin && !user.CanSeeWorkspace(item.Name) {

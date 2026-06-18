@@ -45,8 +45,8 @@ func (h *Handlers) RegionOverview(w http.ResponseWriter, r *http.Request) {
 		fmt.Sprintf("sum(global_region_node_total%s)", matchers(m)):             &overview.NodeTotal,
 		fmt.Sprintf("sum(global_region_node_ready_total%s)", matchers(m)):       &overview.NodeReadyTotal,
 		fmt.Sprintf("sum(global_region_cluster_total%s)", matchers(m)):          &overview.ClusterTotal,
-		fmt.Sprintf("sum(global_region_pod_total%s)", matchers(m)):              &overview.PodTotal,
-		fmt.Sprintf("sum(global_region_running_pod_total%s)", matchers(m)):      &overview.RunningPodTotal,
+		fmt.Sprintf("sum(global_cluster_pod_total%s)", matchers(m)):             &overview.PodTotal,
+		fmt.Sprintf("sum(global_cluster_running_pod_total%s)", matchers(m)):     &overview.RunningPodTotal,
 	}
 
 	var lastErr error
@@ -87,8 +87,8 @@ func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
 		"sum(global_region_node_total)":             &overview.NodeTotal,
 		"sum(global_region_node_ready_total)":       &overview.NodeReadyTotal,
 		"sum(global_region_cluster_total)":          &overview.ClusterTotal,
-		"sum(global_region_pod_total)":              &overview.PodTotal,
-		"sum(global_region_running_pod_total)":      &overview.RunningPodTotal,
+		"sum(global_cluster_pod_total)":             &overview.PodTotal,
+		"sum(global_cluster_running_pod_total)":     &overview.RunningPodTotal,
 	}
 
 	var lastErr error

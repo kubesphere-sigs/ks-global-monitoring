@@ -71,3 +71,32 @@ func TestCycle_CollectPartialFailureUpdatesSnapshot(t *testing.T) {
 	assert.False(t, sm.LastCycleOK())
 	assert.True(t, sm.LastSuccess().After(time.Time{}))
 }
+
+func TestCycle_CollectPartialFailurePreservesPreviousSnapshot(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	sm := selfmetrics.New(reg, "region-a")
+	exp := exporter.New(reg, sm, "region-a")
+
+	calls := 0
+	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
+		calls++
+		if calls == 1 {
+			return []model.MetricSample{
+				{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 7},
+			}, nil, nil
+		}
+		return []model.MetricSample{
+			{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 3},
+		}, []string{"control_plane"}, nil
+	}
+
+	c := NewCycle(query, exp, sm, "region-a")
+	require.NoError(t, c.Collect(context.Background()))
+	require.NoError(t, c.Collect(context.Background()))
+
+	snap := exp.Snapshot()
+	require.NotNil(t, snap)
+	require.Len(t, snap.Samples, 1)
+	assert.Equal(t, 7.0, snap.Samples[0].Value)
+	assert.False(t, sm.LastCycleOK())
+}

@@ -39,10 +39,14 @@ func (c *Cycle) Collect(ctx context.Context) error {
 		c.self.RecordCollection(c.region, start, err, 0)
 		return err
 	}
-	c.exporter.Update(samples)
 	if len(failedGroups) > 0 {
 		err = fmt.Errorf("partial failure in groups: %s", strings.Join(failedGroups, ", "))
+		if c.exporter.Snapshot() != nil {
+			c.self.RecordCollection(c.region, start, err, 0)
+			return nil
+		}
 	}
+	c.exporter.Update(samples)
 	c.self.RecordCollection(c.region, start, err, len(samples))
 	return nil
 }

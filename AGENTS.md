@@ -43,7 +43,6 @@ Included in phase 1:
 - Region overview
 - Zone resource monitoring
 - cluster and node summaries
-- compute node summaries
 - etcd, API server, scheduler views
 - CPU and memory rankings
 - workspace and namespace aggregated usage
@@ -55,6 +54,7 @@ Excluded in phase 1:
 - traces
 - full pod-level raw observability
 - cross-region runtime orchestration
+- compute node summaries until definition and detection rule are resolved
 - hard quota collection and hard quota display in the monitoring implementation
 
 ## Relevant Reference Repositories
@@ -216,3 +216,16 @@ Before changing the design, check whether the new requirement affects:
 - the Global API/query-only boundary
 
 If one of those changes, update `global-monitoring-overview.md` first, then propagate the change into implementation documents.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, invoke the `skill` tool with `skill: "graphify"` before doing anything else.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

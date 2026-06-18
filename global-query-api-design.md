@@ -465,7 +465,7 @@ All of the following endpoints must be registered and return correct responses:
 - [ ] Remote Write receiver mode is enabled
 - [ ] Query endpoint is accessible from Global API Server
 - [ ] Retention period is configured (7–15 days recommended for phase 1)
-- [ ] Write-relabeling is configured to accept only `global_*` summary metrics
+- [ ] Region-side Vector Remote Write configuration filters delivery to `global_*` summary metrics
 
 ### 15.2 Configuration
 
@@ -473,6 +473,7 @@ All of the following endpoints must be registered and return correct responses:
 - [ ] Helm chart includes a Service for Global Prometheus query access
 - [ ] Helm chart includes configuration for Remote Write receiver
 - [ ] Global API Server deployment references the correct Prometheus query address
+- [ ] Region Adapter plugin chart includes the sender-side filter that prevents non-`global_*` metrics from being remote_written to Global Prometheus
 
 ## 16. Completion Criteria — Integration Validation
 

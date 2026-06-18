@@ -36,7 +36,7 @@ func TestListRegions_FiltersByVisibility(t *testing.T) {
 				{Metric: map[string]string{"region": "region-a"}, Value: 1},
 				{Metric: map[string]string{"region": "region-b"}, Value: 1},
 			},
-			"global_region_adapter_up": {},
+			"global_region_adapter_up":                                        {},
 			"global_region_adapter_last_successful_collect_timestamp_seconds": {},
 		},
 	}
@@ -80,17 +80,17 @@ func TestRegionOverview_DeniesInvisibleRegion(t *testing.T) {
 func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"sum(global_region_cpu_usage_cores{region=\"region-a\"})":       {{Value: 1}},
-			"sum(global_region_cpu_capacity_cores{region=\"region-a\"})":    {{Value: 2}},
-			"sum(global_region_memory_usage_bytes{region=\"region-a\"})":    {{Value: 3}},
-			"sum(global_region_memory_capacity_bytes{region=\"region-a\"})": {{Value: 4}},
-			"sum(global_region_storage_usage_bytes{region=\"region-a\"})":   {{Value: 5}},
+			"sum(global_region_cpu_usage_cores{region=\"region-a\"})":        {{Value: 1}},
+			"sum(global_region_cpu_capacity_cores{region=\"region-a\"})":     {{Value: 2}},
+			"sum(global_region_memory_usage_bytes{region=\"region-a\"})":     {{Value: 3}},
+			"sum(global_region_memory_capacity_bytes{region=\"region-a\"})":  {{Value: 4}},
+			"sum(global_region_storage_usage_bytes{region=\"region-a\"})":    {{Value: 5}},
 			"sum(global_region_storage_capacity_bytes{region=\"region-a\"})": {{Value: 6}},
-			"sum(global_region_node_total{region=\"region-a\"})":            {{Value: 7}},
-			"sum(global_region_node_ready_total{region=\"region-a\"})":      {{Value: 8}},
-			"sum(global_region_cluster_total{region=\"region-a\"})":         {{Value: 9}},
-			"sum(global_region_pod_total{region=\"region-a\"})":             {{Value: 10}},
-			"sum(global_region_running_pod_total{region=\"region-a\"})":     {{Value: 11}},
+			"sum(global_region_node_total{region=\"region-a\"})":             {{Value: 7}},
+			"sum(global_region_node_ready_total{region=\"region-a\"})":       {{Value: 8}},
+			"sum(global_region_cluster_total{region=\"region-a\"})":          {{Value: 9}},
+			"sum(global_cluster_pod_total{region=\"region-a\"})":             {{Value: 10}},
+			"sum(global_cluster_running_pod_total{region=\"region-a\"})":     {{Value: 11}},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -148,14 +148,14 @@ func TestRankings_FiltersWorkspacesByVisibility(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			"global_workspace_cpu_used_cores": {
-				{Metric: map[string]string{"workspace": "ws1"}, Value: 10},
-				{Metric: map[string]string{"workspace": "ws2"}, Value: 20},
-				{Metric: map[string]string{"workspace": "ws3"}, Value: 30},
+				{Metric: map[string]string{"region": "region-a", "workspace": "ws1"}, Value: 10},
+				{Metric: map[string]string{"region": "region-a", "workspace": "ws2"}, Value: 20},
+				{Metric: map[string]string{"region": "region-a", "workspace": "ws3"}, Value: 30},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleWorkspaces: []string{"ws1", "ws3"}}
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}, VisibleWorkspaces: []string{"ws1", "ws3"}}
 	req := requestWithUser(http.MethodGet, "/rankings?metric=cpu&scope=workspace", user)
 	rec := httptest.NewRecorder()
 
@@ -178,6 +178,30 @@ func TestRankings_DeniesInvisibleRegion(t *testing.T) {
 
 	h.Rankings(rec, req)
 	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestRankings_FiltersClustersByRegionVisibility(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"global_cluster_cpu_usage_cores": {
+				{Metric: map[string]string{"region": "region-a", "cluster": "c1"}, Value: 10},
+				{Metric: map[string]string{"region": "region-b", "cluster": "c2"}, Value: 30},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/rankings?metric=cpu&scope=cluster", user)
+	rec := httptest.NewRecorder()
+
+	h.Rankings(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp RankingsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "c1", resp.Items[0].Name)
+	assert.Equal(t, "region-a", resp.Items[0].Region)
 }
 
 func TestMonitoringStatus_FiltersRegionsByVisibility(t *testing.T) {
@@ -207,16 +231,16 @@ func TestMonitoringStatus_FiltersRegionsByVisibility(t *testing.T) {
 func TestControlPlaneOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			fmt.Sprintf("sum(global_etcd_up{region=\"region-a\"})"):                                     {{Value: 1}},
-			fmt.Sprintf("sum(global_etcd_has_leader{region=\"region-a\"})"):                             {{Value: 1}},
-			fmt.Sprintf("avg(global_etcd_backend_commit_duration_seconds_p99{region=\"region-a\"})"):    {{Value: 0.01}},
-			fmt.Sprintf("sum(global_etcd_request_failures_total{region=\"region-a\"})"):                 {{Value: 0}},
-			fmt.Sprintf("sum(global_apiserver_request_qps{region=\"region-a\"})"):                       {{Value: 100}},
-			fmt.Sprintf("avg(global_apiserver_request_duration_seconds_p99{region=\"region-a\"})"):       {{Value: 0.05}},
-			fmt.Sprintf("sum(global_apiserver_request_errors_total{region=\"region-a\"})"):               {{Value: 0}},
-			fmt.Sprintf("sum(global_scheduler_schedule_attempts_total{region=\"region-a\"})"):           {{Value: 50}},
+			fmt.Sprintf("sum(global_etcd_up{region=\"region-a\"})"):                                       {{Value: 1}},
+			fmt.Sprintf("sum(global_etcd_has_leader{region=\"region-a\"})"):                               {{Value: 1}},
+			fmt.Sprintf("avg(global_etcd_backend_commit_duration_seconds_p99{region=\"region-a\"})"):      {{Value: 0.01}},
+			fmt.Sprintf("sum(global_etcd_request_failures_total{region=\"region-a\"})"):                   {{Value: 0}},
+			fmt.Sprintf("sum(global_apiserver_request_qps{region=\"region-a\"})"):                         {{Value: 100}},
+			fmt.Sprintf("avg(global_apiserver_request_duration_seconds_p99{region=\"region-a\"})"):        {{Value: 0.05}},
+			fmt.Sprintf("sum(global_apiserver_request_errors_total{region=\"region-a\"})"):                {{Value: 0}},
+			fmt.Sprintf("sum(global_scheduler_schedule_attempts_total{region=\"region-a\"})"):             {{Value: 50}},
 			fmt.Sprintf("avg(global_scheduler_e2e_scheduling_duration_seconds_p99{region=\"region-a\"})"): {{Value: 0.1}},
-			fmt.Sprintf("sum(global_scheduler_schedule_failures_total{region=\"region-a\"})"):           {{Value: 1}},
+			fmt.Sprintf("sum(global_scheduler_schedule_failures_total{region=\"region-a\"})"):             {{Value: 1}},
 		},
 	}
 	h := New(testConfig(), mock)

@@ -147,6 +147,21 @@ func TestSelectGroups_IgnoresUnknownNames(t *testing.T) {
 	assert.Equal(t, "platform_overview", selected[0].Name)
 }
 
+func TestDefaultMetricGroups_NodeUsageNormalizesInstanceToNode(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"node_summary"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+	}
+
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], "label_replace")
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], "\"node\"")
+	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "label_replace")
+	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "\"node\"")
+}
+
 func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {
 	c := &stubClient{failExpr: "up{job=\"kube-etcd\"}"}
 	xf := transformer.New("region-a")

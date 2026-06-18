@@ -98,9 +98,9 @@ func DefaultMetricGroups() []MetricGroup {
 		{
 			Name: "node_summary",
 			Queries: []Query{
-				{Name: "global_node_cpu_usage_cores", Expr: "sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
+				{Name: "global_node_cpu_usage_cores", Expr: "label_replace(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
 				{Name: "global_node_cpu_allocatable_cores", Expr: "max(kube_node_status_allocatable{resource=\"cpu\"}) by (cluster,node)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
-				{Name: "global_node_memory_usage_bytes", Expr: "sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
+				{Name: "global_node_memory_usage_bytes", Expr: "label_replace(sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
 				{Name: "global_node_memory_allocatable_bytes", Expr: "max(kube_node_status_allocatable{resource=\"memory\"}) by (cluster,node)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
 				{Name: "global_node_pod_total", Expr: "count(kube_pod_info) by (cluster,node)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
 				{Name: "global_node_pod_capacity", Expr: "sum(kube_node_status_capacity{resource=\"pods\"}) by (cluster,node)", RequiredLabels: []string{"region", "zone", "cluster", "node"}},
