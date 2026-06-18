@@ -8,9 +8,13 @@ metadata:
     "helm.sh/hook": test
 spec:
   restartPolicy: Never
+  {{- with .Values.global.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   containers:
     - name: vector-config-check
-      image: busybox:1.36
+      image: {{ include "region-adapter.testImage" . | quote }}
       command:
         - /bin/sh
         - -c

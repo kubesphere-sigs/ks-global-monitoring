@@ -34,6 +34,29 @@ app.kubernetes.io/name: {{ include "region-adapter.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
+{{- define "region-adapter.commonImage" -}}
+{{- $registry := .image.registry -}}
+{{- if and .global .global.imageRegistry -}}
+{{- $registry = .global.imageRegistry -}}
+{{- end -}}
+{{- $tag := .image.tag -}}
+{{- if $registry -}}
+{{- printf "%s/%s:%s" $registry .image.repository $tag -}}
+{{- else -}}
+{{- printf "%s:%s" .image.repository $tag -}}
+{{- end -}}
+{{- end }}
+
+{{- define "region-adapter.image" -}}
+{{- $image := dict "registry" .Values.image.registry "repository" .Values.image.repository "tag" (.Values.image.tag | default .Chart.AppVersion) -}}
+{{- include "region-adapter.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- end }}
+
+{{- define "region-adapter.testImage" -}}
+{{- $image := dict "registry" "" "repository" "busybox" "tag" "1.36" -}}
+{{- include "region-adapter.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- end }}
+
 {{/*
 Create the name of the service account to use
 */}}

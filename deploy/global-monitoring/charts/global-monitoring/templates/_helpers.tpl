@@ -63,3 +63,31 @@ Prometheus URL scheme based on TLS configuration.
 app.kubernetes.io/name: {{ include "global-monitoring.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "global-monitoring.commonImage" -}}
+{{- $registry := .image.registry -}}
+{{- if and .global .global.imageRegistry -}}
+{{- $registry = .global.imageRegistry -}}
+{{- end -}}
+{{- $tag := .image.tag -}}
+{{- if $registry -}}
+{{- printf "%s/%s:%s" $registry .image.repository $tag -}}
+{{- else -}}
+{{- printf "%s:%s" .image.repository $tag -}}
+{{- end -}}
+{{- end }}
+
+{{- define "global-monitoring.apiServerImage" -}}
+{{- $image := dict "registry" .Values.globalApiServer.image.registry "repository" .Values.globalApiServer.image.repository "tag" (.Values.globalApiServer.image.tag | default .Chart.AppVersion) -}}
+{{- include "global-monitoring.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- end }}
+
+{{- define "global-monitoring.prometheusImage" -}}
+{{- $image := dict "registry" "" "repository" .Values.prometheus.image.repository "tag" .Values.prometheus.image.tag -}}
+{{- include "global-monitoring.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- end }}
+
+{{- define "global-monitoring.testImage" -}}
+{{- $image := dict "registry" "" "repository" "busybox" "tag" "1.36" -}}
+{{- include "global-monitoring.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- end }}

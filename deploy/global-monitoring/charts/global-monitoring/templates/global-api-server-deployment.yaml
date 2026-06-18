@@ -20,9 +20,13 @@ spec:
     spec:
       imagePullSecrets:
         {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      {{- with .Values.global.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: api-server
-          image: "{{ .Values.globalApiServer.image.registry }}/{{ .Values.globalApiServer.image.repository }}:{{ .Values.globalApiServer.image.tag | default .Chart.AppVersion }}"
+          image: {{ include "global-monitoring.apiServerImage" . | quote }}
           imagePullPolicy: {{ .Values.globalApiServer.image.pullPolicy }}
           ports:
             - name: http
