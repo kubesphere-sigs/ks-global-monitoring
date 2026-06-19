@@ -94,7 +94,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_cluster_node_ready_total", Expr: "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_pod_total", Expr: "count(kube_pod_info) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_running_pod_total", Expr: "count(kube_pod_status_phase{phase=\"Running\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_workload_total", Expr: "(count(kube_deployment_status_replicas) by (cluster) + count(kube_statefulset_replicas) by (cluster) + count(kube_daemonset_status_number_available) by (cluster))", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_workload_total", Expr: "count by (cluster) (kube_deployment_status_replicas or kube_statefulset_replicas or kube_daemonset_status_number_available)", RequiredLabels: []string{"region", "zone", "cluster"}},
 			},
 		},
 		{
@@ -132,7 +132,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_workspace_storage_used_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
 				{Name: "global_workspace_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
 				{Name: "global_workspace_running_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_workload_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) ((count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_workload_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count by (cluster,namespace) (kube_deployment_status_replicas or kube_statefulset_replicas or kube_daemonset_status_number_available) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
 				{Name: "global_workspace_namespace_total", Expr: "count by (cluster, label_kubesphere_io_workspace) (" + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
 			},
 		},
@@ -144,7 +144,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_namespace_storage_used_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 				{Name: "global_namespace_pod_total", Expr: "count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 				{Name: "global_namespace_running_pod_total", Expr: "count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_workload_total", Expr: "(count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_workload_total", Expr: "count by (cluster,namespace) (kube_deployment_status_replicas or kube_statefulset_replicas or kube_daemonset_status_number_available) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 			},
 		},
 	}
