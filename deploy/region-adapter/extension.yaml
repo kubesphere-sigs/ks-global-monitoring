@@ -1,12 +1,12 @@
 apiVersion: kubesphere.io/v1alpha1
-name: global-support-region-adapter
+name: region-adapter
 version: 0.1.0
 displayName:
-  zh: Global Support Region Adapter
-  en: Global Support Region Adapter
+  zh: Region Adapter
+  en: Region Adapter
 description:
-  zh: KubeSphere Global 监控的 Region Adapter 扩展。将 Region 统一监控查询结果转换为 Global 摘要指标，并通过现有 Vector Aggregator 推送到 Global Prometheus。
-  en: Region Adapter extension for KubeSphere Global monitoring. Converts Region unified monitoring query results into Global summary metrics and pushes them to Global Prometheus via the existing Vector Aggregator.
+  zh: KubeSphere Global 监控的 Region Adapter。将 Region 统一监控查询结果转换为全局摘要指标，通过现有 Vector Aggregator 推送到 Global Prometheus。
+  en: Region Adapter for KubeSphere Global monitoring. Converts Region unified monitoring query results into global summary metrics and pushes them to Global Prometheus via the existing Vector Aggregator.
 category: observability
 keywords:
   - observability
@@ -32,7 +32,7 @@ provider:
 staticFileDirectory: static
 icon: ./static/favicon.svg
 dependencies:
-  - name: global-support-region-adapter
+  - name: region-adapter
     tags:
       - extension
 installationMode: HostOnly

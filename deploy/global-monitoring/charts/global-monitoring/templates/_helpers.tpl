@@ -42,7 +42,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
-Default Prometheus URL for the global-api-server.
+Default Prometheus URL for the global-apiserver.
 */}}
 {{- define "global-monitoring.prometheusUrl" -}}
 {{- if .Values.globalApiServer.config.prometheusUrl }}

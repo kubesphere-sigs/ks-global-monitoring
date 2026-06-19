@@ -1,0 +1,6 @@
+apiVersion: v2
+name: region-adapter
+description: Region Adapter for KubeSphere Global monitoring
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

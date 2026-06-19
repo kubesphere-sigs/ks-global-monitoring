@@ -13,7 +13,7 @@ globalApiServer:
   replicaCount: 1
   image:
     registry: docker.io
-    repository: birdhk/global-api-server
+    repository: birdhk/global-apiserver
     pullPolicy: Always
     tag: "main"
   service:

@@ -34,7 +34,7 @@ Recommended guidance for the Global Prometheus deployment:
 ## 4. Component Implementation READMEs
 
 - `region-adapter/README.md`: current Region Adapter build/run notes and package layout
-- `global-api-server/README.md`: current Global API Server build/run notes and implemented endpoints
+- `global-apiserver/README.md`: current Global API Server build/run notes and implemented endpoints
 - `vector-aggregator-prometheus-rw-test.yaml`: standalone Vector Aggregator Secret for scrape-transform-remote-write validation in the current environment
 
 ## 5. Data Freshness and Status Details

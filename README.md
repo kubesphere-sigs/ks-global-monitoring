@@ -1,10 +1,17 @@
-# Global Support Docs
+# KubeSphere Global Monitoring
 
 ## Purpose
 
-This directory contains the phase-1 design for KubeSphere Global monitoring support.
+This repository contains the phase-1 design and implementation for KubeSphere Global monitoring support.
 
 This README is the single entry point to the document set.
+
+## Components
+
+- `region-adapter/` — Region Adapter Go service and plugin packaging
+- `global-apiserver/` — Global API Server Go service
+- `deploy/region-adapter/` — KubeSphere extension package for the Region Adapter
+- `deploy/global-monitoring/` — KubeSphere extension package for Global Prometheus and the Global API Server
 
 ## Recommended Reading Order
 

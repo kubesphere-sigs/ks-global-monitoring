@@ -16,7 +16,7 @@ jobs:
       matrix:
         module:
           - path: region-adapter
-          - path: global-api-server
+          - path: global-apiserver
     steps:
       - uses: actions/checkout@v4
 
@@ -48,18 +48,18 @@ jobs:
           output=$(ksbuilder lint deploy/region-adapter \
             --set global.imageRegistry=registry.example.com \
             --set global.nodeSelector.os=linux \
-            --set global-support-region-adapter.config.region=region-a \
-            --set global-support-region-adapter.config.prometheusBaseURL=http://prom:9090 \
-            --set 'global-support-region-adapter.config.metricGroups[0]=platform_overview')
+            --set region-adapter.config.region=region-a \
+            --set region-adapter.config.prometheusBaseURL=http://prom:9090 \
+            --set 'region-adapter.config.metricGroups[0]=platform_overview')
           printf '%s\n' "$output"
           ! printf '%s\n' "$output" | grep -q '^ERROR:'
 
       - name: Template Region Adapter extension
         run: |
           ksbuilder template deploy/region-adapter \
-            --set global-support-region-adapter.config.region=region-a \
-            --set global-support-region-adapter.config.prometheusBaseURL=http://prom:9090 \
-            --set 'global-support-region-adapter.config.metricGroups[0]=platform_overview'
+            --set region-adapter.config.region=region-a \
+            --set region-adapter.config.prometheusBaseURL=http://prom:9090 \
+            --set 'region-adapter.config.metricGroups[0]=platform_overview'
 
       - name: Lint Global Monitoring extension
         run: |
@@ -81,9 +81,9 @@ jobs:
           - name: region-adapter
             context: region-adapter
             dockerfile: region-adapter/Dockerfile
-          - name: global-api-server
-            context: global-api-server
-            dockerfile: global-api-server/Dockerfile
+          - name: global-apiserver
+            context: global-apiserver
+            dockerfile: global-apiserver/Dockerfile
     steps:
       - uses: actions/checkout@v4
 

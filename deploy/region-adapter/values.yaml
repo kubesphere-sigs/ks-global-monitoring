@@ -3,7 +3,7 @@ global:
   imagePullSecrets: []
   clusterInfo: {}
 
-global-support-region-adapter:
+region-adapter:
   nameOverride: ""
   fullnameOverride: ""
 

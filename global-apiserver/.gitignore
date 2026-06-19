@@ -1,0 +1,8 @@
+# Compiled binary
+global-apiserver
+
+# Test binary
+*.test
+
+# Output of go coverage
+*.out

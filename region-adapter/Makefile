@@ -10,11 +10,11 @@
 #   make helm-package    # package the plugin chart
 
 IMAGE_REGISTRY ?= docker.io
-IMAGE_REPO     ?= kubesphere/global-support-region-adapter
+IMAGE_REPO     ?= kubesphere/region-adapter
 IMAGE_TAG      ?= 0.1.0
 IMAGE          ?= $(IMAGE_REGISTRY)/$(IMAGE_REPO):$(IMAGE_TAG)
 CHART_DIR      ?= ../deploy/region-adapter
-CHART_PACKAGE  ?= global-support-region-adapter-$(IMAGE_TAG).tgz
+CHART_PACKAGE  ?= region-adapter-$(IMAGE_TAG).tgz
 
 .PHONY: all build docker-build docker-push test helm-lint helm-template helm-test helm-package clean
 

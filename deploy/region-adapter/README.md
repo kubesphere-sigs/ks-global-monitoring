@@ -12,14 +12,14 @@ It deploys:
 
 - `extension.yaml`: KubeSphere extension metadata
 - `permissions.yaml`: installer permissions
-- `values.yaml`: extension root values for the `global-support-region-adapter` subchart
+- `values.yaml`: extension root values for the `region-adapter` subchart
 - `static/`: extension static assets
-- `charts/global-support-region-adapter/`: Helm chart source
+- `charts/region-adapter/`: Helm chart source
 
 ## Development
 
 ```bash
-helm template region-adapter charts/global-support-region-adapter \
+helm template region-adapter charts/region-adapter \
   --set config.region=<your-region> \
   --set config.prometheusBaseURL=<region-monitoring-query-url> \
   --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
