@@ -35,13 +35,14 @@ func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
 	base := response.OKBase()
 
 	ns := NodeSummaryResponse{
-		Node:    node,
-		Cluster: r.URL.Query().Get("cluster"),
+		Node: node,
 	}
 
 	m := map[string]string{"region": region, "node": node}
-	if ns.Cluster != "" {
-		m["cluster"] = ns.Cluster
+
+	// Populate cluster from query param or from first query result.
+	if cluster := r.URL.Query().Get("cluster"); cluster != "" {
+		m["cluster"] = cluster
 	}
 
 	queries := []struct {
@@ -58,6 +59,13 @@ func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
 
 	for _, q := range queries {
 		samples, err := h.instant(ctx, q.expr)
+		// Populate cluster/zone from the first non-empty query result
+		if ns.Cluster == "" && len(samples) > 0 {
+			if c, ok := samples[0].Metric["cluster"]; ok {
+				ns.Cluster = c
+			}
+			ns.Zone = samples[0].Metric["zone"]
+		}
 		if err != nil {
 			base.Status = response.StatusAdapterFailure
 			base.Message = err.Error()
