@@ -135,13 +135,14 @@ Stored in Global:
 - Control plane summary metrics (etcd, API server, scheduler)
 - Workspace and namespace resource usage summaries
 - Ranking input metrics
+- Resource identity and status info metrics (namespace, pod, deployment, statefulset, daemonset listing)
 - Freshness and push health metrics
 
 Not stored in Global in phase 1:
 
-- All pod-level raw metrics
+- All pod-level raw resource time series (CPU, memory, disk per pod)
 - All container-level raw metrics
-- All workload-level raw metrics
+- All workload-level raw resource time series
 - Logs, traces, and events
 - Alert rules and alert history
 - Hard quota metrics

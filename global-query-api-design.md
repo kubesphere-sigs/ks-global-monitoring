@@ -335,7 +335,124 @@ Minimum response fields:
 - `workloadTotal`
 - `updatedAt`
 
-### 8.10 Monitoring Status
+### 8.10 List Namespaces
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces`
+
+Optional query params:
+
+- `workspace` — filter by workspace
+
+Purpose:
+
+- list all namespaces in a Region with workspace mapping
+
+Per-item fields:
+
+- `namespace`
+- `workspace`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.11 List Pods
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods`
+
+Purpose:
+
+- list all pods in a namespace with phase and restart count
+
+Per-item fields:
+
+- `pod`
+- `namespace`
+- `node`
+- `phase`
+- `restartCount`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.12 List Deployments
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments`
+
+Purpose:
+
+- list all deployments in a namespace with replica status
+
+Per-item fields:
+
+- `deployment`
+- `namespace`
+- `replicasDesired`
+- `replicasAvailable`
+- `replicasReady`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.13 List StatefulSets
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets`
+
+Purpose:
+
+- list all statefulsets in a namespace with replica status
+
+Per-item fields:
+
+- `statefulset`
+- `namespace`
+- `replicasDesired`
+- `replicasReady`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.14 List DaemonSets
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets`
+
+Purpose:
+
+- list all daemonsets in a namespace with replica status
+
+Per-item fields:
+
+- `daemonset`
+- `namespace`
+- `replicasDesired`
+- `replicasReady`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.15 List Workloads (Combined)
+
+`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads`
+
+Purpose:
+
+- return a combined list of deployments, statefulsets, and daemonsets in a namespace
+
+Per-item fields:
+
+- `name`
+- `kind`  (one of `Deployment`, `StatefulSet`, `DaemonSet`)
+- `namespace`
+- `cluster`
+- `zone`
+- `region`
+- `updatedAt`
+
+### 8.16 Monitoring Status
 
 `GET /kapis/global-monitoring/v1alpha1/status`
 
@@ -432,6 +549,12 @@ All of the following endpoints must be registered and return correct responses:
 - [ ] `GET /kapis/global-monitoring/v1alpha1/rankings` — returns CPU and memory rankings with scope and metric params
 - [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage` — returns workspace usage summary
 - [ ] `GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage` — returns namespace usage summary (with workspace and region params)
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces` — returns namespace list with workspace mapping
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods` — returns pod list with phase and restart count
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments` — returns deployment list with replica status
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets` — returns statefulset list with replica status
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets` — returns daemonset list with replica status
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads` — returns combined workload list
 - [ ] `GET /kapis/global-monitoring/v1alpha1/status` — returns system-wide dependency health
 
 ### 14.2 Query Execution

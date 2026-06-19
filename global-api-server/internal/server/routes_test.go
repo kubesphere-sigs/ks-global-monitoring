@@ -34,6 +34,12 @@ func TestRoutes_Exist(t *testing.T) {
 		"/kapis/global-monitoring/v1alpha1/rankings",
 		"/kapis/global-monitoring/v1alpha1/workspaces/ws1/usage",
 		"/kapis/global-monitoring/v1alpha1/namespaces/ns1/usage",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces/ns1/pods",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces/ns1/deployments",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces/ns1/statefulsets",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces/ns1/daemonsets",
+		"/kapis/global-monitoring/v1alpha1/regions/r1/namespaces/ns1/workloads",
 		"/kapis/global-monitoring/v1alpha1/status",
 	}
 

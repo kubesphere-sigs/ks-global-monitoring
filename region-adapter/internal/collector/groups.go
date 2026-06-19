@@ -147,6 +147,29 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_namespace_workload_total", Expr: "count by (cluster,namespace) (kube_deployment_status_replicas or kube_statefulset_replicas or kube_daemonset_status_number_available) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 			},
 		},
+		// resource_listing provides identity and status info for listing
+		// namespaces, pods, deployments, statefulsets, and daemonsets across
+		// the Region. These info metrics carry per-resource identity labels
+		// used by Global to build namespace/pod/workload list views.
+		{
+			Name: "resource_listing",
+			Queries: []Query{
+				{Name: "global_namespace_info", Expr: "max by (cluster,namespace,label_kubesphere_io_workspace) (kube_namespace_labels) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_pod_info", Expr: "max by (cluster,namespace,pod,node) (kube_pod_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "node"}},
+				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "phase"}},
+				{Name: "global_pod_restart_count", Expr: "sum by (cluster,namespace,pod) (kube_pod_container_status_restarts_total)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod"}},
+				{Name: "global_deployment_info", Expr: "kube_deployment_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
+				{Name: "global_deployment_replicas_desired", Expr: "max by (cluster,namespace,deployment) (kube_deployment_spec_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
+				{Name: "global_deployment_replicas_available", Expr: "max by (cluster,namespace,deployment) (kube_deployment_status_replicas_available)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
+				{Name: "global_deployment_replicas_ready", Expr: "max by (cluster,namespace,deployment) (kube_deployment_status_replicas_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
+				{Name: "global_statefulset_info", Expr: "kube_statefulset_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
+				{Name: "global_statefulset_replicas_desired", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_spec_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
+				{Name: "global_statefulset_replicas_ready", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_status_replicas_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
+				{Name: "global_daemonset_info", Expr: "kube_daemonset_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
+				{Name: "global_daemonset_replicas_desired", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_desired_number_scheduled)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
+				{Name: "global_daemonset_replicas_ready", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_number_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
+			},
+		},
 	}
 }
 
@@ -171,7 +194,7 @@ func NewGroupCollector(c Querier, xf *transformer.Transformer, groups []MetricGr
 				log.Printf("collector: group=%s query=%s raw_samples=%d", g.Name, q.Name, len(raw))
 
 				// Workspace/namespace queries need label rewriting.
-				if g.Name == "workspace_usage" || g.Name == "namespace_usage" {
+				if g.Name == "workspace_usage" || g.Name == "namespace_usage" || g.Name == "resource_listing" {
 					raw = rewriteWorkspaceNamespace(raw, q.Name, g.Name)
 				}
 
@@ -219,6 +242,8 @@ func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
 // kube_namespace_labels. The workspace dimension arrives as
 // label_kubesphere_io_workspace and is renamed to workspace; the raw label is
 // dropped. Records without a namespace are rejected for namespace_usage.
+// For resource_listing, namespace and pod/deployment info queries also get
+// workspace mapping from kube_namespace_labels.
 func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group string) []model.MetricSample {
 	out := make([]model.MetricSample, 0, len(samples))
 	for _, s := range samples {

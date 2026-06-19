@@ -39,5 +39,11 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET "+prefix+"/rankings", s.withAuth(h.Rankings))
 	s.mux.HandleFunc("GET "+prefix+"/workspaces/{workspace}/usage", s.withAuth(h.WorkspaceUsage))
 	s.mux.HandleFunc("GET "+prefix+"/namespaces/{namespace}/usage", s.withAuth(h.NamespaceUsage))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces", s.withAuth(h.ListNamespaces))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/pods", s.withAuth(h.ListPods))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/deployments", s.withAuth(h.ListDeployments))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/statefulsets", s.withAuth(h.ListStatefulSets))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/daemonsets", s.withAuth(h.ListDaemonSets))
+	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/workloads", s.withAuth(h.ListWorkloads))
 	s.mux.HandleFunc("GET "+prefix+"/status", s.withAuth(h.MonitoringStatus))
 }

@@ -62,6 +62,7 @@ Included:
 - resource usage summaries
 - workspace or enterprise-space resource usage
 - namespace or project level resource usage summary
+- namespace, pod, and workload list views (identity and status info, not raw resource time series)
 
 Excluded from phase-1 monitoring implementation:
 
@@ -76,7 +77,7 @@ Not included:
 - full raw pod-level observability
 - cross-region runtime orchestration
 
-Pod-related support is needed only as aggregated statistics, not as full pod-level raw monitoring streams.
+Pod-related resource usage is exposed as aggregated statistics. Pod identity and status info metrics are exposed for list views. Full pod-level raw resource time series are not stored in Global.
 
 Additional phase-1 prerequisite:
 

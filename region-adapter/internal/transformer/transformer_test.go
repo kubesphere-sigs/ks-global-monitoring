@@ -42,7 +42,6 @@ func TestTransformDropsHighCardinalityLabels(t *testing.T) {
 				"cluster":   "host",
 				"node":      "node-a",
 				"instance":  "10.0.0.1:10250",
-				"pod":       "kube-apiserver-abc",
 				"container": "kube-apiserver",
 				"uid":       "pod-uid",
 				"job":       "kube-etcd",

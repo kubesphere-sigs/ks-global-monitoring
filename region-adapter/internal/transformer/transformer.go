@@ -28,23 +28,27 @@ func New(region string) *Transformer {
 
 // allowedLabels is the controlled label set per region-adapter-spec.md §14.
 var allowedLabels = map[string]bool{
-	"region":        true,
-	"zone":          true,
-	"cluster":       true,
-	"workspace":     true,
-	"namespace":     true,
-	"component":     true,
-	"node_role":     true,
+	"region":       true,
+	"zone":         true,
+	"cluster":      true,
+	"workspace":    true,
+	"namespace":    true,
+	"component":    true,
+	"node_role":    true,
 	"resource_type": true,
-	"rank_type":     true,
-	"node":          true,
+	"rank_type":    true,
+	"node":         true,
+	"pod":          true,
+	"phase":        true,
+	"deployment":   true,
+	"statefulset":  true,
+	"daemonset":    true,
 }
 
 // high-cardinality labels that must never be exposed.
 var droppedLabels = map[string]bool{
 	"__name__":                      true,
 	"instance":                      true,
-	"pod":                           true,
 	"container":                     true,
 	"uid":                           true,
 	"endpoint":                      true,
