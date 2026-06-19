@@ -72,6 +72,23 @@ func TestClient_InstantQuery(t *testing.T) {
 	require.InDelta(t, 12.5, samples[0].Value, 1e-9)
 }
 
+func TestClient_InstantQueryNormalizesNonFiniteValues(t *testing.T) {
+	body := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{"region":"r1"},"value":[1718630000,"NaN"]},{"metric":{"region":"r2"},"value":[1718630000,"+Inf"]}]}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	c, err := NewClient(&config.Config{PrometheusURL: srv.URL, QueryTimeout: 5 * time.Second})
+	require.NoError(t, err)
+
+	samples, err := c.InstantQuery(context.Background(), "up")
+	require.NoError(t, err)
+	require.Len(t, samples, 2)
+	require.Zero(t, samples[0].Value)
+	require.Zero(t, samples[1].Value)
+}
+
 func TestClient_RangeQuery(t *testing.T) {
 	body := `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"cluster":"c1"},"values":[[1718626800,"1"],[1718630000,"2"]]}]}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

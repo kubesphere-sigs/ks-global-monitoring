@@ -1,3 +1,4 @@
+{{- if .Values.vector.enabled }}
 apiVersion: v1
 kind: Pod
 metadata:
@@ -15,12 +16,16 @@ spec:
   containers:
     - name: vector-config-check
       image: {{ include "region-adapter.testImage" . | quote }}
+      env:
+        - name: VECTOR_CONFIG
+          value: |
+            {{- include "region-adapter.vectorConfig" . | nindent 12 }}
       command:
         - /bin/sh
         - -c
         - |
           set -e
-          config=$(cat /secret/vector.yaml)
+          config="${VECTOR_CONFIG}"
           echo "--- vector.yaml ---"
           echo "${config}"
           echo "--- checks ---"
@@ -37,13 +42,4 @@ spec:
             *) echo "remote write endpoint must end with /api/v1/write: ${endpoint}" >&2; exit 1 ;;
           esac
           echo "All vector config checks passed."
-      volumeMounts:
-        - name: secret
-          mountPath: /secret
-  volumes:
-    - name: secret
-      secret:
-        secretName: {{ .Values.vector.secretName }}
-        items:
-          - key: vector.yaml
-            path: vector.yaml
+{{- end }}

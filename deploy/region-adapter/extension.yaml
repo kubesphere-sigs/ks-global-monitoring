@@ -38,5 +38,5 @@ dependencies:
 installationMode: HostOnly
 namespace: kubesphere-logging-system
 images:
-  - docker.io/kubesphere/region-adapter:main
+  - docker.io/birdhk/region-adapter:main
 docs: https://docs.kubesphere.com.cn/

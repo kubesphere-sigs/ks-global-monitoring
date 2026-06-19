@@ -39,8 +39,14 @@ func ErrorBase(status Status, message string) Base {
 // JSON writes v as JSON with the given HTTP status.
 func JSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
+	payload, err := json.Marshal(v)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"status":"adapter_failure","message":"failed to encode response"}` + "\n"))
+		return
+	}
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	_, _ = w.Write(append(payload, '\n'))
 }
 
 // NotImplemented returns a placeholder response.

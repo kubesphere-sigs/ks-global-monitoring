@@ -69,6 +69,7 @@ Create the name of the service account to use
 {{- end }}
 
 {{- define "region-adapter.vectorConfig" -}}
+{{- $componentPrefix := include "region-adapter.fullname" . | replace "-" "_" -}}
 data_dir: /vector-data-dir
 
 api:
@@ -76,7 +77,7 @@ api:
   address: 0.0.0.0:8686
 
 sources:
-  scrape_target_metrics:
+  {{ $componentPrefix }}_scrape_target_metrics:
     type: prometheus_scrape
     endpoints:
     {{- if eq .Values.vector.scrapeMode "endpoints" }}
@@ -89,7 +90,7 @@ sources:
     scrape_interval_secs: {{ .Values.vector.scrapeIntervalSeconds }}
     honor_labels: {{ .Values.vector.honorLabels }}
   {{- if .Values.vector.staticMetrics.enabled }}
-  static_probe_metrics:
+  {{ $componentPrefix }}_static_probe_metrics:
     type: static_metrics
     interval_secs: {{ .Values.vector.staticMetrics.intervalSeconds }}
     namespace: {{ .Values.vector.staticMetrics.namespace }}
@@ -118,26 +119,26 @@ sources:
   {{- end }}
 
 transforms:
-  keep_global_metrics:
+  {{ $componentPrefix }}_keep_global_metrics:
     type: filter
     inputs:
-      - scrape_target_metrics
+      - {{ $componentPrefix }}_scrape_target_metrics
       {{- if .Values.vector.staticMetrics.enabled }}
-      - static_probe_metrics
+      - {{ $componentPrefix }}_static_probe_metrics
       {{- end }}
     condition:
       type: vrl
       source: 'match(string!(.name), r''^global_.*$'')'
 
 sinks:
-  global_prometheus_rw:
+  {{ $componentPrefix }}_global_prometheus_rw:
     type: prometheus_remote_write
     inputs:
-      - keep_global_metrics
+      - {{ $componentPrefix }}_keep_global_metrics
     endpoint: {{ tpl .Values.vector.globalPrometheusRemoteWriteEndpoint . }}
     compression: snappy
     healthcheck:
-      enabled: true
+      enabled: {{ .Values.vector.healthcheck.enabled }}
     batch:
       max_events: 1000
       timeout_secs: 1

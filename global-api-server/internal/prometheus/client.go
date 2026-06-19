@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -82,16 +83,27 @@ type apiMatrixResult struct {
 }
 
 func parseFloat(v any) (float64, error) {
+	var (
+		value float64
+		err   error
+	)
 	switch x := v.(type) {
 	case string:
-		return strconv.ParseFloat(x, 64)
+		value, err = strconv.ParseFloat(x, 64)
 	case float64:
-		return x, nil
+		value = x
 	case json.Number:
-		return x.Float64()
+		value, err = x.Float64()
 	default:
-		return strconv.ParseFloat(fmt.Sprintf("%v", v), 64)
+		value, err = strconv.ParseFloat(fmt.Sprintf("%v", v), 64)
 	}
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, nil
+	}
+	return value, nil
 }
 
 func parseTimestamp(v any) (time.Time, error) {

@@ -11,7 +11,7 @@ global-support-region-adapter:
 
   image:
     registry: docker.io
-    repository: kubesphere/region-adapter
+    repository: birdhk/region-adapter
     pullPolicy: Always
     tag: "main"
 
@@ -29,15 +29,23 @@ global-support-region-adapter:
     name: ""
 
   config:
-    region: ""
-    queryBackendType: ""
-    prometheusBaseURL: ""
+    # Override with a unique name for each Region deployment.
+    region: "region-a"
+    queryBackendType: "kubesphere-global-monitoring"
+    prometheusBaseURL: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
     queryTimeout: 30s
     collectInterval: 30s
     freshnessThreshold: 90s
     listenAddress: ":8080"
     metricsPath: "/metrics"
-    metricGroups: []
+    metricGroups:
+      - platform_overview
+      - zone_resources
+      - cluster_resources
+      - node_summary
+      - control_plane
+      - workspace_usage
+      - namespace_usage
 
   vector:
     enabled: true
@@ -49,6 +57,9 @@ global-support-region-adapter:
     scrapeEndpoints: []
     globalPrometheusRemoteWriteEndpoint: http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write
     honorLabels: true
+    healthcheck:
+      # Prometheus Remote Write receiver rejects Vector's GET healthcheck with 405.
+      enabled: false
     buffer:
       enabled: true
       maxSizeBytes: 268435488

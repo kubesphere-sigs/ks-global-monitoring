@@ -14,7 +14,7 @@ global-monitoring:
     replicaCount: 1
     image:
       registry: docker.io
-      repository: kubesphere/global-api-server
+      repository: birdhk/global-api-server
       pullPolicy: Always
       tag: "main"
     service:

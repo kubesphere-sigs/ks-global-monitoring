@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
@@ -160,6 +161,33 @@ func TestDefaultMetricGroups_NodeUsageNormalizesInstanceToNode(t *testing.T) {
 	assert.Contains(t, exprs["global_node_cpu_usage_cores"], "\"node\"")
 	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "label_replace")
 	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "\"node\"")
+}
+
+func TestDefaultMetricGroups_DeduplicatesNamespaceWorkspaceLabels(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"workspace_usage", "namespace_usage"})
+	require.Len(t, groups, 2)
+
+	for _, group := range groups {
+		for _, query := range group.Queries {
+			assert.Contains(t, query.Expr, namespaceWorkspaceLabels, query.Name)
+			assert.Equal(t, 1, strings.Count(query.Expr, "kube_namespace_labels"), query.Name)
+		}
+	}
+}
+
+func TestDefaultMetricGroups_UsesContainerResourceMetrics(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"platform_overview", "zone_resources", "cluster_resources"})
+	require.Len(t, groups, 3)
+
+	for _, group := range groups {
+		for _, query := range group.Queries {
+			if !strings.Contains(query.Name, "_requests_") && !strings.Contains(query.Name, "_limits_") {
+				continue
+			}
+			assert.Contains(t, query.Expr, "kube_pod_container_resource_", query.Name)
+			assert.NotContains(t, query.Expr, "kube_pod_resource_", query.Name)
+		}
+	}
 }
 
 func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {

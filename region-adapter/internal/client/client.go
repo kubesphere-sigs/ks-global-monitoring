@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -129,5 +130,12 @@ func decodeVectorValue(raw json.RawMessage) (float64, error) {
 	if !ok {
 		return 0, fmt.Errorf("vector value is not numeric string")
 	}
-	return strconv.ParseFloat(valStr, 64)
+	valueFloat, err := strconv.ParseFloat(valStr, 64)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(valueFloat) || math.IsInf(valueFloat, 0) {
+		return 0, nil
+	}
+	return valueFloat, nil
 }

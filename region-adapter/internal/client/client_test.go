@@ -90,6 +90,14 @@ func TestClientQuerySkipsMalformedVectorSamples(t *testing.T) {
 	require.Equal(t, "host", samples[0].Labels["cluster"])
 }
 
+func TestDecodeVectorValueNormalizesNonFiniteValues(t *testing.T) {
+	for _, raw := range []string{`[1718611200,"NaN"]`, `[1718611200,"+Inf"]`, `[1718611200,"-Inf"]`} {
+		value, err := decodeVectorValue([]byte(raw))
+		require.NoError(t, err)
+		require.Zero(t, value)
+	}
+}
+
 func TestClientQueryPropagatesContextCancellation(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		<-r.Context().Done()

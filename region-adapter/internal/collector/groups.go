@@ -32,6 +32,8 @@ type Query struct {
 	RequiredLabels []string `yaml:"required_labels"`
 }
 
+const namespaceWorkspaceLabels = `max by (cluster, namespace, label_kubesphere_io_workspace) (kube_namespace_labels{label_kubesphere_io_workspace!=""})`
+
 // DefaultMetricGroups returns the phase-1 fixed query set. Zone is mapped to cluster
 // because the test environment has no zone labels.
 func DefaultMetricGroups() []MetricGroup {
@@ -43,12 +45,12 @@ func DefaultMetricGroups() []MetricGroup {
 			Name: "platform_overview",
 			Queries: []Query{
 				{Name: "global_region_cpu_usage_cores", Expr: "sum(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster))", RequiredLabels: []string{"region"}},
-				{Name: "global_region_cpu_requests_cores", Expr: "sum(kube_pod_resource_request{resource=\"cpu\"})", RequiredLabels: []string{"region"}},
-				{Name: "global_region_cpu_limits_cores", Expr: "sum(kube_pod_resource_limit{resource=\"cpu\"})", RequiredLabels: []string{"region"}},
+				{Name: "global_region_cpu_requests_cores", Expr: "sum(kube_pod_container_resource_requests{resource=\"cpu\"})", RequiredLabels: []string{"region"}},
+				{Name: "global_region_cpu_limits_cores", Expr: "sum(kube_pod_container_resource_limits{resource=\"cpu\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_cpu_capacity_cores", Expr: "sum(count(node_cpu_seconds_total{mode=\"idle\"}) by (instance,cluster))", RequiredLabels: []string{"region"}},
 				{Name: "global_region_memory_usage_bytes", Expr: "sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)", RequiredLabels: []string{"region"}},
-				{Name: "global_region_memory_requests_bytes", Expr: "sum(kube_pod_resource_request{resource=\"memory\"})", RequiredLabels: []string{"region"}},
-				{Name: "global_region_memory_limits_bytes", Expr: "sum(kube_pod_resource_limit{resource=\"memory\"})", RequiredLabels: []string{"region"}},
+				{Name: "global_region_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"})", RequiredLabels: []string{"region"}},
+				{Name: "global_region_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes)", RequiredLabels: []string{"region"}},
 				{Name: "global_region_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes)", RequiredLabels: []string{"region"}},
 				{Name: "global_region_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"})", RequiredLabels: []string{"region"}},
@@ -61,12 +63,12 @@ func DefaultMetricGroups() []MetricGroup {
 			Name: "zone_resources",
 			Queries: []Query{
 				{Name: "global_zone_cpu_usage_cores", Expr: "sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster)", RequiredLabels: []string{"region", "zone"}},
-				{Name: "global_zone_cpu_requests_cores", Expr: "sum(kube_pod_resource_request{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
-				{Name: "global_zone_cpu_limits_cores", Expr: "sum(kube_pod_resource_limit{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
+				{Name: "global_zone_cpu_requests_cores", Expr: "sum(kube_pod_container_resource_requests{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
+				{Name: "global_zone_cpu_limits_cores", Expr: "sum(kube_pod_container_resource_limits{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_cpu_capacity_cores", Expr: "count(node_cpu_seconds_total{mode=\"idle\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_memory_usage_bytes", Expr: "sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster)", RequiredLabels: []string{"region", "zone"}},
-				{Name: "global_zone_memory_requests_bytes", Expr: "sum(kube_pod_resource_request{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
-				{Name: "global_zone_memory_limits_bytes", Expr: "sum(kube_pod_resource_limit{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
+				{Name: "global_zone_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
+				{Name: "global_zone_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
@@ -79,12 +81,12 @@ func DefaultMetricGroups() []MetricGroup {
 			Name: "cluster_resources",
 			Queries: []Query{
 				{Name: "global_cluster_cpu_usage_cores", Expr: "sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_cpu_requests_cores", Expr: "sum(kube_pod_resource_request{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_cpu_limits_cores", Expr: "sum(kube_pod_resource_limit{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_cpu_requests_cores", Expr: "sum(kube_pod_container_resource_requests{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_cpu_limits_cores", Expr: "sum(kube_pod_container_resource_limits{resource=\"cpu\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_cpu_capacity_cores", Expr: "count(node_cpu_seconds_total{mode=\"idle\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_memory_usage_bytes", Expr: "sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_memory_requests_bytes", Expr: "sum(kube_pod_resource_request{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_memory_limits_bytes", Expr: "sum(kube_pod_resource_limit{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
@@ -125,24 +127,24 @@ func DefaultMetricGroups() []MetricGroup {
 		{
 			Name: "workspace_usage",
 			Queries: []Query{
-				{Name: "global_workspace_cpu_used_cores", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(irate(container_cpu_usage_seconds_total{namespace!=\"\"}[5m])) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_memory_used_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(container_memory_working_set_bytes{namespace!=\"\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_storage_used_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_running_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_workload_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) ((count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
-				{Name: "global_workspace_namespace_total", Expr: "count(kube_namespace_labels) by (cluster,label_kubesphere_io_workspace)", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_cpu_used_cores", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(irate(container_cpu_usage_seconds_total{namespace!=\"\"}[5m])) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_memory_used_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(container_memory_working_set_bytes{namespace!=\"\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_storage_used_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_running_pod_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_workload_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) ((count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
+				{Name: "global_workspace_namespace_total", Expr: "count by (cluster, label_kubesphere_io_workspace) (" + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"region", "zone", "cluster", "workspace"}},
 			},
 		},
 		{
 			Name: "namespace_usage",
 			Queries: []Query{
-				{Name: "global_namespace_cpu_used_cores", Expr: "sum(irate(container_cpu_usage_seconds_total{namespace!=\"\"}[5m])) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_memory_used_bytes", Expr: "sum(container_memory_working_set_bytes{namespace!=\"\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_storage_used_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_pod_total", Expr: "count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_running_pod_total", Expr: "count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
-				{Name: "global_namespace_workload_total", Expr: "(count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) kube_namespace_labels", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_cpu_used_cores", Expr: "sum(irate(container_cpu_usage_seconds_total{namespace!=\"\"}[5m])) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_memory_used_bytes", Expr: "sum(container_memory_working_set_bytes{namespace!=\"\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_storage_used_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_pod_total", Expr: "count(kube_pod_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_running_pod_total", Expr: "count(kube_pod_status_phase{phase=\"Running\"}) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
+				{Name: "global_namespace_workload_total", Expr: "(count(kube_deployment_status_replicas) by (cluster,namespace) + count(kube_statefulset_replicas) by (cluster,namespace) + count(kube_daemonset_status_number_available) by (cluster,namespace)) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 			},
 		},
 	}

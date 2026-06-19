@@ -266,3 +266,9 @@ fabric.properties
 
 # Ignore all .idea contents
 .idea/
+
+# Codex artifacts
+.codex/
+
+# Graph analysis output
+graphify-out/
