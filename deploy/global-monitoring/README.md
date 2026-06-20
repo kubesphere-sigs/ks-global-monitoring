@@ -21,21 +21,24 @@ It deploys:
 helm template global-monitoring charts/global-monitoring
 ```
 
-### Testing Remote Write with NodePort
+### Remote Write Endpoint
 
-For test environments where Region Vector Aggregators run outside the Global
-cluster, expose Global Prometheus as a NodePort:
+Global Prometheus is exposed as a `NodePort` Service on fixed port `31789` by
+default so Region Vector Aggregators can reach the Remote Write receiver.
+
+Configure each Region Vector Aggregator to remote_write to:
+
+```
+http://<global-cluster-node-ip>:31789/api/v1/write
+```
+
+To use a different NodePort or switch to `ClusterIP`/`LoadBalancer`, override
+`prometheus.service` when installing:
 
 ```bash
 helm upgrade --install global-monitoring charts/global-monitoring \
   --set prometheus.service.type=NodePort \
-  --set prometheus.service.nodePort=30090
-```
-
-Then configure each Region Vector Aggregator to remote_write to:
-
-```
-http://<global-cluster-node-ip>:30090/api/v1/write
+  --set prometheus.service.nodePort=31789
 ```
 
 For production, prefer `LoadBalancer` or a private network endpoint.
