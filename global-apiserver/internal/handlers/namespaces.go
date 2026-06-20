@@ -10,16 +10,17 @@ import (
 // NamespaceUsageResponse is the response for NamespaceUsage.
 type NamespaceUsageResponse struct {
 	response.Base
-	Namespace        string  `json:"namespace"`
-	Workspace        string  `json:"workspace"`
-	Region           string  `json:"region"`
-	CPUUsedCores     float64 `json:"cpuUsedCores"`
-	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
-	StorageUsedBytes float64 `json:"storageUsedBytes"`
-	PodTotal         float64 `json:"podTotal"`
-	RunningPodTotal  float64 `json:"runningPodTotal"`
-	WorkloadTotal    float64 `json:"workloadTotal"`
-	UpdatedAt        int64   `json:"updatedAt"`
+	Namespace        string             `json:"namespace"`
+	Workspace        string             `json:"workspace"`
+	Region           string             `json:"region"`
+	CPUUsedCores     float64            `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
+	StorageUsedBytes float64            `json:"storageUsedBytes"`
+	PodTotal         float64            `json:"podTotal"`
+	RunningPodTotal  float64            `json:"runningPodTotal"`
+	PodPhases        map[string]float64 `json:"podPhases"`
+	WorkloadTotal    float64            `json:"workloadTotal"`
+	UpdatedAt        int64              `json:"updatedAt"`
 }
 
 // NamespaceUsage returns aggregated resource usage for a namespace.
@@ -46,6 +47,7 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 		Namespace: namespace,
 		Workspace: workspace,
 		Region:    region,
+		PodPhases: make(map[string]float64),
 	}
 
 	m := map[string]string{"workspace": workspace, "namespace": namespace}
@@ -69,6 +71,12 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		*target = sumSamples(samples)
+	}
+	phasesExpr := fmt.Sprintf("sum(global_pod_phase%s) by (phase)", matchers(m))
+	if phaseSamples, err := h.instant(ctx, phasesExpr); err != nil {
+		lastErr = err
+	} else {
+		usage.PodPhases = aggregatePodPhases(phaseSamples)
 	}
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure

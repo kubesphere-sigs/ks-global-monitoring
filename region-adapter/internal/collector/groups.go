@@ -157,7 +157,7 @@ func DefaultMetricGroups() []MetricGroup {
 			Queries: []Query{
 				{Name: "global_namespace_info", Expr: "max by (cluster,namespace,label_kubesphere_io_workspace) (kube_namespace_labels) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 				{Name: "global_pod_info", Expr: "max by (cluster,namespace,pod,node) (kube_pod_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "node"}},
-				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase == 1)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "phase"}},
+				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase == 1) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace", "pod", "phase"}},
 				{Name: "global_pod_restart_count", Expr: "sum by (cluster,namespace,pod) (kube_pod_container_status_restarts_total)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod"}},
 				{Name: "global_deployment_info", Expr: "max by (cluster,namespace,deployment) (kube_deployment_created) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_desired", Expr: "max by (cluster,namespace,deployment) (kube_deployment_spec_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
@@ -245,8 +245,9 @@ func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
 // dropped. Records without a namespace are rejected for namespace_usage.
 // For resource_listing, all identity labels (namespace, pod, node,
 // deployment, statefulset, daemonset, phase) are preserved so that Global
-// list APIs can build namespace, pod, and workload views. Only
-// global_namespace_info derives workspace from kube_namespace_labels.
+// list APIs can build namespace, pod, and workload views.
+// global_namespace_info and global_pod_phase derive workspace from
+// kube_namespace_labels.
 func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group string) []model.MetricSample {
 	out := make([]model.MetricSample, 0, len(samples))
 	for _, s := range samples {
@@ -270,9 +271,9 @@ func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group 
 				}
 				labels[k] = v
 			}
-			// namespace_info is the only resource_listing query that joins
-			// with kube_namespace_labels, so it owns the workspace dimension.
-			if strings.HasPrefix(name, "global_namespace_info") {
+			// namespace_info and pod_phase are the resource_listing queries that join
+			// with kube_namespace_labels, so they own the workspace dimension.
+			if strings.HasPrefix(name, "global_namespace_info") || name == "global_pod_phase" {
 				ws := s.Labels["label_kubesphere_io_workspace"]
 				if ws == "" {
 					ws = "unknown"

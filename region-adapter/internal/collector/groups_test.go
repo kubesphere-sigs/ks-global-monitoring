@@ -272,6 +272,30 @@ func TestRewriteWorkspaceNamespace_DropsRawWorkspaceLabelForDeploymentInfo(t *te
 	assert.NotContains(t, out[0].Labels, "workspace")
 }
 
+func TestRewriteWorkspaceNamespace_MapsPodPhaseWorkspace(t *testing.T) {
+	raw := []model.MetricSample{
+		{
+			Name:   "global_pod_phase",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "pod": "pod-a", "phase": "Running", "label_kubesphere_io_workspace": "ws-a"},
+			Value:  1,
+		},
+	}
+
+	xf := transformer.New("region-a")
+	rewritten := rewriteWorkspaceNamespace(raw, "global_pod_phase", "resource_listing")
+	converted, err := xf.Transform("global_pod_phase", rewritten, []string{"region", "zone", "cluster", "workspace", "namespace", "pod", "phase"})
+	require.NoError(t, err)
+	require.Len(t, converted, 1)
+	assert.Equal(t, "region-a", converted[0].Labels["region"])
+	assert.Equal(t, "c1", converted[0].Labels["zone"])
+	assert.Equal(t, "c1", converted[0].Labels["cluster"])
+	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
+	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
+	assert.Equal(t, "pod-a", converted[0].Labels["pod"])
+	assert.Equal(t, "Running", converted[0].Labels["phase"])
+	assert.NotContains(t, converted[0].Labels, "label_kubesphere_io_workspace")
+}
+
 func TestDefaultMetricGroups_IncludesResourceListing(t *testing.T) {
 	groups := DefaultMetricGroups()
 	names := make(map[string]bool)
@@ -294,7 +318,6 @@ func TestDefaultMetricGroups_StatefulSetReplicasDesiredUsesReplicasMetric(t *tes
 	}
 	assert.True(t, found, "global_statefulset_replicas_desired query should exist")
 }
-
 
 func TestDefaultMetricGroups_WorkloadInfoQueriesDropInstance(t *testing.T) {
 	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})

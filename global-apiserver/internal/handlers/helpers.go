@@ -125,6 +125,21 @@ func sumSamples(samples []prometheus.Sample) float64 {
 	return total
 }
 
+// aggregatePodPhases sums sample values by the "phase" label.
+// It is used with global_pod_phase series to produce a status distribution
+// such as {"Running": 10, "Pending": 2, "Failed": 1}.
+func aggregatePodPhases(samples []prometheus.Sample) map[string]float64 {
+	phases := make(map[string]float64)
+	for _, s := range samples {
+		phase := s.Metric["phase"]
+		if phase == "" {
+			continue
+		}
+		phases[phase] += s.Value
+	}
+	return phases
+}
+
 // firstValue returns the value of the first sample, or 0 if empty.
 func firstValue(samples []prometheus.Sample) float64 {
 	if len(samples) == 0 {

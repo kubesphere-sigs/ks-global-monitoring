@@ -103,6 +103,27 @@ func (p *promMock) responseFor(query string) map[string]any {
 		}
 		return base
 	}
+	if strings.Contains(query, "global_pod_phase") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1", "phase": "Running"},
+				"value":  []any{time.Now().Unix(), "8"},
+			},
+			{
+				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1", "phase": "Pending"},
+				"value":  []any{time.Now().Unix(), "1"},
+			},
+			{
+				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2", "phase": "Running"},
+				"value":  []any{time.Now().Unix(), "15"},
+			},
+			{
+				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2", "phase": "Failed"},
+				"value":  []any{time.Now().Unix(), "2"},
+			},
+		}
+		return base
+	}
 
 	// Default empty response for other metrics (e.g. storage).
 	return base
@@ -145,11 +166,17 @@ func TestWorkspaceClusterUsage_Integration(t *testing.T) {
 	assert.Equal(t, "ws1", result.Workspace)
 
 	clusters := make(map[string]float64)
+	clusterPhases := make(map[string]map[string]float64)
 	for _, item := range result.Items {
 		clusters[item.Cluster] = item.CPUUsedCores
+		clusterPhases[item.Cluster] = item.PodPhases
 	}
 	assert.Equal(t, 1.5, clusters["c1"])
 	assert.Equal(t, 2.5, clusters["c2"])
+	assert.Equal(t, 8.0, clusterPhases["c1"]["Running"])
+	assert.Equal(t, 1.0, clusterPhases["c1"]["Pending"])
+	assert.Equal(t, 15.0, clusterPhases["c2"]["Running"])
+	assert.Equal(t, 2.0, clusterPhases["c2"]["Failed"])
 }
 
 func TestWorkspaceClusterUsage_Integration_FiltersByRegion(t *testing.T) {

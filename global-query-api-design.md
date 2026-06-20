@@ -146,6 +146,7 @@ Minimum response fields:
 - `clusterTotal`
 - `podTotal`
 - `runningPodTotal`
+- `podPhases` — map of current pod phase counts, e.g. `{"Running": 85, "Pending": 5, "Failed": 3}`
 - `updatedAt`
 
 Optional chart sections:
@@ -196,6 +197,7 @@ Per-item fields:
 - `nodeReadyTotal`
 - `podTotal`
 - `runningPodTotal`
+- `podPhases` — per-cluster current pod phase counts
 - `workloadTotal`
 - `updatedAt`
 
@@ -308,6 +310,7 @@ Minimum response fields:
 - `storageUsedBytes`
 - `podTotal`
 - `runningPodTotal`
+- `podPhases` — workspace-level current pod phase counts
 - `workloadTotal`
 - `namespaceTotal`
 - `updatedAt`
@@ -335,6 +338,7 @@ Per-item fields:
 - `storageUsedBytes`
 - `podTotal`
 - `runningPodTotal`
+- `podPhases` — per-cluster current pod phase counts within the workspace
 - `workloadTotal`
 - `namespaceTotal`
 - `updatedAt`
@@ -359,6 +363,7 @@ Minimum response fields:
 - `storageUsedBytes`
 - `podTotal`
 - `runningPodTotal`
+- `podPhases` — namespace-level current pod phase counts
 - `workloadTotal`
 - `updatedAt`
 

@@ -295,6 +295,38 @@ Recommended runtime properties:
 - stateless process
 - no long-term local storage
 
+### 12.1 Vector Aggregator DNS Resolution
+
+The plugin-provided Secret that extends the existing Vector Aggregator must
+declare a `prometheus_remote_write` sink pointing at Global Prometheus. In the
+validated deployment environment we observed that Vector fails to resolve both
+Kubernetes Service endpoints and literal IP endpoints when the Vector pod's
+`/etc/resolv.conf` contains the default `options ndots:5`.
+
+Root cause: Vector's HTTP client (Rust reqwest/hyper) applies the search-domain
+logic from `resolv.conf` to host names that contain fewer than five dots. This
+causes names such as
+`global-monitoring-prometheus.kubesphere-logging-system.svc` and even numeric
+IPs such as `172.31.17.28` to be expanded with the Pod search domains. The
+resulting NXDOMAIN failures appear in Vector logs as:
+
+```text
+error trying to connect: dns error: failed to lookup address information: Name or service not known
+```
+
+Recommended fixes (choose one per environment):
+
+- Patch the Vector Aggregator StatefulSet/DaemonSet `dnsConfig` to use
+  `options ndots: 2` (or `1`) and restart the pods.
+- Use a fully qualified domain name ending with a trailing dot for Service
+  endpoints, e.g. `global-monitoring-prometheus.kubesphere-logging-system.svc.cluster.local.`.
+- For cross-cluster NodePort or load-balancer endpoints that must use an IP,
+  lower `ndots` is the only reliable fix because trailing dots are not valid
+  for IP addresses.
+
+This DNS behavior must be accounted for in the Region Adapter plugin packaging
+and deployment validation steps.
+
 ## 13. Security Considerations
 
 - do not embed secrets directly in code

@@ -10,15 +10,16 @@ import (
 // WorkspaceUsageResponse is the response for WorkspaceUsage.
 type WorkspaceUsageResponse struct {
 	response.Base
-	Workspace        string  `json:"workspace"`
-	CPUUsedCores     float64 `json:"cpuUsedCores"`
-	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
-	StorageUsedBytes float64 `json:"storageUsedBytes"`
-	PodTotal         float64 `json:"podTotal"`
-	RunningPodTotal  float64 `json:"runningPodTotal"`
-	WorkloadTotal    float64 `json:"workloadTotal"`
-	NamespaceTotal   float64 `json:"namespaceTotal"`
-	UpdatedAt        int64   `json:"updatedAt"`
+	Workspace        string             `json:"workspace"`
+	CPUUsedCores     float64            `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
+	StorageUsedBytes float64            `json:"storageUsedBytes"`
+	PodTotal         float64            `json:"podTotal"`
+	RunningPodTotal  float64            `json:"runningPodTotal"`
+	PodPhases        map[string]float64 `json:"podPhases"`
+	WorkloadTotal    float64            `json:"workloadTotal"`
+	NamespaceTotal   float64            `json:"namespaceTotal"`
+	UpdatedAt        int64              `json:"updatedAt"`
 }
 
 // WorkspaceUsage returns aggregated resource usage for a workspace.
@@ -31,7 +32,10 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 	region := h.regionFromRequest(r)
 	base := response.OKBase()
 
-	usage := WorkspaceUsageResponse{Workspace: workspace}
+	usage := WorkspaceUsageResponse{
+		Workspace: workspace,
+		PodPhases: make(map[string]float64),
+	}
 	m := map[string]string{"workspace": workspace}
 	if region != "" {
 		m["region"] = region
@@ -55,6 +59,12 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 		}
 		*target = sumSamples(samples)
 	}
+	phasesExpr := fmt.Sprintf("sum(global_pod_phase%s) by (phase)", matchers(m))
+	if phaseSamples, err := h.instant(ctx, phasesExpr); err != nil {
+		lastErr = err
+	} else {
+		usage.PodPhases = aggregatePodPhases(phaseSamples)
+	}
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure
 		base.Message = lastErr.Error()
@@ -67,17 +77,18 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 
 // WorkspaceClusterItem describes resource usage for a single cluster within a workspace.
 type WorkspaceClusterItem struct {
-	Region           string  `json:"region"`
-	Zone             string  `json:"zone"`
-	Cluster          string  `json:"cluster"`
-	CPUUsedCores     float64 `json:"cpuUsedCores"`
-	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
-	StorageUsedBytes float64 `json:"storageUsedBytes"`
-	PodTotal         float64 `json:"podTotal"`
-	RunningPodTotal  float64 `json:"runningPodTotal"`
-	WorkloadTotal    float64 `json:"workloadTotal"`
-	NamespaceTotal   float64 `json:"namespaceTotal"`
-	UpdatedAt        int64   `json:"updatedAt"`
+	Region           string             `json:"region"`
+	Zone             string             `json:"zone"`
+	Cluster          string             `json:"cluster"`
+	CPUUsedCores     float64            `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
+	StorageUsedBytes float64            `json:"storageUsedBytes"`
+	PodTotal         float64            `json:"podTotal"`
+	RunningPodTotal  float64            `json:"runningPodTotal"`
+	PodPhases        map[string]float64 `json:"podPhases"`
+	WorkloadTotal    float64            `json:"workloadTotal"`
+	NamespaceTotal   float64            `json:"namespaceTotal"`
+	UpdatedAt        int64              `json:"updatedAt"`
 }
 
 // WorkspaceClusterUsageResponse is the response for WorkspaceClusterUsage.
@@ -145,10 +156,45 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 					Region:    regionName,
 					Zone:      s.Metric["zone"],
 					Cluster:   cluster,
+					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
 				}
 			}
 			setter(items[key], s.Value)
+		}
+	}
+
+	// Aggregate pod phases per (region, cluster) within the workspace.
+	phaseExpr := fmt.Sprintf("sum by (region, zone, cluster, phase) (global_pod_phase%s)", matchers(m))
+	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
+		lastErr = err
+	} else {
+		for _, s := range phaseSamples {
+			regionName := s.Metric["region"]
+			cluster := s.Metric["cluster"]
+			if cluster == "" {
+				cluster = "unknown"
+			}
+			if regionName == "" {
+				regionName = "unknown"
+			}
+			if user != nil && !user.Admin && !user.CanSeeRegion(regionName) {
+				continue
+			}
+
+			key := regionName + "/" + cluster
+			if items[key] == nil {
+				items[key] = &WorkspaceClusterItem{
+					Region:    regionName,
+					Zone:      s.Metric["zone"],
+					Cluster:   cluster,
+					PodPhases: make(map[string]float64),
+					UpdatedAt: base.UpdatedAt,
+				}
+			}
+			if phase := s.Metric["phase"]; phase != "" {
+				items[key].PodPhases[phase] += s.Value
+			}
 		}
 	}
 

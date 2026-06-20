@@ -10,18 +10,19 @@ import (
 // RegionOverviewResponse is the response for RegionOverview.
 type RegionOverviewResponse struct {
 	response.Base
-	CPUUsageCores        float64 `json:"cpuUsageCores"`
-	CPUCapacityCores     float64 `json:"cpuCapacityCores"`
-	MemoryUsageBytes     float64 `json:"memoryUsageBytes"`
-	MemoryCapacityBytes  float64 `json:"memoryCapacityBytes"`
-	StorageUsageBytes    float64 `json:"storageUsageBytes"`
-	StorageCapacityBytes float64 `json:"storageCapacityBytes"`
-	NodeTotal            float64 `json:"nodeTotal"`
-	NodeReadyTotal       float64 `json:"nodeReadyTotal"`
-	ClusterTotal         float64 `json:"clusterTotal"`
-	PodTotal             float64 `json:"podTotal"`
-	RunningPodTotal      float64 `json:"runningPodTotal"`
-	UpdatedAt            int64   `json:"updatedAt"`
+	CPUUsageCores        float64            `json:"cpuUsageCores"`
+	CPUCapacityCores     float64            `json:"cpuCapacityCores"`
+	MemoryUsageBytes     float64            `json:"memoryUsageBytes"`
+	MemoryCapacityBytes  float64            `json:"memoryCapacityBytes"`
+	StorageUsageBytes    float64            `json:"storageUsageBytes"`
+	StorageCapacityBytes float64            `json:"storageCapacityBytes"`
+	NodeTotal            float64            `json:"nodeTotal"`
+	NodeReadyTotal       float64            `json:"nodeReadyTotal"`
+	ClusterTotal         float64            `json:"clusterTotal"`
+	PodTotal             float64            `json:"podTotal"`
+	RunningPodTotal      float64            `json:"runningPodTotal"`
+	PodPhases            map[string]float64 `json:"podPhases"`
+	UpdatedAt            int64              `json:"updatedAt"`
 }
 
 // RegionOverview returns summary metrics for a Region.
@@ -33,7 +34,7 @@ func (h *Handlers) RegionOverview(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	overview := RegionOverviewResponse{}
+	overview := RegionOverviewResponse{PodPhases: make(map[string]float64)}
 	m := map[string]string{"region": region}
 	queries := map[string]*float64{
 		fmt.Sprintf("sum(global_region_cpu_usage_cores%s)", matchers(m)):        &overview.CPUUsageCores,
@@ -58,6 +59,12 @@ func (h *Handlers) RegionOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		*target = sumSamples(samples)
 	}
+	phasesExpr := fmt.Sprintf("sum(global_pod_phase%s) by (phase)", matchers(m))
+	if phaseSamples, err := h.instant(ctx, phasesExpr); err != nil {
+		lastErr = err
+	} else {
+		overview.PodPhases = aggregatePodPhases(phaseSamples)
+	}
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure
 		base.Message = lastErr.Error()
@@ -76,7 +83,7 @@ func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	overview := RegionOverviewResponse{}
+	overview := RegionOverviewResponse{PodPhases: make(map[string]float64)}
 	queries := map[string]*float64{
 		"sum(global_region_cpu_usage_cores)":        &overview.CPUUsageCores,
 		"sum(global_region_cpu_capacity_cores)":     &overview.CPUCapacityCores,
@@ -99,6 +106,11 @@ func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		*target = sumSamples(samples)
+	}
+	if phaseSamples, err := h.instant(ctx, "sum(global_pod_phase) by (phase)"); err != nil {
+		lastErr = err
+	} else {
+		overview.PodPhases = aggregatePodPhases(phaseSamples)
 	}
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure

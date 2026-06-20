@@ -10,19 +10,20 @@ import (
 
 // ClusterItem describes a cluster in the ListClusters response.
 type ClusterItem struct {
-	Cluster             string          `json:"cluster"`
-	Zone                string          `json:"zone"`
-	Status              response.Status `json:"status"`
-	CPUUsageCores       float64         `json:"cpuUsageCores"`
-	CPUCapacityCores    float64         `json:"cpuCapacityCores"`
-	MemoryUsageBytes    float64         `json:"memoryUsageBytes"`
-	MemoryCapacityBytes float64         `json:"memoryCapacityBytes"`
-	NodeTotal           float64         `json:"nodeTotal"`
-	NodeReadyTotal      float64         `json:"nodeReadyTotal"`
-	PodTotal            float64         `json:"podTotal"`
-	RunningPodTotal     float64         `json:"runningPodTotal"`
-	WorkloadTotal       float64         `json:"workloadTotal"`
-	UpdatedAt           int64           `json:"updatedAt"`
+	Cluster             string             `json:"cluster"`
+	Zone                string             `json:"zone"`
+	Status              response.Status    `json:"status"`
+	CPUUsageCores       float64            `json:"cpuUsageCores"`
+	CPUCapacityCores    float64            `json:"cpuCapacityCores"`
+	MemoryUsageBytes    float64            `json:"memoryUsageBytes"`
+	MemoryCapacityBytes float64            `json:"memoryCapacityBytes"`
+	NodeTotal           float64            `json:"nodeTotal"`
+	NodeReadyTotal      float64            `json:"nodeReadyTotal"`
+	PodTotal            float64            `json:"podTotal"`
+	RunningPodTotal     float64            `json:"runningPodTotal"`
+	PodPhases           map[string]float64 `json:"podPhases"`
+	WorkloadTotal       float64            `json:"workloadTotal"`
+	UpdatedAt           int64              `json:"updatedAt"`
 }
 
 // ListClustersResponse is the response for ListClusters.
@@ -72,10 +73,36 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 					Cluster:   cluster,
 					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
+					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
 				}
 			}
 			setter(items[cluster], s.Value)
+		}
+	}
+
+	// Aggregate pod phases per cluster.
+	phaseExpr := fmt.Sprintf("sum by (cluster,zone,phase) (global_pod_phase%s)", matchers(m))
+	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
+		lastErr = err
+	} else {
+		for _, s := range phaseSamples {
+			cluster := s.Metric["cluster"]
+			if cluster == "" {
+				cluster = "unknown"
+			}
+			if items[cluster] == nil {
+				items[cluster] = &ClusterItem{
+					Cluster:   cluster,
+					Zone:      s.Metric["zone"],
+					Status:    response.StatusHealthy,
+					PodPhases: make(map[string]float64),
+					UpdatedAt: base.UpdatedAt,
+				}
+			}
+			if phase := s.Metric["phase"]; phase != "" {
+				items[cluster].PodPhases[phase] += s.Value
+			}
 		}
 	}
 

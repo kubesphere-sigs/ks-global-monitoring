@@ -91,6 +91,11 @@ func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 			"sum(global_region_cluster_total{region=\"region-a\"})":          {{Value: 9}},
 			"sum(global_cluster_pod_total{region=\"region-a\"})":             {{Value: 10}},
 			"sum(global_cluster_running_pod_total{region=\"region-a\"})":     {{Value: 11}},
+			"sum(global_pod_phase{region=\"region-a\"}) by (phase)": {
+				{Metric: map[string]string{"phase": "Running"}, Value: 8},
+				{Metric: map[string]string{"phase": "Pending"}, Value: 2},
+				{Metric: map[string]string{"phase": "Failed"}, Value: 1},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -106,6 +111,9 @@ func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 1.0, resp.CPUUsageCores)
 	assert.Equal(t, 11.0, resp.RunningPodTotal)
+	assert.Equal(t, 8.0, resp.PodPhases["Running"])
+	assert.Equal(t, 2.0, resp.PodPhases["Pending"])
+	assert.Equal(t, 1.0, resp.PodPhases["Failed"])
 }
 
 func TestWorkspaceUsage_DeniesInvisibleWorkspace(t *testing.T) {
@@ -342,6 +350,12 @@ func TestWorkspaceClusterUsage_ReturnsPerClusterBreakdown(t *testing.T) {
 				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 2},
 				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 3},
 			},
+			`sum by (region, zone, cluster, phase) (global_pod_phase{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "phase": "Running"}, Value: 8},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "phase": "Pending"}, Value: 1},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2", "phase": "Running"}, Value: 15},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2", "phase": "Failed"}, Value: 2},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -359,6 +373,15 @@ func TestWorkspaceClusterUsage_ReturnsPerClusterBreakdown(t *testing.T) {
 	assert.Equal(t, "ws1", resp.Workspace)
 
 	clusterNames := []string{resp.Items[0].Cluster, resp.Items[1].Cluster}
+
+	clusterPhases := make(map[string]map[string]float64)
+	for _, item := range resp.Items {
+		clusterPhases[item.Cluster] = item.PodPhases
+	}
+	assert.Equal(t, 8.0, clusterPhases["c1"]["Running"])
+	assert.Equal(t, 1.0, clusterPhases["c1"]["Pending"])
+	assert.Equal(t, 15.0, clusterPhases["c2"]["Running"])
+	assert.Equal(t, 2.0, clusterPhases["c2"]["Failed"])
 	assert.Contains(t, clusterNames, "c1")
 	assert.Contains(t, clusterNames, "c2")
 }
@@ -389,6 +412,9 @@ func TestWorkspaceClusterUsage_FiltersByRegion(t *testing.T) {
 			`sum by (region, zone, cluster) (global_workspace_running_pod_total{region="region-a",workspace="ws1"})`: {},
 			`sum by (region, zone, cluster) (global_workspace_workload_total{region="region-a",workspace="ws1"})`:    {},
 			`sum by (region, zone, cluster) (global_workspace_namespace_total{region="region-a",workspace="ws1"})`:   {},
+			`sum by (region, zone, cluster, phase) (global_pod_phase{region="region-a",workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "phase": "Running"}, Value: 3},
+			},
 		},
 	}
 	h := New(testConfig(), mock)

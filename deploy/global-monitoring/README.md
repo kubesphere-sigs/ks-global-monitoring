@@ -42,3 +42,105 @@ helm upgrade --install global-monitoring charts/global-monitoring \
 ```
 
 For production, prefer `LoadBalancer` or a private network endpoint.
+
+
+## 配置说明
+
+Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配置。下面是每个主要配置项的用途、启用/关闭场景和配置示例。
+
+### 全局镜像与调度 (`global`)
+
+| 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
+| --- | --- | --- | --- |
+| `global.imageRegistry` | 为所有镜像指定统一镜像仓库前缀 | 使用私有镜像仓库时启用；留空时使用各组件自己的仓库 | `"docker.io"` |
+| `global.imagePullSecrets` | Pod 拉取镜像时使用的 Secret 列表 | 私有仓库需要认证时启用；公共仓库可关闭 | `[{ name: regcred }]` |
+| `global.nodeSelector` | 控制所有 Pod 调度的节点标签 | 需要将组件调度到指定节点池时启用；默认无需调度约束时关闭 | `{ kubernetes.io/os: linux }` |
+
+### Global API Server (`global-monitoring.globalApiServer`)
+
+| 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
+| --- | --- | --- | --- |
+| `globalApiServer.enabled` | 是否部署 Global API Server | 需要提供 Global 查询接口时启用；仅需要 Prometheus 接收端时可关闭 | `true` |
+| `globalApiServer.replicaCount` | API Server Pod 副本数 | 生产环境可配置 2 以上保证高可用；单节点测试可保持 1 | `1` |
+| `globalApiServer.image` | API Server 镜像信息 | 使用私有镜像或固定版本时修改 | 见默认值 |
+| `globalApiServer.service` | Service 类型和端口 | 默认 ClusterIP；若需外部访问可改为 NodePort / LoadBalancer | 见默认值 |
+| `globalApiServer.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 500m, memory: 256Mi } }` |
+| `globalApiServer.config.listenAddress` | API Server 监听地址 | 容器内特殊端口需求时修改 | `":8080"` |
+| `globalApiServer.config.prometheusUrl` | API Server 查询的 Global Prometheus 地址 | 默认自动生成本 chart 部署的 Prometheus 地址；Prometheus 独立部署时必须指定 | `"http://global-monitoring-prometheus:9090"` |
+| `globalApiServer.config.queryTimeout` | PromQL 查询超时时间 | 数据量大或网络延迟高时适当增大 | `"30s"` |
+| `globalApiServer.config.apiPrefix` | API 路由前缀 | 与 KubeSphere Gateway 路由约定保持一致；通常无需修改 | `"/kapis/global-monitoring/v1alpha1"` |
+| `globalApiServer.config.authMode` | 认证模式：`header` 或 `noop` | **生产必须使用 `header`**；`noop` 仅本地开发测试使用 | `"header"` |
+| `globalApiServer.config.authHeaderUser` | 读取用户名的 HTTP Header | `authMode=header` 时启用 | `"X-Global-User"` |
+| `globalApiServer.config.authHeaderRegions` | 读取可见 Region 列表的 Header | `authMode=header` 时启用 | `"X-Global-Regions"` |
+| `globalApiServer.config.authHeaderWorkspaces` | 读取可见 Workspace 列表的 Header | `authMode=header` 时启用 | `"X-Global-Workspaces"` |
+| `globalApiServer.config.authHeaderNamespaces` | 读取可见 Namespace 列表的 Header | `authMode=header` 时启用 | `"X-Global-Namespaces"` |
+| `globalApiServer.config.authHeaderDelimiter` | 多值 Header 的分隔符 | 列表类 Header 使用逗号分隔时启用 | `","` |
+| `globalApiServer.probes.liveness` | 存活探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
+| `globalApiServer.probes.readiness` | 就绪探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
+
+### Global Prometheus (`global-monitoring.prometheus`)
+
+| 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
+| --- | --- | --- | --- |
+| `prometheus.enabled` | 是否部署 Global Prometheus | 使用该 chart 作为 Global 指标存储时启用；复用外部 Prometheus 时可关闭 | `true` |
+| `prometheus.replicaCount` | Prometheus Pod 副本数 | 注意 Prometheus 无原生高可用，多副本会重复存储数据；测试 1 个即可 | `1` |
+| `prometheus.image` | Prometheus 镜像信息 | 需要固定版本或私有镜像时修改 | 见默认值 |
+| `prometheus.service.type` | Prometheus Service 类型 | Region Vector 需要访问 Remote Write 接收端时，用 `NodePort` 或 `LoadBalancer`；仅内部访问用 `ClusterIP` | `"NodePort"` |
+| `prometheus.service.port` | Service 端口 | 一般保持 9090 | `9090` |
+| `prometheus.service.nodePort` | 固定 NodePort 端口 | `service.type=NodePort` 时启用；必须在 30000-32767 范围内且不与集群冲突 | `31789` |
+| `prometheus.retention` | 数据保留时长 | 根据 Global 侧存储容量和合规要求调整 | `"15d"` |
+| `prometheus.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 1000m, memory: 2Gi } }` |
+| `prometheus.enableRemoteWriteReceiver` | 开启 Remote Write 接收端 | **必须启用**，否则 Region Vector 无法写入指标 | `true` |
+| `prometheus.remoteWrite.relabelOnlyGlobal` | 仅保留 `global_*` 指标 | **必须启用**，防止 raw pod/container 指标进入 Global Prometheus | `true` |
+| `prometheus.tls.enabled` | Prometheus 是否启用 TLS | 生产跨网络传输建议启用；内网测试可关闭 | `false` |
+| `prometheus.tls.certSecretName` | 包含 `tls.crt`、`tls.key`、`ca.crt` 的 Secret 名称 | `tls.enabled=true` 时必填 | `"prometheus-tls"` |
+| `prometheus.persistence.enabled` | 是否使用 PVC 持久化 TSDB | **生产必须启用**，否则数据随 Pod 重建丢失；测试可关闭 | `false` |
+| `prometheus.persistence.storageClass` | PVC StorageClass | 启用持久化时指定 | `"standard"` |
+| `prometheus.persistence.accessMode` | PVC 访问模式 | 单副本使用 ReadWriteOnce | `"ReadWriteOnce"` |
+| `prometheus.persistence.size` | PVC 大小 | 根据数据保留时长和 Region 数量估算 | `"10Gi"` |
+
+### 最小生产配置示例
+
+```yaml
+global:
+  imagePullSecrets:
+    - name: harbor-secret
+
+global-monitoring:
+  globalApiServer:
+    image:
+      tag: "v0.1.2"
+    resources:
+      limits:
+        cpu: 500m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    config:
+      authMode: "header"
+
+  prometheus:
+    image:
+      tag: "v2.53.0"
+    service:
+      type: NodePort
+      nodePort: 31789
+    retention: "30d"
+    resources:
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+      requests:
+        cpu: 500m
+        memory: 1Gi
+    enableRemoteWriteReceiver: true
+    remoteWrite:
+      relabelOnlyGlobal: true
+    persistence:
+      enabled: true
+      storageClass: "standard"
+      size: 50Gi
+```
+
+更多细节请参考 [`charts/global-monitoring/values.yaml`](charts/global-monitoring/values.yaml) 和 [`charts/global-monitoring/README.md`](charts/global-monitoring/README.md)。
