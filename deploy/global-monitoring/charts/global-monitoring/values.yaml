@@ -55,8 +55,15 @@ prometheus:
     pullPolicy: IfNotPresent
     tag: "v2.53.0"
   service:
+    # Service type for Global Prometheus. Use NodePort in test environments
+    # where Region Vector Aggregators outside the cluster need to reach the
+    # Remote Write receiver. For production, prefer LoadBalancer or a private
+    # network endpoint.
     type: ClusterIP
     port: 9090
+    # Used only when service.type is NodePort. Set to "" to let Kubernetes
+    # auto-assign, or specify a fixed port in the NodePort range.
+    nodePort: 30090
   retention: 15d
   resources: {}
   enableRemoteWriteReceiver: true

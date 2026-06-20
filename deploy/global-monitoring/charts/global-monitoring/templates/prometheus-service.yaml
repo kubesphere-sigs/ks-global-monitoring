@@ -13,6 +13,9 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
+      {{- if and (eq .Values.prometheus.service.type "NodePort") .Values.prometheus.service.nodePort }}
+      nodePort: {{ .Values.prometheus.service.nodePort }}
+      {{- end }}
   selector:
     {{- include "global-monitoring.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: prometheus

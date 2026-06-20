@@ -1,0 +1,34 @@
+{{- if .Values.prometheus.enabled }}
+Global Monitoring has been installed.
+
+Release name: {{ .Release.Name }}
+Namespace:    {{ .Release.Namespace }}
+
+Global Prometheus:
+  Service: {{ include "global-monitoring.fullname" . }}-prometheus.{{ .Release.Namespace }}.svc:{{ .Values.prometheus.service.port }}
+  Remote Write path: /api/v1/write
+
+{{- if eq .Values.prometheus.service.type "NodePort" }}
+Global Prometheus is exposed via NodePort for Remote Write:
+  NodePort: {{ .Values.prometheus.service.nodePort }}
+  Example endpoint: http://<node-ip>:{{ .Values.prometheus.service.nodePort }}/api/v1/write
+
+Configure each Region Vector Aggregator to remote_write to the NodePort endpoint above.
+{{- else if eq .Values.prometheus.service.type "LoadBalancer" }}
+Global Prometheus is exposed via LoadBalancer for Remote Write:
+  Get the external IP/DNS with:
+    kubectl get svc -n {{ .Release.Namespace }} {{ include "global-monitoring.fullname" . }}-prometheus
+{{- else }}
+Global Prometheus Service type is {{ .Values.prometheus.service.type }}.
+Ensure Region Vector Aggregators can reach the Remote Write receiver at the configured endpoint.
+{{- end }}
+
+{{- if .Values.prometheus.tls.enabled }}
+TLS is enabled for Prometheus. Region Vector Aggregators must send metrics over HTTPS
+and verify the CA certificate.
+{{- end }}
+{{- end }}
+
+Global API Server:
+  Service: {{ include "global-monitoring.fullname" . }}-api-server.{{ .Release.Namespace }}.svc:{{ .Values.globalApiServer.service.port }}
+  API prefix: {{ .Values.globalApiServer.config.apiPrefix }}

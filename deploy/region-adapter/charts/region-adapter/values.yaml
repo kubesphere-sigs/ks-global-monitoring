@@ -55,6 +55,10 @@ vector:
   scrapeMode: adapter
   adapterServiceDNS: '{{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:8080'
   scrapeEndpoints: []
+  # Endpoint of the Global Prometheus Remote Write receiver.
+  # For in-cluster testing, this can be the Global Prometheus Service DNS.
+  # For cross-cluster testing, use the NodePort or LoadBalancer address, e.g.:
+  #   http://<global-node-ip>:30090/api/v1/write
   globalPrometheusRemoteWriteEndpoint: http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write
   honorLabels: true
   healthcheck:

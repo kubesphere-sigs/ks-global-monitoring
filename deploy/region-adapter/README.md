@@ -23,4 +23,15 @@ helm template region-adapter charts/region-adapter \
   --set config.region=<your-region> \
   --set config.prometheusBaseURL=<region-monitoring-query-url> \
   --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
+
+### Testing with NodePort
+
+If Global Prometheus is exposed via NodePort (for example `30090`), set the
+remote write endpoint to one of the Global cluster node IPs:
+
+```bash
+helm template region-adapter charts/region-adapter \
+  --set config.region=region-a \
+  --set vector.globalPrometheusRemoteWriteEndpoint=http://<global-node-ip>:30090/api/v1/write
+```
 ```
