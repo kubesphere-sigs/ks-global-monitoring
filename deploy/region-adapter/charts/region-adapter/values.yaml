@@ -3,6 +3,9 @@ fullnameOverride: ""
 
 global:
   imageRegistry: ""
+  # Image pull secrets for Pods created by this chart.
+  imagePullSecrets: []
+  # Optional node selector applied to all Pods created by this chart.
   nodeSelector: {}
   clusterInfo: {}
 
@@ -28,15 +31,22 @@ serviceAccount:
   name: ""
 
 config:
-  # Override with a unique name for each Region deployment.
+  # REQUIRED: Unique Region identity. Must be stable across restarts and unique
+  # among all Regions reporting to the same Global Prometheus. Change this for
+  # each Region deployment.
   region: "region-a"
   queryBackendType: "kubesphere-global-monitoring"
+  # REQUIRED: Base URL of the Region unified monitoring query layer. Update this
+  # to match the target Region environment (Thanos Query / Whizard Gateway).
   prometheusBaseURL: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
   queryTimeout: 30s
   collectInterval: 30s
   freshnessThreshold: 90s
   listenAddress: ":8080"
   metricsPath: "/metrics"
+  # Metric groups collected each cycle. Disable groups that are not required
+  # for a specific Region to reduce query load. resource_listing may be omitted
+  # if the Region does not need to expose resource inventory metrics.
   metricGroups:
     - platform_overview
     - zone_resources
@@ -49,25 +59,35 @@ config:
 
 vector:
   enabled: true
+  # Secret created by this chart. Must be discoverable by the Vector Aggregator
+  # in the namespace below.
   secretName: region-adapter-metrics
+  # Namespace where the Vector Aggregator expects plugin-owned Secrets.
+  # Must match the Vector Aggregator deployment namespace in the target Region.
   namespace: kubesphere-logging-system
   scrapeIntervalSeconds: 30
+  # adapter: scrape the Region Adapter Service directly.
+  # endpoints: scrape custom endpoints listed in scrapeEndpoints.
   scrapeMode: adapter
+  # In-cluster DNS of the Region Adapter metrics endpoint. Only used when
+  # scrapeMode is adapter.
   adapterServiceDNS: '{{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:8080'
+  # Required when scrapeMode is endpoints. Each entry is rendered through tpl.
   scrapeEndpoints: []
-  # Endpoint of the Global Prometheus Remote Write receiver.
-  # For in-cluster testing, this can be the Global Prometheus Service DNS.
-  # For cross-cluster testing, use the NodePort or LoadBalancer address, e.g.:
-  #   http://<global-node-ip>:30090/api/v1/write
+  # REQUIRED: Global Prometheus Remote Write receiver reachable from the Region
+  # Vector Aggregator. For production use the LoadBalancer/NodePort/Ingress
+  # endpoint of the Global monitoring plane.
   globalPrometheusRemoteWriteEndpoint: http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write
   honorLabels: true
   healthcheck:
-    # Prometheus Remote Write receiver rejects Vector's GET healthcheck with 405.
+    # Disabled because the Prometheus Remote Write receiver rejects Vector's
+    # GET healthcheck with HTTP 405.
     enabled: false
   buffer:
     enabled: true
     maxSizeBytes: 268435488
   staticMetrics:
+    # Enable only for remote-write path testing. Must remain false in production.
     enabled: false
     intervalSeconds: 30
     namespace: global_support_test

@@ -1,6 +1,6 @@
 apiVersion: kubesphere.io/v1alpha1
 name: global-monitoring
-version: 0.1.0
+version: 0.1.2
 displayName:
   zh: Global Monitoring
   en: Global Monitoring

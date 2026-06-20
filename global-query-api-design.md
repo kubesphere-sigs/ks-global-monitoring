@@ -312,6 +312,33 @@ Minimum response fields:
 - `namespaceTotal`
 - `updatedAt`
 
+### 8.8.1 Workspace Cluster Usage
+
+`GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters`
+
+Purpose:
+
+- support the PDF requirement to show workspace resource usage broken down by cluster
+- powers cards/tables that display "per-cluster quota/usage" for a workspace
+
+Optional query params:
+
+- `region` — filter by region
+
+Per-item fields:
+
+- `region`
+- `zone`
+- `cluster`
+- `cpuUsedCores`
+- `memoryUsedBytes`
+- `storageUsedBytes`
+- `podTotal`
+- `runningPodTotal`
+- `workloadTotal`
+- `namespaceTotal`
+- `updatedAt`
+
 ### 8.9 Namespace Usage
 
 `GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage`
@@ -548,6 +575,7 @@ All of the following endpoints must be registered and return correct responses:
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/control-plane` — returns etcd, API server, and scheduler views
 - [ ] `GET /kapis/global-monitoring/v1alpha1/rankings` — returns CPU and memory rankings with scope and metric params
 - [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage` — returns workspace usage summary
+- [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters` — returns workspace usage broken down by cluster
 - [ ] `GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage` — returns namespace usage summary (with workspace and region params)
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces` — returns namespace list with workspace mapping
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods` — returns pod list with phase and restart count

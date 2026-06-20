@@ -64,3 +64,107 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusOK, usage)
 }
+
+// WorkspaceClusterItem describes resource usage for a single cluster within a workspace.
+type WorkspaceClusterItem struct {
+	Region           string  `json:"region"`
+	Zone             string  `json:"zone"`
+	Cluster          string  `json:"cluster"`
+	CPUUsedCores     float64 `json:"cpuUsedCores"`
+	MemoryUsedBytes  float64 `json:"memoryUsedBytes"`
+	StorageUsedBytes float64 `json:"storageUsedBytes"`
+	PodTotal         float64 `json:"podTotal"`
+	RunningPodTotal  float64 `json:"runningPodTotal"`
+	WorkloadTotal    float64 `json:"workloadTotal"`
+	NamespaceTotal   float64 `json:"namespaceTotal"`
+	UpdatedAt        int64   `json:"updatedAt"`
+}
+
+// WorkspaceClusterUsageResponse is the response for WorkspaceClusterUsage.
+type WorkspaceClusterUsageResponse struct {
+	response.Base
+	Workspace string                 `json:"workspace"`
+	Items     []WorkspaceClusterItem `json:"items"`
+}
+
+// WorkspaceClusterUsage returns per-cluster resource usage for a workspace.
+// This supports the PDF requirement to show workspace resource breakdown by cluster.
+func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request) {
+	workspace := r.PathValue("workspace")
+	if !requireWorkspaceAccess(w, r, workspace) {
+		return
+	}
+
+	ctx := r.Context()
+	region := h.regionFromRequest(r)
+	base := response.OKBase()
+
+	m := map[string]string{"workspace": workspace}
+	if region != "" {
+		m["region"] = region
+	}
+
+	// Each metric is grouped by region, zone, cluster so we can build a per-cluster view.
+	metricMap := map[string]func(item *WorkspaceClusterItem, v float64){
+		"global_workspace_cpu_used_cores":     func(item *WorkspaceClusterItem, v float64) { item.CPUUsedCores = v },
+		"global_workspace_memory_used_bytes":  func(item *WorkspaceClusterItem, v float64) { item.MemoryUsedBytes = v },
+		"global_workspace_storage_used_bytes": func(item *WorkspaceClusterItem, v float64) { item.StorageUsedBytes = v },
+		"global_workspace_pod_total":          func(item *WorkspaceClusterItem, v float64) { item.PodTotal = v },
+		"global_workspace_running_pod_total":  func(item *WorkspaceClusterItem, v float64) { item.RunningPodTotal = v },
+		"global_workspace_workload_total":     func(item *WorkspaceClusterItem, v float64) { item.WorkloadTotal = v },
+		"global_workspace_namespace_total":    func(item *WorkspaceClusterItem, v float64) { item.NamespaceTotal = v },
+	}
+
+	items := make(map[string]*WorkspaceClusterItem)
+	var lastErr error
+	user := userFromRequest(r)
+
+	for metric, setter := range metricMap {
+		expr := fmt.Sprintf("sum by (region, zone, cluster) (%s%s)", metric, matchers(m))
+		samples, err := h.instant(ctx, expr)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		for _, s := range samples {
+			regionName := s.Metric["region"]
+			cluster := s.Metric["cluster"]
+			if cluster == "" {
+				cluster = "unknown"
+			}
+			if regionName == "" {
+				regionName = "unknown"
+			}
+			if user != nil && !user.Admin && !user.CanSeeRegion(regionName) {
+				continue
+			}
+
+			key := regionName + "/" + cluster
+			if items[key] == nil {
+				items[key] = &WorkspaceClusterItem{
+					Region:    regionName,
+					Zone:      s.Metric["zone"],
+					Cluster:   cluster,
+					UpdatedAt: base.UpdatedAt,
+				}
+			}
+			setter(items[key], s.Value)
+		}
+	}
+
+	result := make([]WorkspaceClusterItem, 0, len(items))
+	for _, item := range items {
+		result = append(result, *item)
+	}
+
+	if lastErr != nil {
+		base.Status = response.StatusAdapterFailure
+		base.Message = lastErr.Error()
+	}
+
+	response.JSON(w, http.StatusOK, WorkspaceClusterUsageResponse{
+		Base:      base,
+		Workspace: workspace,
+		Items:     result,
+	})
+}

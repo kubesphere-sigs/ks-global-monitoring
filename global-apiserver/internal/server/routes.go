@@ -38,6 +38,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/control-plane", s.withAuth(h.ControlPlaneOverview))
 	s.mux.HandleFunc("GET "+prefix+"/rankings", s.withAuth(h.Rankings))
 	s.mux.HandleFunc("GET "+prefix+"/workspaces/{workspace}/usage", s.withAuth(h.WorkspaceUsage))
+	s.mux.HandleFunc("GET "+prefix+"/workspaces/{workspace}/clusters", s.withAuth(h.WorkspaceClusterUsage))
 	s.mux.HandleFunc("GET "+prefix+"/namespaces/{namespace}/usage", s.withAuth(h.NamespaceUsage))
 	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces", s.withAuth(h.ListNamespaces))
 	s.mux.HandleFunc("GET "+prefix+"/regions/{region}/namespaces/{namespace}/pods", s.withAuth(h.ListPods))

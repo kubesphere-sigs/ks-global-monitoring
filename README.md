@@ -82,6 +82,12 @@ These decisions are already fixed for phase 1:
   - component README pointers
   - open questions
 
+### Scope Decisions
+
+- [`phase1-monitoring-decisions.md`](phase1-monitoring-decisions.md)
+  - aligns Phase-1 PDF requirements with the current monitoring project boundary
+  - lists open decisions, recommended version splits, and next actions
+
 ### Entry Point
 
 - `README.md`

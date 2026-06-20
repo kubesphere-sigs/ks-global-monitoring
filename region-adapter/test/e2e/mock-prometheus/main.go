@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -65,7 +66,10 @@ func main() {
 	http.HandleFunc("/-/ready", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
-	addr := ":9090"
+	addr := os.Getenv("PORT")
+	if addr == "" {
+		addr = ":9090"
+	}
 	log.Printf("mock-prometheus listening on %s", addr)
 	if err := http.ListenAndServe(addr, nil); err != nil {
 		log.Fatalf("mock-prometheus: %v", err)

@@ -15,14 +15,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-compose="docker-compose"
-if ! command -v docker-compose &>/dev/null; then
-  compose="docker compose"
+compose="docker compose"
+# Prefer docker-compose v1 only if it is a working executable.
+if command -v docker-compose &>/dev/null && docker-compose version &>/dev/null; then
+  compose="docker-compose"
 fi
 
 echo "=== Starting e2e stack ==="
 $compose down -v || true
-$compose up --build -d
+$compose build
+$compose up -d
 
 cleanup() {
   echo "=== Stopping e2e stack ==="
@@ -67,5 +69,18 @@ if [[ "${count}" == "0" || -z "${count}" ]]; then
   exit 1
 fi
 echo "OK: Global Prometheus received ${count} global_* series"
+
+echo "=== Waiting for Global API Server ==="
+wait_for_url http://localhost:8081/kapis/global-monitoring/v1alpha1/healthz
+
+echo "=== Checking Global API Server workspace cluster usage ==="
+api_result=$(curl -sf 'http://localhost:8081/kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters')
+item_count=$(echo "${api_result}" | jq -r '.items | length // 0')
+if [[ "${item_count}" == "0" || -z "${item_count}" ]]; then
+  echo "ERROR: Global API Server returned empty workspace cluster usage"
+  echo "Response: ${api_result}"
+  exit 1
+fi
+echo "OK: Global API Server returned ${item_count} cluster usage items"
 
 echo "=== All e2e checks passed ==="
