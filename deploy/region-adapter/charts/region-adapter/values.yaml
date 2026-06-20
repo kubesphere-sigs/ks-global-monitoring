@@ -45,6 +45,7 @@ config:
     - control_plane
     - workspace_usage
     - namespace_usage
+    - resource_listing
 
 vector:
   enabled: true

@@ -25,6 +25,12 @@ globalApiServer:
     prometheusUrl: ""
     queryTimeout: 30s
     apiPrefix: "/kapis/global-monitoring/v1alpha1"
+    authMode: "header"
+    authHeaderUser: "X-Global-User"
+    authHeaderRegions: "X-Global-Regions"
+    authHeaderWorkspaces: "X-Global-Workspaces"
+    authHeaderNamespaces: "X-Global-Namespaces"
+    authHeaderDelimiter: ","
   probes:
     liveness:
       enabled: true

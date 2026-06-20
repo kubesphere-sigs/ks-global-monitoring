@@ -72,7 +72,7 @@ func (c *Config) applyDefaults() {
 		c.ListenAddress = ":8080"
 	}
 	if c.AuthMode == "" {
-		c.AuthMode = "noop"
+		c.AuthMode = "header"
 	}
 	if c.AuthHeaderUser == "" {
 		c.AuthHeaderUser = "X-Global-User"

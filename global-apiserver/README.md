@@ -12,11 +12,12 @@ against Global Prometheus.
 
 Authentication is pluggable:
 
-- `noop` (default): allows all requests; useful for local development and tests.
-- `header`: reads user identity and visibility scopes from configurable HTTP
+- `header` (default): reads user identity and visibility scopes from configurable HTTP
+  headers. This is the required mode for production.
+- `noop`: allows all requests; useful for local development and tests only.
   headers (e.g. `X-Global-User`, `X-Global-Regions`, `X-Global-Workspaces`,
-  `X-Global-Namespaces`). This is the recommended phase-1 integration mode
-  when an upstream gateway performs real authentication.
+  `X-Global-Namespaces`). Upstream gateways (e.g. KubeSphere) must forward
+  these headers; otherwise requests are rejected with 401.
 
 All non-health endpoints enforce the resolved user's Region/workspace/namespace
 visibility. `/readyz` uses `prometheus_build_info` to verify Global Prometheus

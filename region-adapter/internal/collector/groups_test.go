@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -213,4 +214,166 @@ func (s *stubClient) Query(ctx context.Context, expr string) ([]model.MetricSamp
 	return []model.MetricSample{
 		{Name: "", Labels: map[string]string{"cluster": "c1"}, Value: 1},
 	}, nil
+}
+
+func TestRewriteWorkspaceNamespace_PreservesResourceListingLabels(t *testing.T) {
+	raw := []model.MetricSample{
+		{
+			Name:   "global_pod_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "pod": "pod-a", "node": "node-1"},
+			Value:  1,
+		},
+	}
+
+	out := rewriteWorkspaceNamespace(raw, "global_pod_info", "resource_listing")
+	require.Len(t, out, 1)
+	assert.Equal(t, "c1", out[0].Labels["cluster"])
+	assert.Equal(t, "ns1", out[0].Labels["namespace"])
+	assert.Equal(t, "pod-a", out[0].Labels["pod"])
+	assert.Equal(t, "node-1", out[0].Labels["node"])
+	assert.NotContains(t, out[0].Labels, "workspace")
+}
+
+func TestRewriteWorkspaceNamespace_MapsNamespaceInfoWorkspace(t *testing.T) {
+	raw := []model.MetricSample{
+		{
+			Name:   "global_namespace_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "label_kubesphere_io_workspace": "ws-a"},
+			Value:  1,
+		},
+	}
+
+	xf := transformer.New("region-a")
+	rewritten := rewriteWorkspaceNamespace(raw, "global_namespace_info", "resource_listing")
+	converted, err := xf.Transform("global_namespace_info", rewritten, []string{"region", "zone", "cluster", "workspace", "namespace"})
+	require.NoError(t, err)
+	require.Len(t, converted, 1)
+	assert.Equal(t, "region-a", converted[0].Labels["region"])
+	assert.Equal(t, "c1", converted[0].Labels["zone"])
+	assert.Equal(t, "c1", converted[0].Labels["cluster"])
+	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
+	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
+	assert.NotContains(t, converted[0].Labels, "label_kubesphere_io_workspace")
+}
+
+func TestRewriteWorkspaceNamespace_DropsRawWorkspaceLabelForDeploymentInfo(t *testing.T) {
+	raw := []model.MetricSample{
+		{
+			Name:   "global_deployment_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "deployment": "dep-a", "label_kubesphere_io_workspace": "ws-a"},
+			Value:  1,
+		},
+	}
+
+	out := rewriteWorkspaceNamespace(raw, "global_deployment_info", "resource_listing")
+	require.Len(t, out, 1)
+	assert.Equal(t, "dep-a", out[0].Labels["deployment"])
+	assert.NotContains(t, out[0].Labels, "label_kubesphere_io_workspace")
+	assert.NotContains(t, out[0].Labels, "workspace")
+}
+
+func TestDefaultMetricGroups_IncludesResourceListing(t *testing.T) {
+	groups := DefaultMetricGroups()
+	names := make(map[string]bool)
+	for _, g := range groups {
+		names[g.Name] = true
+	}
+	assert.True(t, names["resource_listing"], "resource_listing group should be defined")
+}
+
+func TestDefaultMetricGroups_StatefulSetReplicasDesiredUsesReplicasMetric(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
+	require.Len(t, groups, 1)
+
+	var found bool
+	for _, q := range groups[0].Queries {
+		if q.Name == "global_statefulset_replicas_desired" {
+			found = true
+			assert.Contains(t, q.Expr, "kube_statefulset_replicas")
+		}
+	}
+	assert.True(t, found, "global_statefulset_replicas_desired query should exist")
+}
+
+
+func TestDefaultMetricGroups_WorkloadInfoQueriesDropInstance(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
+	require.Len(t, groups, 1)
+
+	for _, q := range groups[0].Queries {
+		switch q.Name {
+		case "global_deployment_info", "global_statefulset_info", "global_daemonset_info":
+			assert.Contains(t, q.Expr, "max by", q.Name)
+			assert.NotContains(t, q.Expr, "instance", q.Name)
+		}
+	}
+}
+
+func TestNewGroupCollector_DropsInstanceLabelFromWorkloadInfo(t *testing.T) {
+	// Simulate raw kube-state-metrics output that includes the scraping target's
+	// instance label. The adapter queries use max_by to drop it.
+	raw := []model.MetricSample{
+		{
+			Name:   "global_deployment_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "deployment": "dep-a", "instance": "10.0.0.1:8080"},
+			Value:  1,
+		},
+		{
+			Name:   "global_statefulset_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "statefulset": "ss-a", "instance": "10.0.0.1:8080"},
+			Value:  1,
+		},
+		{
+			Name:   "global_daemonset_info",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "daemonset": "ds-a", "instance": "10.0.0.1:8080"},
+			Value:  1,
+		},
+	}
+	c := &aggregatingClient{samples: raw}
+	xf := transformer.New("region-a")
+	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
+	qf := NewGroupCollector(c, xf, groups)
+
+	samples, _, err := qf(context.Background())
+	require.NoError(t, err)
+
+	for _, s := range samples {
+		if s.Name == "global_deployment_info" || s.Name == "global_statefulset_info" || s.Name == "global_daemonset_info" {
+			assert.NotContains(t, s.Labels, "instance", s.Name)
+			assert.NotContains(t, s.Labels, "node", s.Name)
+		}
+	}
+}
+
+// aggregatingClient simulates Prometheus' max_by aggregation: when the query
+// contains "max by (label,label,...)", labels outside that set are stripped.
+type aggregatingClient struct {
+	samples []model.MetricSample
+}
+
+func (s *aggregatingClient) Query(ctx context.Context, expr string) ([]model.MetricSample, error) {
+	re := regexp.MustCompile(`max by \(([^)]+)\)`)
+	m := re.FindStringSubmatch(expr)
+	if m == nil {
+		return s.samples, nil
+	}
+	allowed := make(map[string]bool)
+	for _, k := range strings.Split(m[1], ",") {
+		allowed[strings.TrimSpace(k)] = true
+	}
+	out := make([]model.MetricSample, 0, len(s.samples))
+	for _, sample := range s.samples {
+		filtered := make(map[string]string)
+		for k, v := range sample.Labels {
+			if allowed[k] {
+				filtered[k] = v
+			}
+		}
+		out = append(out, model.MetricSample{
+			Name:   sample.Name,
+			Labels: filtered,
+			Value:  sample.Value,
+		})
+	}
+	return out, nil
 }

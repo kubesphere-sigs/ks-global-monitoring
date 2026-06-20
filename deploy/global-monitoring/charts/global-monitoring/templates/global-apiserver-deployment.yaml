@@ -14,6 +14,8 @@ spec:
       app.kubernetes.io/component: api-server
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/global-apiserver-configmap.yaml") . | sha256sum }}
       labels:
         {{- include "global-monitoring.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: api-server

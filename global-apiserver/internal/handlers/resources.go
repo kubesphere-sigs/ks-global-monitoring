@@ -157,7 +157,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	// (member clusters in a multi-cluster Region), so we de-duplicate by
 	// (cluster, namespace) key.
 	seen := make(map[string]bool)
-	var items []NamespaceItem
+	items := make([]NamespaceItem, 0)
 
 	for _, s := range samples {
 		ns := s.Metric["namespace"]
@@ -232,14 +232,18 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 	phaseSamples, _ := h.instant(ctx, phaseExpr)
 	restartSamples, _ := h.instant(ctx, restartExpr)
 
-	// Build pod phase map: (cluster,namespace,pod) -> phase
+	// Build pod phase map: (cluster,namespace,pod) -> phase.
+	// global_pod_phase follows kube_pod_status_phase semantics: one series per
+	// possible phase with value 1 for the current phase and 0 for the others.
+	// Only the active phase (value == 1) is reported; stale phases are ignored.
 	phaseMap := make(map[string]string)
 	for _, s := range phaseSamples {
+		if s.Value != 1 {
+			continue
+		}
 		key := s.Metric["cluster"] + "/" + s.Metric["namespace"] + "/" + s.Metric["pod"]
 		if phase := s.Metric["phase"]; phase != "" {
 			phaseMap[key] = phase
-		} else {
-			phaseMap[key] = "Unknown"
 		}
 	}
 
@@ -252,7 +256,7 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 
 	// Merge
 	seen := make(map[string]bool)
-	var items []PodItem
+	items := make([]PodItem, 0)
 
 	for _, s := range infoSamples {
 		podName := s.Metric["pod"]
@@ -342,7 +346,7 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 	}
 
 	seen := make(map[string]bool)
-	var items []DeploymentItem
+	items := make([]DeploymentItem, 0)
 
 	for _, s := range infoSamples {
 		depName := s.Metric["deployment"]
@@ -417,7 +421,7 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	seen := make(map[string]bool)
-	var items []StatefulSetItem
+	items := make([]StatefulSetItem, 0)
 
 	for _, s := range infoSamples {
 		ssName := s.Metric["statefulset"]
@@ -491,7 +495,7 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	seen := make(map[string]bool)
-	var items []DaemonSetItem
+	items := make([]DaemonSetItem, 0)
 
 	for _, s := range infoSamples {
 		dsName := s.Metric["daemonset"]
@@ -563,21 +567,34 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 		m["namespace"] = namespace
 	}
 
-	var items []WorkloadItem
+	items := make([]WorkloadItem, 0)
+	seen := make(map[string]bool)
+
+	addIfNew := func(name, kind, ns, cluster, zone string) {
+		if name == "" {
+			return
+		}
+		key := kind + "/" + cluster + "/" + ns + "/" + name
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		items = append(items, WorkloadItem{
+			Name:      name,
+			Kind:      kind,
+			Namespace: ns,
+			Cluster:   cluster,
+			Zone:      zone,
+			Region:    region,
+			UpdatedAt: base.UpdatedAt,
+		})
+	}
 
 	// Deployments
 	dExpr := fmt.Sprintf("global_deployment_info%s", matchers(m))
 	if dSamples, err := h.instant(ctx, dExpr); err == nil {
 		for _, s := range dSamples {
-			items = append(items, WorkloadItem{
-				Name:      s.Metric["deployment"],
-				Kind:      "Deployment",
-				Namespace: s.Metric["namespace"],
-				Cluster:   s.Metric["cluster"],
-				Zone:      s.Metric["zone"],
-				Region:    region,
-				UpdatedAt: base.UpdatedAt,
-			})
+			addIfNew(s.Metric["deployment"], "Deployment", s.Metric["namespace"], s.Metric["cluster"], s.Metric["zone"])
 		}
 	}
 
@@ -585,15 +602,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	ssExpr := fmt.Sprintf("global_statefulset_info%s", matchers(m))
 	if ssSamples, err := h.instant(ctx, ssExpr); err == nil {
 		for _, s := range ssSamples {
-			items = append(items, WorkloadItem{
-				Name:      s.Metric["statefulset"],
-				Kind:      "StatefulSet",
-				Namespace: s.Metric["namespace"],
-				Cluster:   s.Metric["cluster"],
-				Zone:      s.Metric["zone"],
-				Region:    region,
-				UpdatedAt: base.UpdatedAt,
-			})
+			addIfNew(s.Metric["statefulset"], "StatefulSet", s.Metric["namespace"], s.Metric["cluster"], s.Metric["zone"])
 		}
 	}
 
@@ -601,15 +610,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	dsExpr := fmt.Sprintf("global_daemonset_info%s", matchers(m))
 	if dsSamples, err := h.instant(ctx, dsExpr); err == nil {
 		for _, s := range dsSamples {
-			items = append(items, WorkloadItem{
-				Name:      s.Metric["daemonset"],
-				Kind:      "DaemonSet",
-				Namespace: s.Metric["namespace"],
-				Cluster:   s.Metric["cluster"],
-				Zone:      s.Metric["zone"],
-				Region:    region,
-				UpdatedAt: base.UpdatedAt,
-			})
+			addIfNew(s.Metric["daemonset"], "DaemonSet", s.Metric["namespace"], s.Metric["cluster"], s.Metric["zone"])
 		}
 	}
 

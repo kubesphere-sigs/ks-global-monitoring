@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 
 	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
 	"github.com/Gentleelephant/global-support/region-adapter/internal/transformer"
@@ -52,7 +53,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_region_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes)", RequiredLabels: []string{"region"}},
-				{Name: "global_region_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes)", RequiredLabels: []string{"region"}},
+				{Name: "global_region_storage_usage_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"})", RequiredLabels: []string{"region"}},
 				{Name: "global_region_node_total", Expr: "count(kube_node_info)", RequiredLabels: []string{"region"}},
 				{Name: "global_region_node_ready_total", Expr: "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"})", RequiredLabels: []string{"region"}},
@@ -70,7 +71,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_zone_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes) by (cluster)", RequiredLabels: []string{"region", "zone"}},
-				{Name: "global_zone_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (cluster)", RequiredLabels: []string{"region", "zone"}},
+				{Name: "global_zone_storage_usage_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_node_total", Expr: "count(kube_node_info) by (cluster)", RequiredLabels: []string{"region", "zone"}},
 				{Name: "global_zone_node_ready_total", Expr: "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) by (cluster)", RequiredLabels: []string{"region", "zone"}},
@@ -88,7 +89,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_cluster_memory_requests_bytes", Expr: "sum(kube_pod_container_resource_requests{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_memory_limits_bytes", Expr: "sum(kube_pod_container_resource_limits{resource=\"memory\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_memory_capacity_bytes", Expr: "sum(node_memory_MemTotal_bytes) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
-				{Name: "global_cluster_storage_usage_bytes", Expr: "sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
+				{Name: "global_cluster_storage_usage_bytes", Expr: "sum(container_fs_usage_bytes{namespace!=\"\",container!=\"POD\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_storage_capacity_bytes", Expr: "sum(kube_node_status_capacity{resource=\"ephemeral_storage\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_node_total", Expr: "count(kube_node_info) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
 				{Name: "global_cluster_node_ready_total", Expr: "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) by (cluster)", RequiredLabels: []string{"region", "zone", "cluster"}},
@@ -156,16 +157,16 @@ func DefaultMetricGroups() []MetricGroup {
 			Queries: []Query{
 				{Name: "global_namespace_info", Expr: "max by (cluster,namespace,label_kubesphere_io_workspace) (kube_namespace_labels) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "workspace", "namespace"}},
 				{Name: "global_pod_info", Expr: "max by (cluster,namespace,pod,node) (kube_pod_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "node"}},
-				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "phase"}},
+				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase == 1)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod", "phase"}},
 				{Name: "global_pod_restart_count", Expr: "sum by (cluster,namespace,pod) (kube_pod_container_status_restarts_total)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "pod"}},
-				{Name: "global_deployment_info", Expr: "kube_deployment_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
+				{Name: "global_deployment_info", Expr: "max by (cluster,namespace,deployment) (kube_deployment_created) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_desired", Expr: "max by (cluster,namespace,deployment) (kube_deployment_spec_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_available", Expr: "max by (cluster,namespace,deployment) (kube_deployment_status_replicas_available)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_ready", Expr: "max by (cluster,namespace,deployment) (kube_deployment_status_replicas_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "deployment"}},
-				{Name: "global_statefulset_info", Expr: "kube_statefulset_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
-				{Name: "global_statefulset_replicas_desired", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_spec_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
+				{Name: "global_statefulset_info", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_created) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
+				{Name: "global_statefulset_replicas_desired", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_replicas)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
 				{Name: "global_statefulset_replicas_ready", Expr: "max by (cluster,namespace,statefulset) (kube_statefulset_status_replicas_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "statefulset"}},
-				{Name: "global_daemonset_info", Expr: "kube_daemonset_created * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
+				{Name: "global_daemonset_info", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_created) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
 				{Name: "global_daemonset_replicas_desired", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_desired_number_scheduled)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
 				{Name: "global_daemonset_replicas_ready", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_number_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
 			},
@@ -242,8 +243,10 @@ func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
 // kube_namespace_labels. The workspace dimension arrives as
 // label_kubesphere_io_workspace and is renamed to workspace; the raw label is
 // dropped. Records without a namespace are rejected for namespace_usage.
-// For resource_listing, namespace and pod/deployment info queries also get
-// workspace mapping from kube_namespace_labels.
+// For resource_listing, all identity labels (namespace, pod, node,
+// deployment, statefulset, daemonset, phase) are preserved so that Global
+// list APIs can build namespace, pod, and workload views. Only
+// global_namespace_info derives workspace from kube_namespace_labels.
 func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group string) []model.MetricSample {
 	out := make([]model.MetricSample, 0, len(samples))
 	for _, s := range samples {
@@ -252,18 +255,41 @@ func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group 
 			continue
 		}
 
-		ws := s.Labels["label_kubesphere_io_workspace"]
-		if ws == "" {
-			ws = "unknown"
+		labels := map[string]string{
+			"cluster": s.Labels["cluster"],
 		}
 
-		labels := map[string]string{
-			"cluster":   s.Labels["cluster"],
-			"workspace": ws,
-		}
-		if group == "namespace_usage" {
+		switch group {
+		case "resource_listing":
+			// Preserve every identity label from the source query. Drop the
+			// raw workspace label; it will be injected by the transformer for
+			// global_namespace_info below.
+			for k, v := range s.Labels {
+				if k == "label_kubesphere_io_workspace" {
+					continue
+				}
+				labels[k] = v
+			}
+			// namespace_info is the only resource_listing query that joins
+			// with kube_namespace_labels, so it owns the workspace dimension.
+			if strings.HasPrefix(name, "global_namespace_info") {
+				ws := s.Labels["label_kubesphere_io_workspace"]
+				if ws == "" {
+					ws = "unknown"
+				}
+				labels["workspace"] = ws
+			}
+		case "namespace_usage":
 			labels["namespace"] = ns
+			fallthrough
+		default:
+			ws := s.Labels["label_kubesphere_io_workspace"]
+			if ws == "" {
+				ws = "unknown"
+			}
+			labels["workspace"] = ws
 		}
+
 		out = append(out, model.MetricSample{
 			Name:   name,
 			Labels: labels,
