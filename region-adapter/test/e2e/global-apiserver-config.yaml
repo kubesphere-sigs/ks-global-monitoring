@@ -1,0 +1,5 @@
+listen_address: ":8080"
+prometheus_url: "http://global-prometheus:9090"
+query_timeout: "30s"
+api_prefix: "/kapis/global-monitoring/v1alpha1"
+auth_mode: "noop"

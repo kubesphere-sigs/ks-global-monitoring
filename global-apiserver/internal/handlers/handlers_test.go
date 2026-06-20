@@ -313,3 +313,96 @@ func TestControlPlaneOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	assert.Equal(t, 1.0, resp.Etcd.Up)
 	assert.Equal(t, 100.0, resp.APIServer.RequestQPS)
 }
+
+func TestWorkspaceClusterUsage_ReturnsPerClusterBreakdown(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (region, zone, cluster) (global_workspace_cpu_used_cores{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1.5},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 2.5},
+			},
+			`sum by (region, zone, cluster) (global_workspace_memory_used_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1000},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 2000},
+			},
+			`sum by (region, zone, cluster) (global_workspace_storage_used_bytes{workspace="ws1"})`: {},
+			`sum by (region, zone, cluster) (global_workspace_pod_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 10},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 20},
+			},
+			`sum by (region, zone, cluster) (global_workspace_running_pod_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 9},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 18},
+			},
+			`sum by (region, zone, cluster) (global_workspace_workload_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 5},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 8},
+			},
+			`sum by (region, zone, cluster) (global_workspace_namespace_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 2},
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c2"}, Value: 3},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}, VisibleWorkspaces: []string{"ws1"}}
+	req := requestWithUser(http.MethodGet, "/workspaces/ws1/clusters", user)
+	req.SetPathValue("workspace", "ws1")
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceClusterUsage(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp WorkspaceClusterUsageResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 2)
+	assert.Equal(t, "ws1", resp.Workspace)
+
+	clusterNames := []string{resp.Items[0].Cluster, resp.Items[1].Cluster}
+	assert.Contains(t, clusterNames, "c1")
+	assert.Contains(t, clusterNames, "c2")
+}
+
+func TestWorkspaceClusterUsage_DeniesInvisibleWorkspace(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleWorkspaces: []string{"ws1"}}
+	req := requestWithUser(http.MethodGet, "/workspaces/ws2/clusters", user)
+	req.SetPathValue("workspace", "ws2")
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceClusterUsage(rec, req)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestWorkspaceClusterUsage_FiltersByRegion(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (region, zone, cluster) (global_workspace_cpu_used_cores{region="region-a",workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1},
+			},
+			`sum by (region, zone, cluster) (global_workspace_memory_used_bytes{region="region-a",workspace="ws1"})`:  {},
+			`sum by (region, zone, cluster) (global_workspace_storage_used_bytes{region="region-a",workspace="ws1"})`: {},
+			`sum by (region, zone, cluster) (global_workspace_pod_total{region="region-a",workspace="ws1"})`: {
+				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 5},
+			},
+			`sum by (region, zone, cluster) (global_workspace_running_pod_total{region="region-a",workspace="ws1"})`: {},
+			`sum by (region, zone, cluster) (global_workspace_workload_total{region="region-a",workspace="ws1"})`:    {},
+			`sum by (region, zone, cluster) (global_workspace_namespace_total{region="region-a",workspace="ws1"})`:   {},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a", "region-b"}, VisibleWorkspaces: []string{"ws1"}}
+	req := requestWithUser(http.MethodGet, "/workspaces/ws1/clusters?region=region-a", user)
+	req.SetPathValue("workspace", "ws1")
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceClusterUsage(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp WorkspaceClusterUsageResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "region-a", resp.Items[0].Region)
+	assert.Equal(t, "c1", resp.Items[0].Cluster)
+}

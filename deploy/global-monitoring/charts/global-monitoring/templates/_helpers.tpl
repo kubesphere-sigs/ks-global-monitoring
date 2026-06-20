@@ -83,7 +83,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "global-monitoring.prometheusImage" -}}
-{{- $image := dict "registry" "" "repository" .Values.prometheus.image.repository "tag" .Values.prometheus.image.tag -}}
+{{- $image := dict "registry" .Values.prometheus.image.registry "repository" .Values.prometheus.image.repository "tag" .Values.prometheus.image.tag -}}
 {{- include "global-monitoring.commonImage" (dict "image" $image "global" .Values.global) -}}
 {{- end }}
 

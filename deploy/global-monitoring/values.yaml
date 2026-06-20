@@ -1,6 +1,9 @@
 global:
   imageRegistry: ""
+  # Image pull secrets for Pods created by this chart.
   imagePullSecrets: []
+  # Optional node selector applied to all Pods created by this chart.
+  nodeSelector: {}
   clusterInfo: {}
 
 global-monitoring:
@@ -23,9 +26,21 @@ global-monitoring:
     resources: {}
     config:
       listenAddress: ":8080"
+      # If empty, the chart auto-generates the URL from the in-cluster Global
+      # Prometheus Service. Override this when Global Prometheus is deployed
+      # outside this chart or accessed through a custom endpoint.
       prometheusUrl: ""
       queryTimeout: 30s
       apiPrefix: "/kapis/global-monitoring/v1alpha1"
+      # Authentication mode for incoming requests.
+      # "header" reads user/region/workspace/namespace scope from HTTP headers.
+      # "noop" disables authentication and should only be used for local development.
+      authMode: "header"
+      authHeaderUser: "X-Global-User"
+      authHeaderRegions: "X-Global-Regions"
+      authHeaderWorkspaces: "X-Global-Workspaces"
+      authHeaderNamespaces: "X-Global-Namespaces"
+      authHeaderDelimiter: ","
     probes:
       liveness:
         enabled: true
@@ -46,6 +61,7 @@ global-monitoring:
     enabled: true
     replicaCount: 1
     image:
+      registry: docker.io
       repository: prom/prometheus
       pullPolicy: IfNotPresent
       tag: "v2.53.0"
