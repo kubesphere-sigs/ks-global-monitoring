@@ -109,7 +109,7 @@ global:
 global-monitoring:
   globalApiServer:
     image:
-      tag: "v0.1.2"
+      tag: "v0.1.3"
     resources:
       limits:
         cpu: 500m
