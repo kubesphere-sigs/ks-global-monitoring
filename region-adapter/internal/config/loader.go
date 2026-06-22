@@ -42,8 +42,8 @@ func Load(path string) (*Config, error) {
 // value that fails to parse produces an immediate fail-fast error that names
 // the offending variable.
 func applyEnv(c *Config) error {
-	if v, ok := os.LookupEnv(envPrefix + "REGION"); ok {
-		c.Region = v
+	if v, ok := os.LookupEnv(envPrefix + "FLEET"); ok {
+		c.Fleet = v
 	}
 	if v, ok := os.LookupEnv(envPrefix + "QUERY_BACKEND_TYPE"); ok {
 		c.QueryBackendType = v

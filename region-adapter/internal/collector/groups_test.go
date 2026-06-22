@@ -82,12 +82,12 @@ func TestRewriteWorkspaceNamespace_WithTransformer_EnforcesRequiredLabels(t *tes
 		},
 	}
 
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_namespace_cpu_used_cores", "namespace_usage")
-	converted, err := xf.Transform("global_namespace_cpu_used_cores", rewritten, []string{"region", "workspace", "namespace"})
+	converted, err := xf.Transform("global_namespace_cpu_used_cores", rewritten, []string{"fleet", "workspace", "namespace"})
 	assert.NoError(t, err)
 	assert.Len(t, converted, 1)
-	assert.Equal(t, "region-a", converted[0].Labels["region"])
+	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
 	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
 	assert.Equal(t, "c1", converted[0].Labels["cluster"])
@@ -104,9 +104,9 @@ func TestRewriteWorkspaceNamespace_AllowsWorkspaceWithoutNamespace(t *testing.T)
 		},
 	}
 
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_workspace_cpu_used_cores", "workspace_usage")
-	converted, err := xf.Transform("global_workspace_cpu_used_cores", rewritten, []string{"region", "workspace"})
+	converted, err := xf.Transform("global_workspace_cpu_used_cores", rewritten, []string{"fleet", "workspace"})
 	assert.NoError(t, err)
 	assert.Len(t, converted, 1)
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
@@ -193,7 +193,7 @@ func TestDefaultMetricGroups_UsesContainerResourceMetrics(t *testing.T) {
 
 func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {
 	c := &stubClient{failExpr: "up{job=\"kube-etcd\"}"}
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	groups := SelectGroups(DefaultMetricGroups(), []string{"platform_overview", "control_plane"})
 	qf := NewGroupCollector(c, xf, groups)
 
@@ -243,12 +243,12 @@ func TestRewriteWorkspaceNamespace_MapsNamespaceInfoWorkspace(t *testing.T) {
 		},
 	}
 
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_namespace_info", "resource_listing")
-	converted, err := xf.Transform("global_namespace_info", rewritten, []string{"region", "zone", "cluster", "workspace", "namespace"})
+	converted, err := xf.Transform("global_namespace_info", rewritten, []string{"fleet", "zone", "cluster", "workspace", "namespace"})
 	require.NoError(t, err)
 	require.Len(t, converted, 1)
-	assert.Equal(t, "region-a", converted[0].Labels["region"])
+	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
 	assert.Equal(t, "c1", converted[0].Labels["zone"])
 	assert.Equal(t, "c1", converted[0].Labels["cluster"])
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
@@ -281,12 +281,12 @@ func TestRewriteWorkspaceNamespace_MapsPodPhaseWorkspace(t *testing.T) {
 		},
 	}
 
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_pod_phase", "resource_listing")
-	converted, err := xf.Transform("global_pod_phase", rewritten, []string{"region", "zone", "cluster", "workspace", "namespace", "pod", "phase"})
+	converted, err := xf.Transform("global_pod_phase", rewritten, []string{"fleet", "zone", "cluster", "workspace", "namespace", "pod", "phase"})
 	require.NoError(t, err)
 	require.Len(t, converted, 1)
-	assert.Equal(t, "region-a", converted[0].Labels["region"])
+	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
 	assert.Equal(t, "c1", converted[0].Labels["zone"])
 	assert.Equal(t, "c1", converted[0].Labels["cluster"])
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
@@ -371,7 +371,7 @@ func TestNewGroupCollector_DropsInstanceLabelFromWorkloadInfo(t *testing.T) {
 		},
 	}
 	c := &aggregatingClient{samples: raw}
-	xf := transformer.New("region-a")
+	xf := transformer.New("fleet-a")
 	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
 	qf := NewGroupCollector(c, xf, groups)
 

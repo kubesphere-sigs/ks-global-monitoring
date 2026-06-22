@@ -29,16 +29,16 @@ type ListZonesResponse struct {
 	Items []ZoneItem `json:"items"`
 }
 
-// ListZones returns Zone summaries for a Region.
+// ListZones returns Zone summaries for a Fleet.
 func (h *Handlers) ListZones(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region}
+	m := map[string]string{"fleet": fleet}
 	metricMap := map[string]func(item *ZoneItem, v float64){
 		"global_zone_cpu_usage_cores":        func(item *ZoneItem, v float64) { item.CPUUsageCores = v },
 		"global_zone_cpu_capacity_cores":     func(item *ZoneItem, v float64) { item.CPUCapacityCores = v },

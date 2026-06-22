@@ -8,8 +8,8 @@ import (
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
-// RegionStatus describes the health of a single Region.
-type RegionStatus struct {
+// FleetStatus describes the health of a single fleet.
+type FleetStatus struct {
 	Name              string          `json:"name"`
 	Connected         bool            `json:"connected"`
 	MonitoringEnabled bool            `json:"monitoringEnabled"`
@@ -22,14 +22,14 @@ type RegionStatus struct {
 // MonitoringStatusResponse is the response for MonitoringStatus.
 type MonitoringStatusResponse struct {
 	response.Base
-	GlobalPrometheusReady bool           `json:"globalPrometheusReady"`
-	Regions               []RegionStatus `json:"regions"`
-	StaleRegions          int            `json:"staleRegions"`
-	FailingRegions        int            `json:"failingRegions"`
-	Timestamp             int64          `json:"timestamp"`
+	GlobalPrometheusReady bool          `json:"globalPrometheusReady"`
+	Fleets                []FleetStatus `json:"fleets"`
+	StaleFleets           int           `json:"staleFleets"`
+	FailingFleets         int           `json:"failingFleets"`
+	Timestamp             int64         `json:"timestamp"`
 }
 
-// MonitoringStatus returns global dependency health across all Regions.
+// MonitoringStatus returns global dependency health across all Fleets.
 func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
@@ -49,48 +49,48 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 		resp.GlobalPrometheusReady = true
 	}
 
-	// Discover all regions from data.
-	regionSamples, err := h.instant(ctx, "count by (region) (global_region_cluster_total)")
-	if err != nil || len(regionSamples) == 0 {
-		resp.Regions = []RegionStatus{}
+	// Discover all fleets from data.
+	fleetSamples, err := h.instant(ctx, "count by (fleet) (global_fleet_cluster_total)")
+	if err != nil || len(fleetSamples) == 0 {
+		resp.Fleets = []FleetStatus{}
 		resp.Base = base
 		response.JSON(w, http.StatusOK, resp)
 		return
 	}
 
-	// Query adapter health across all regions.
+	// Query adapter health across all fleets.
 	upIndex := make(map[string]bool)
-	upSamples, _ := h.instant(ctx, "global_region_adapter_up")
+	upSamples, _ := h.instant(ctx, "global_fleet_adapter_up")
 	for _, s := range upSamples {
-		if name := s.Metric["region"]; name != "" && s.Value > 0 {
+		if name := s.Metric["fleet"]; name != "" && s.Value > 0 {
 			upIndex[name] = true
 		}
 	}
 
-	// Query data freshness across all regions.
+	// Query data freshness across all fleets.
 	freshnessIndex := make(map[string]float64)
-	freshSamples, _ := h.instant(ctx, "global_region_adapter_last_successful_collect_timestamp_seconds")
+	freshSamples, _ := h.instant(ctx, "global_fleet_adapter_last_successful_collect_timestamp_seconds")
 	for _, s := range freshSamples {
-		if name := s.Metric["region"]; name != "" {
+		if name := s.Metric["fleet"]; name != "" {
 			freshnessIndex[name] = s.Value
 		}
 	}
 
-	// Build region status list.
+	// Build fleet status list.
 	now := time.Now().Unix()
 	nowf := float64(now)
 	user := userFromRequest(r)
-	regions := make([]RegionStatus, 0, len(regionSamples))
-	for _, s := range regionSamples {
-		name := s.Metric["region"]
+	fleets := make([]FleetStatus, 0, len(fleetSamples))
+	for _, s := range fleetSamples {
+		name := s.Metric["fleet"]
 		if name == "" {
 			continue
 		}
-		if user != nil && !user.Admin && !user.CanSeeRegion(name) {
+		if user != nil && !user.Admin && !user.CanSeeFleet(name) {
 			continue
 		}
 
-		rs := RegionStatus{
+		rs := FleetStatus{
 			Name:              name,
 			MonitoringEnabled: true,
 		}
@@ -101,7 +101,7 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 			rs.Status = response.StatusHealthy
 		} else {
 			rs.Status = response.StatusAdapterFailure
-			resp.FailingRegions++
+			resp.FailingFleets++
 		}
 
 		if ts, ok := freshnessIndex[name]; ok {
@@ -109,16 +109,16 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 			rs.FreshnessSeconds = nowf - ts
 			if rs.FreshnessSeconds > 300 {
 				rs.Status = response.StatusDataDelayed
-				resp.StaleRegions++
+				resp.StaleFleets++
 			}
 		} else {
-			resp.StaleRegions++
+			resp.StaleFleets++
 		}
 
-		regions = append(regions, rs)
+		fleets = append(fleets, rs)
 	}
 
-	resp.Regions = regions
+	resp.Fleets = fleets
 	resp.Base = base
 
 	response.JSON(w, http.StatusOK, resp)

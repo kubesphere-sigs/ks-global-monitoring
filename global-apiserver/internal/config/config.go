@@ -24,9 +24,9 @@ type Config struct {
 	// Env: GLOBAL_APISERVER_AUTH_HEADER_USER.
 	AuthHeaderUser string `yaml:"auth_header_user"`
 
-	// AuthHeaderRegions is the HTTP header carrying comma-separated visible regions.
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_REGIONS.
-	AuthHeaderRegions string `yaml:"auth_header_regions"`
+	// AuthHeaderFleets is the HTTP header carrying comma-separated visible fleets.
+	// Env: GLOBAL_APISERVER_AUTH_HEADER_FLEETS.
+	AuthHeaderFleets string `yaml:"auth_header_fleets"`
 
 	// AuthHeaderWorkspaces is the HTTP header carrying comma-separated visible workspaces.
 	// Env: GLOBAL_APISERVER_AUTH_HEADER_WORKSPACES.
@@ -77,8 +77,8 @@ func (c *Config) applyDefaults() {
 	if c.AuthHeaderUser == "" {
 		c.AuthHeaderUser = "X-Global-User"
 	}
-	if c.AuthHeaderRegions == "" {
-		c.AuthHeaderRegions = "X-Global-Regions"
+	if c.AuthHeaderFleets == "" {
+		c.AuthHeaderFleets = "X-Global-Fleets"
 	}
 	if c.AuthHeaderWorkspaces == "" {
 		c.AuthHeaderWorkspaces = "X-Global-Workspaces"
@@ -108,8 +108,8 @@ func applyEnv(c *Config) error {
 	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_USER"); v != "" {
 		c.AuthHeaderUser = v
 	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_REGIONS"); v != "" {
-		c.AuthHeaderRegions = v
+	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_FLEETS"); v != "" {
+		c.AuthHeaderFleets = v
 	}
 	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_WORKSPACES"); v != "" {
 		c.AuthHeaderWorkspaces = v

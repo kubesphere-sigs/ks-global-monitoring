@@ -26,8 +26,8 @@ type NodeSummaryResponse struct {
 
 // NodeSummary returns a single node summary.
 func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
@@ -38,7 +38,7 @@ func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
 		Node: node,
 	}
 
-	m := map[string]string{"region": region, "node": node}
+	m := map[string]string{"fleet": fleet, "node": node}
 
 	if cluster := r.URL.Query().Get("cluster"); cluster != "" {
 		m["cluster"] = cluster

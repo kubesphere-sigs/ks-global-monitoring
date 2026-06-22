@@ -76,7 +76,7 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 		Status    string `json:"status"`
 		Workspace string `json:"workspace"`
 		Items     []struct {
-			Region  string  `json:"region"`
+			Fleet   string  `json:"fleet"`
 			Cluster string  `json:"cluster"`
 			CPUUsed float64 `json:"cpuUsedCores"`
 		} `json:"items"`
@@ -85,7 +85,7 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 	assert.Equal(t, "healthy", result.Status)
 	assert.Equal(t, "system-workspace", result.Workspace)
 	require.Len(t, result.Items, 1)
-	assert.Equal(t, "region-a", result.Items[0].Region)
+	assert.Equal(t, "fleet-a", result.Items[0].Fleet)
 	assert.Equal(t, "cluster-a", result.Items[0].Cluster)
 	assert.Greater(t, result.Items[0].CPUUsed, 0.0)
 
@@ -167,7 +167,7 @@ func scrapeMetrics(t *testing.T, url string) string {
 func writeRegionAdapterConfig(t *testing.T, dir, promPort, listenPort string) string {
 	t.Helper()
 	path := filepath.Join(dir, "region-adapter.yaml")
-	content := fmt.Sprintf(`region: "region-a"
+	content := fmt.Sprintf(`fleet: "fleet-a"
 query_backend_type: "kubesphere-global-monitoring"
 prometheus_base_url: "http://%s"
 query_timeout: "10s"
@@ -238,7 +238,7 @@ func mockPromResponse(query string) map[string]any {
 		strings.Contains(query, "global_workspace_namespace_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": "region-a", "zone": "z1", "cluster": "cluster-a"},
+				"metric": map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "cluster-a"},
 				"value":  []any{time.Now().Unix(), "1.5"},
 			},
 		}

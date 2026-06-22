@@ -43,20 +43,20 @@ func main() {
 	}
 
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, cfg.Region)
+	sm := selfmetrics.New(reg, cfg.Fleet)
 
-	exp := exporter.New(reg, sm, cfg.Region)
+	exp := exporter.New(reg, sm, cfg.Fleet)
 	hlth := health.New(cfg, sm)
 
 	pc := client.New(cfg.PrometheusBaseURL, cfg.QueryTimeout)
-	xt := transformer.New(cfg.Region)
+	xt := transformer.New(cfg.Fleet)
 	groups := collector.SelectGroups(collector.DefaultMetricGroups(), cfg.MetricGroups)
 	if len(groups) == 0 {
 		log.Fatalf("no metric groups selected")
 	}
 	log.Printf("region-adapter configured metric_groups: %v", groupNames(groups))
 	query := collector.NewGroupCollector(pc, xt, groups)
-	cycle := collector.NewCycle(query, exp, sm, cfg.Region)
+	cycle := collector.NewCycle(query, exp, sm, cfg.Fleet)
 	sched := scheduler.New(cycle, cfg.CollectInterval, cfg.QueryTimeout)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

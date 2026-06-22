@@ -1,7 +1,7 @@
 # Global API Server
 
 Thin Go service that queries Global Prometheus summary metrics and shapes
-product APIs for metrics, Region metadata, and health.
+product APIs for metrics, Fleet metadata, and health.
 
 ## Status
 
@@ -15,11 +15,11 @@ Authentication is pluggable:
 - `header` (default): reads user identity and visibility scopes from configurable HTTP
   headers. This is the required mode for production.
 - `noop`: allows all requests; useful for local development and tests only.
-  headers (e.g. `X-Global-User`, `X-Global-Regions`, `X-Global-Workspaces`,
+  headers (e.g. `X-Global-User`, `X-Global-Fleets`, `X-Global-Workspaces`,
   `X-Global-Namespaces`). Upstream gateways (e.g. KubeSphere) must forward
   these headers; otherwise requests are rejected with 401.
 
-All non-health endpoints enforce the resolved user's Region/workspace/namespace
+All non-health endpoints enforce the resolved user's Fleet/workspace/namespace
 visibility. `/readyz` uses `prometheus_build_info` to verify Global Prometheus
 is reachable.
 
@@ -71,24 +71,24 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 |---------------------------------------------------|-------------|----------------------------------------------|
 | `GET /healthz`                                    | implemented | Liveness probe                               |
 | `GET /readyz`                                     | implemented | Readiness probe (queries Global Prometheus)  |
-| `GET /overview`                                   | implemented | Cross-Region aggregated overview             |
-| `GET /regions`                                    | implemented | List visible Regions                         |
-| `GET /regions/{region}/overview`                  | implemented | Region overview                              |
-| `GET /regions/{region}/zones`                     | implemented | Zone summaries                               |
-| `GET /regions/{region}/clusters`                  | implemented | Cluster summaries                            |
-| `GET /regions/{region}/clusters/{cluster}/nodes`  | implemented | Cluster node summaries                       |
-| `GET /regions/{region}/nodes/{node}`              | implemented | Node summary                                 |
-| `GET /regions/{region}/control-plane`             | implemented | etcd/API server/scheduler summary            |
+| `GET /overview`                                   | implemented | Cross-Fleet aggregated overview             |
+| `GET /fleets`                                    | implemented | List visible Fleets                         |
+| `GET /fleets/{fleet}/overview`                  | implemented | Fleet overview                              |
+| `GET /fleets/{fleet}/zones`                     | implemented | Zone summaries                               |
+| `GET /fleets/{fleet}/clusters`                  | implemented | Cluster summaries                            |
+| `GET /fleets/{fleet}/clusters/{cluster}/nodes`  | implemented | Cluster node summaries                       |
+| `GET /fleets/{fleet}/nodes/{node}`              | implemented | Node summary                                 |
+| `GET /fleets/{fleet}/control-plane`             | implemented | etcd/API server/scheduler summary            |
 | `GET /rankings`                                   | implemented | CPU/memory top-N                             |
 | `GET /workspaces/{workspace}/usage`               | implemented | Workspace usage summary                      |
 | `GET /workspaces/{workspace}/clusters`            | implemented | Workspace per-cluster usage summary          |
 | `GET /namespaces/{namespace}/usage`               | implemented | Namespace usage summary                      |
-| `GET /regions/{region}/namespaces`                | implemented | Namespace list                               |
-| `GET /regions/{region}/namespaces/{namespace}/pods` | implemented | Pod list                                   |
-| `GET /regions/{region}/namespaces/{namespace}/deployments` | implemented | Deployment list                    |
-| `GET /regions/{region}/namespaces/{namespace}/statefulsets` | implemented | StatefulSet list                 |
-| `GET /regions/{region}/namespaces/{namespace}/daemonsets` | implemented | DaemonSet list                   |
-| `GET /regions/{region}/namespaces/{namespace}/workloads` | implemented | Combined workload list          |
+| `GET /fleets/{fleet}/namespaces`                | implemented | Namespace list                               |
+| `GET /fleets/{fleet}/namespaces/{namespace}/pods` | implemented | Pod list                                   |
+| `GET /fleets/{fleet}/namespaces/{namespace}/deployments` | implemented | Deployment list                    |
+| `GET /fleets/{fleet}/namespaces/{namespace}/statefulsets` | implemented | StatefulSet list                 |
+| `GET /fleets/{fleet}/namespaces/{namespace}/daemonsets` | implemented | DaemonSet list                   |
+| `GET /fleets/{fleet}/namespaces/{namespace}/workloads` | implemented | Combined workload list          |
 | `GET /status`                                     | implemented | Global dependency health                     |
 
 ## Implemented Components
@@ -98,19 +98,19 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | Config loader                 | implemented | Env overrides and validation, including auth settings        |
 | HTTP router and health probes | implemented | `/healthz` and `/readyz` registered                          |
 | Authentication                | implemented | Pluggable `noop` and header-based auth with per-request user context |
-| Authorization                 | implemented | Region/workspace/namespace visibility filtering              |
+| Authorization                 | implemented | Fleet/workspace/namespace visibility filtering              |
 | Handler scaffolding           | implemented | Handlers wired to client interface                           |
 | Handler unit tests            | implemented | Auth filtering, permission denial, and response shaping      |
 | Prometheus client interface   | implemented | Interface + mock                                             |
 | Prometheus client impl        | implemented | `InstantQuery`/`RangeQuery` with HTTP + JSON parsing         |
-| Region handlers               | implemented | ListRegions, RegionOverview                                  |
+| Fleet handlers               | implemented | ListFleets, FleetOverview                                    |
 | Zone handlers                 | implemented | ListZones                                                    |
 | Cluster handlers              | implemented | ListClusters, ListClusterNodes                               |
 | Node handlers                 | implemented | NodeSummary                                                  |
 | Control plane handlers        | implemented | ControlPlaneOverview (etcd/apiserver/scheduler)              |
 | Rankings handler              | implemented | CPU/memory top-N by cluster/workspace/namespace              |
 | Workspace handler             | implemented | WorkspaceUsage                                               |
-| Namespace handler             | implemented | NamespaceUsage (region and workspace required)               |
+| Namespace handler             | implemented | NamespaceUsage (fleet and workspace required)               |
 | Status handler                | implemented | MonitoringStatus with adapter health and freshness           |
 
 ## Layout

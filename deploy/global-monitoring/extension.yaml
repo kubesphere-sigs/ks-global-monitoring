@@ -5,8 +5,8 @@ displayName:
   zh: Global Monitoring
   en: Global Monitoring
 description:
-  zh: KubeSphere Global 监控扩展，部署 Global Prometheus 和 Global API Server，提供跨 Region 摘要指标接收和查询能力。
-  en: KubeSphere Global monitoring extension. Deploys Global Prometheus and Global API Server for cross-Region summary metric receiving and querying.
+  zh: KubeSphere Global 监控扩展，部署 Global Prometheus 和 Global API Server，提供跨 fleet 摘要指标接收和查询能力。
+  en: KubeSphere Global monitoring extension. Deploys Global Prometheus and Global API Server for cross-fleet summary metric receiving and querying.
 category: observability
 keywords:
   - observability

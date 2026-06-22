@@ -16,18 +16,18 @@ const (
 )
 
 type OpenAPI struct {
-	OpenAPI    string                `json:"openapi"`
-	Info       Info                  `json:"info"`
-	Servers    []Server              `json:"servers,omitempty"`
-	Tags       []Tag                 `json:"tags,omitempty"`
-	Paths      map[string]PathItem   `json:"paths"`
-	Components Components            `json:"components,omitempty"`
+	OpenAPI    string              `json:"openapi"`
+	Info       Info                `json:"info"`
+	Servers    []Server            `json:"servers,omitempty"`
+	Tags       []Tag               `json:"tags,omitempty"`
+	Paths      map[string]PathItem `json:"paths"`
+	Components Components          `json:"components,omitempty"`
 }
 
 type Info struct {
-	Title          string `json:"title"`
-	Description    string `json:"description,omitempty"`
-	Version        string `json:"version"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	Version     string `json:"version"`
 }
 
 type Server struct {
@@ -49,11 +49,11 @@ type PathItem struct {
 }
 
 type Operation struct {
-	Tags        []string              `json:"tags,omitempty"`
-	Summary     string                `json:"summary"`
-	Description string                `json:"description,omitempty"`
-	OperationID string                `json:"operationId,omitempty"`
-	Parameters  []Parameter           `json:"parameters,omitempty"`
+	Tags        []string               `json:"tags,omitempty"`
+	Summary     string                 `json:"summary"`
+	Description string                 `json:"description,omitempty"`
+	OperationID string                 `json:"operationId,omitempty"`
+	Parameters  []Parameter            `json:"parameters,omitempty"`
 	Responses   map[string]APIResponse `json:"responses"`
 }
 
@@ -77,21 +77,21 @@ type MediaType struct {
 }
 
 type routeDoc struct {
-	Path           string
-	Tag            string
-	Summary        string
-	Description    string
-	OperationID    string
-	Parameters     []Parameter
-	ResponseSchema string
-	ResponseDesc   string
+	Path            string
+	Tag             string
+	Summary         string
+	Description     string
+	OperationID     string
+	Parameters      []Parameter
+	ResponseSchema  string
+	ResponseDesc    string
 	ResponseExample any
-	TextResponse   string
+	TextResponse    string
 }
 
 type postmanCollection struct {
-	Info     postmanInfo      `json:"info"`
-	Item     []postmanFolder  `json:"item"`
+	Info     postmanInfo       `json:"info"`
+	Item     []postmanFolder   `json:"item"`
 	Variable []postmanVariable `json:"variable"`
 }
 
@@ -112,9 +112,9 @@ type postmanItem struct {
 }
 
 type postmanRequest struct {
-	Method string           `json:"method"`
-	Header []postmanHeader  `json:"header,omitempty"`
-	URL    postmanURL       `json:"url"`
+	Method string          `json:"method"`
+	Header []postmanHeader `json:"header,omitempty"`
+	URL    postmanURL      `json:"url"`
 }
 
 type postmanHeader struct {
@@ -136,7 +136,7 @@ type postmanQueryArg struct {
 }
 
 type postmanEvent struct {
-	Listen string       `json:"listen"`
+	Listen string        `json:"listen"`
 	Script postmanScript `json:"script"`
 }
 
@@ -171,15 +171,15 @@ func BuildOpenAPI() OpenAPI {
 		},
 		Tags: []Tag{
 			{Name: "Health", Description: "Basic liveness and readiness checks."},
-			{Name: "Overview", Description: "Cross-Region or Region-level summary views."},
-			{Name: "Regions", Description: "Region discovery and Region-scoped summary resources."},
+			{Name: "Overview", Description: "Cross-Fleet or Fleet-level summary views."},
+			{Name: "Fleets", Description: "Fleet discovery and Fleet-scoped summary resources."},
 			{Name: "Nodes", Description: "Node list and node summary APIs."},
 			{Name: "ControlPlane", Description: "etcd, apiserver, and scheduler summaries."},
 			{Name: "Rankings", Description: "Top-N ranking queries for CPU and memory."},
 			{Name: "Workspaces", Description: "Workspace-level summary and cluster breakdown APIs."},
-			{Name: "Namespaces", Description: "Namespace usage and Region namespace listing APIs."},
+			{Name: "Namespaces", Description: "Namespace usage and Fleet namespace listing APIs."},
 			{Name: "Resources", Description: "Namespace-scoped pod and workload listing APIs."},
-			{Name: "Status", Description: "Global dependency health and Region freshness status."},
+			{Name: "Status", Description: "Global dependency health and Fleet freshness status."},
 		},
 		Paths:      paths,
 		Components: Components{Schemas: schemaComponents()},
@@ -227,7 +227,7 @@ func BuildPostmanCollection() postmanCollection {
 		Item: folders,
 		Variable: []postmanVariable{
 			{Key: "baseUrl", Value: "http://127.0.0.1:18080", Type: "string"},
-			{Key: "region", Value: "region-28", Type: "string"},
+			{Key: "fleet", Value: "fleet-28", Type: "string"},
 			{Key: "cluster", Value: "host", Type: "string"},
 			{Key: "node", Value: "i-bthds8e2", Type: "string"},
 			{Key: "workspace", Value: "system-workspace", Type: "string"},
@@ -237,7 +237,7 @@ func BuildPostmanCollection() postmanCollection {
 			{Key: "timeRange", Value: "1h", Type: "string"},
 			{Key: "step", Value: "5m", Type: "string"},
 			{Key: "globalUser", Value: "postman", Type: "string"},
-			{Key: "visibleRegions", Value: "region-28,region-31", Type: "string"},
+			{Key: "visibleFleets", Value: "fleet-28,fleet-31", Type: "string"},
 			{Key: "visibleWorkspaces", Value: "system-workspace", Type: "string"},
 			{Key: "visibleNamespaces", Value: "system-workspace:default,extension-whizard-telemetry,kube-node-lease,kube-public,kube-system,kubekey-system,kubesphere-controls-system,kubesphere-logging-system,kubesphere-monitoring-system,kubesphere-system", Type: "string"},
 		},
@@ -291,87 +291,87 @@ func routeDocs() []routeDoc {
 	return []routeDoc{
 		{
 			Path: apiPrefix + "/healthz", Tag: "Health", Summary: "Healthz", OperationID: "healthz",
-			Description: "Liveness probe. Returns plain text `ok` when the process is running.",
+			Description:  "Liveness probe. Returns plain text `ok` when the process is running.",
 			TextResponse: "ok",
 		},
 		{
 			Path: apiPrefix + "/readyz", Tag: "Health", Summary: "Readyz", OperationID: "readyz",
-			Description: "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
+			Description:  "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
 			TextResponse: "ok",
 		},
 		{
 			Path: apiPrefix + "/overview", Tag: "Overview", Summary: "Global Overview", OperationID: "globalOverview",
-			Description: "Aggregated overview across all visible Regions. Requires at least one visible Region in the forwarded auth headers.",
-			Parameters: authHeaders,
-			ResponseSchema: "RegionOverviewResponse",
-			ResponseDesc: "Cross-Region overview payload.",
-			ResponseExample: regionOverviewExample("all-regions"),
+			Description:     "Aggregated overview across all visible Fleets. Requires at least one visible Fleet in the forwarded auth headers.",
+			Parameters:      authHeaders,
+			ResponseSchema:  "FleetOverviewResponse",
+			ResponseDesc:    "Cross-Fleet overview payload.",
+			ResponseExample: fleetOverviewExample("all-fleets"),
 		},
 		{
-			Path: apiPrefix + "/regions", Tag: "Regions", Summary: "List Regions", OperationID: "listRegions",
-			Description: "Lists Regions visible to the current caller. Region discovery comes from metrics already stored in Global Prometheus.",
-			Parameters: authHeaders,
-			ResponseSchema: "ListRegionsResponse",
-			ResponseDesc: "Visible Region list with freshness information.",
-			ResponseExample: listRegionsExample(),
+			Path: apiPrefix + "/fleets", Tag: "Fleets", Summary: "List Fleets", OperationID: "listFleets",
+			Description:     "Lists Fleets visible to the current caller. Fleet discovery comes from metrics already stored in Global Prometheus.",
+			Parameters:      authHeaders,
+			ResponseSchema:  "ListFleetsResponse",
+			ResponseDesc:    "Visible Fleet list with freshness information.",
+			ResponseExample: listFleetsExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/overview", Tag: "Overview", Summary: "Region Overview", OperationID: "regionOverview",
-			Description: "Returns one Region overview. The `region` path value must also be included in the caller's `X-Global-Regions` visibility scope.",
-			Parameters: append(authHeaders, pathParam("region", "Region name, for example `region-28`.", "region-28")),
-			ResponseSchema: "RegionOverviewResponse",
-			ResponseDesc: "Region overview payload.",
-			ResponseExample: regionOverviewExample("region-28"),
+			Path: apiPrefix + "/fleets/{fleet}/overview", Tag: "Overview", Summary: "Fleet Overview", OperationID: "fleetOverview",
+			Description:     "Returns one Fleet overview. The `fleet` path value must also be included in the caller's `X-Global-Fleets` visibility scope.",
+			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name, for example `fleet-28`.", "fleet-28")),
+			ResponseSchema:  "FleetOverviewResponse",
+			ResponseDesc:    "Fleet overview payload.",
+			ResponseExample: fleetOverviewExample("fleet-28"),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/zones", Tag: "Regions", Summary: "List Zones", OperationID: "listZones",
-			Description: "Lists per-zone resource summaries inside one Region.",
-			Parameters: append(authHeaders, pathParam("region", "Region name.", "region-28")),
-			ResponseSchema: "ListZonesResponse",
-			ResponseDesc: "Zone summary list.",
+			Path: apiPrefix + "/fleets/{fleet}/zones", Tag: "Fleets", Summary: "List Zones", OperationID: "listZones",
+			Description:     "Lists per-zone resource summaries inside one Fleet.",
+			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name.", "fleet-28")),
+			ResponseSchema:  "ListZonesResponse",
+			ResponseDesc:    "Zone summary list.",
 			ResponseExample: listZonesExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/clusters", Tag: "Regions", Summary: "List Clusters", OperationID: "listClusters",
-			Description: "Lists per-cluster resource summaries inside one Region.",
-			Parameters: append(authHeaders, pathParam("region", "Region name.", "region-28")),
-			ResponseSchema: "ListClustersResponse",
-			ResponseDesc: "Cluster summary list.",
+			Path: apiPrefix + "/fleets/{fleet}/clusters", Tag: "Fleets", Summary: "List Clusters", OperationID: "listClusters",
+			Description:     "Lists per-cluster resource summaries inside one Fleet.",
+			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name.", "fleet-28")),
+			ResponseSchema:  "ListClustersResponse",
+			ResponseDesc:    "Cluster summary list.",
 			ResponseExample: listClustersExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/clusters/{cluster}/nodes", Tag: "Nodes", Summary: "List Cluster Nodes", OperationID: "listClusterNodes",
-			Description: "Lists node summaries for a specific cluster inside a Region.",
+			Path: apiPrefix + "/fleets/{fleet}/clusters/{cluster}/nodes", Tag: "Nodes", Summary: "List Cluster Nodes", OperationID: "listClusterNodes",
+			Description: "Lists node summaries for a specific cluster inside a Fleet.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("cluster", "Cluster name. In the current test environment this is usually `host`.", "host"),
 			),
-			ResponseSchema: "ListClusterNodesResponse",
-			ResponseDesc: "Cluster node summary list.",
+			ResponseSchema:  "ListClusterNodesResponse",
+			ResponseDesc:    "Cluster node summary list.",
 			ResponseExample: listClusterNodesExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/nodes/{node}", Tag: "Nodes", Summary: "Node Summary", OperationID: "nodeSummary",
+			Path: apiPrefix + "/fleets/{fleet}/nodes/{node}", Tag: "Nodes", Summary: "Node Summary", OperationID: "nodeSummary",
 			Description: "Returns one node summary. Provide the optional `cluster` query parameter when the same node name could exist in multiple clusters.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("node", "Node name, for example `i-bthds8e2`.", "i-bthds8e2"),
-				queryParam("cluster", false, "Optional cluster filter. Strongly recommended in multi-cluster Regions.", "string", "host"),
+				queryParam("cluster", false, "Optional cluster filter. Strongly recommended in multi-cluster Fleets.", "string", "host"),
 			),
-			ResponseSchema: "NodeSummaryResponse",
-			ResponseDesc: "Single node summary.",
+			ResponseSchema:  "NodeSummaryResponse",
+			ResponseDesc:    "Single node summary.",
 			ResponseExample: nodeSummaryExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/control-plane", Tag: "ControlPlane", Summary: "Control Plane Overview", OperationID: "controlPlaneOverview",
+			Path: apiPrefix + "/fleets/{fleet}/control-plane", Tag: "ControlPlane", Summary: "Control Plane Overview", OperationID: "controlPlaneOverview",
 			Description: "Returns etcd, kube-apiserver, and scheduler summary metrics. Optional `zone` and `cluster` query parameters further narrow the selection.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				queryParam("zone", false, "Optional zone filter.", "string", "host"),
 				queryParam("cluster", false, "Optional cluster filter.", "string", "host"),
 			),
-			ResponseSchema: "ControlPlaneResponse",
-			ResponseDesc: "Control plane summary payload.",
+			ResponseSchema:  "ControlPlaneResponse",
+			ResponseDesc:    "Control plane summary payload.",
 			ResponseExample: controlPlaneExample(),
 		},
 		{
@@ -380,120 +380,120 @@ func routeDocs() []routeDoc {
 			Parameters: append(authHeaders,
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
 				queryParam("metric", true, "Ranking metric: `cpu` or `memory`.", "string", "cpu"),
-				queryParam("region", false, "Optional Region filter. Required for namespace-only views when you want a single Region.", "string", "region-28"),
+				queryParam("fleet", false, "Optional Fleet filter. Required for namespace-only views when you want a single Fleet.", "string", "fleet-28"),
 				queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 5),
 			),
-			ResponseSchema: "RankingsResponse",
-			ResponseDesc: "Top-N ranking results.",
+			ResponseSchema:  "RankingsResponse",
+			ResponseDesc:    "Top-N ranking results.",
 			ResponseExample: rankingsExample(),
 		},
 		{
 			Path: apiPrefix + "/workspaces/{workspace}/usage", Tag: "Workspaces", Summary: "Workspace Usage", OperationID: "workspaceUsage",
-			Description: "Workspace aggregated usage summary. Optional `region` narrows the workspace view to a single Region.",
+			Description: "Workspace aggregated usage summary. Optional `fleet` narrows the workspace view to a single Fleet.",
 			Parameters: append(authHeaders,
 				pathParam("workspace", "Workspace name.", "system-workspace"),
-				queryParam("region", false, "Optional Region filter.", "string", "region-28"),
+				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
 			),
-			ResponseSchema: "WorkspaceUsageResponse",
-			ResponseDesc: "Workspace usage summary.",
+			ResponseSchema:  "WorkspaceUsageResponse",
+			ResponseDesc:    "Workspace usage summary.",
 			ResponseExample: workspaceUsageExample(),
 		},
 		{
 			Path: apiPrefix + "/workspaces/{workspace}/clusters", Tag: "Workspaces", Summary: "Workspace Cluster Usage", OperationID: "workspaceClusterUsage",
-			Description: "Workspace usage broken down by Region and cluster. This is the recommended API for workspace-level cluster comparison pages.",
+			Description: "Workspace usage broken down by Fleet and cluster. This is the recommended API for workspace-level cluster comparison pages.",
 			Parameters: append(authHeaders,
 				pathParam("workspace", "Workspace name.", "system-workspace"),
-				queryParam("region", false, "Optional Region filter.", "string", "region-28"),
+				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
 			),
-			ResponseSchema: "WorkspaceClusterUsageResponse",
-			ResponseDesc: "Per-cluster workspace usage breakdown.",
+			ResponseSchema:  "WorkspaceClusterUsageResponse",
+			ResponseDesc:    "Per-cluster workspace usage breakdown.",
 			ResponseExample: workspaceClusterUsageExample(),
 		},
 		{
 			Path: apiPrefix + "/namespaces/{namespace}/usage", Tag: "Namespaces", Summary: "Namespace Usage", OperationID: "namespaceUsage",
-			Description: "Namespace aggregated usage summary. Both `workspace` and `region` query parameters are required because the same namespace name may appear in multiple workspaces or Regions.",
+			Description: "Namespace aggregated usage summary. Both `workspace` and `fleet` query parameters are required because the same namespace name may appear in multiple workspaces or Fleets.",
 			Parameters: append(authHeaders,
 				pathParam("namespace", "Namespace name.", "kube-system"),
 				queryParam("workspace", true, "Workspace that owns the namespace.", "string", "system-workspace"),
-				queryParam("region", true, "Region that contains the namespace.", "string", "region-28"),
+				queryParam("fleet", true, "Fleet that contains the namespace.", "string", "fleet-28"),
 			),
-			ResponseSchema: "NamespaceUsageResponse",
-			ResponseDesc: "Namespace usage summary.",
+			ResponseSchema:  "NamespaceUsageResponse",
+			ResponseDesc:    "Namespace usage summary.",
 			ResponseExample: namespaceUsageExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
 			Description: "Lists namespaces discovered from `global_namespace_info`. Optional `workspace` filters the result. Optional `limit` trims the response for UI previews.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				queryParam("workspace", false, "Optional workspace filter.", "string", "system-workspace"),
 				queryParam("limit", false, "Maximum items to return. Defaults to 10.", "integer", 20),
 			),
-			ResponseSchema: "ListNamespacesResponse",
-			ResponseDesc: "Namespace list.",
+			ResponseSchema:  "ListNamespacesResponse",
+			ResponseDesc:    "Namespace list.",
 			ResponseExample: listNamespacesExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces/{namespace}/pods", Tag: "Resources", Summary: "List Pods", OperationID: "listPods",
-			Description: "Lists pods for one namespace inside one Region. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/pods", Tag: "Resources", Summary: "List Pods", OperationID: "listPods",
+			Description: "Lists pods for one namespace inside one Fleet. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
 			),
-			ResponseSchema: "ListPodsResponse",
-			ResponseDesc: "Pod list.",
+			ResponseSchema:  "ListPodsResponse",
+			ResponseDesc:    "Pod list.",
 			ResponseExample: listPodsExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces/{namespace}/deployments", Tag: "Resources", Summary: "List Deployments", OperationID: "listDeployments",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/deployments", Tag: "Resources", Summary: "List Deployments", OperationID: "listDeployments",
 			Description: "Lists deployments and their replica counts for a namespace.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
 			),
-			ResponseSchema: "ListDeploymentsResponse",
-			ResponseDesc: "Deployment list.",
+			ResponseSchema:  "ListDeploymentsResponse",
+			ResponseDesc:    "Deployment list.",
 			ResponseExample: listDeploymentsExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces/{namespace}/statefulsets", Tag: "Resources", Summary: "List StatefulSets", OperationID: "listStatefulSets",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/statefulsets", Tag: "Resources", Summary: "List StatefulSets", OperationID: "listStatefulSets",
 			Description: "Lists StatefulSets and their desired/ready replica counts for a namespace.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kubesphere-monitoring-system"),
 			),
-			ResponseSchema: "ListStatefulSetsResponse",
-			ResponseDesc: "StatefulSet list.",
+			ResponseSchema:  "ListStatefulSetsResponse",
+			ResponseDesc:    "StatefulSet list.",
 			ResponseExample: listStatefulSetsExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces/{namespace}/daemonsets", Tag: "Resources", Summary: "List DaemonSets", OperationID: "listDaemonSets",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/daemonsets", Tag: "Resources", Summary: "List DaemonSets", OperationID: "listDaemonSets",
 			Description: "Lists DaemonSets and their desired/ready replica counts for a namespace.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
 			),
-			ResponseSchema: "ListDaemonSetsResponse",
-			ResponseDesc: "DaemonSet list.",
+			ResponseSchema:  "ListDaemonSetsResponse",
+			ResponseDesc:    "DaemonSet list.",
 			ResponseExample: listDaemonSetsExample(),
 		},
 		{
-			Path: apiPrefix + "/regions/{region}/namespaces/{namespace}/workloads", Tag: "Resources", Summary: "List Workloads", OperationID: "listWorkloads",
+			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/workloads", Tag: "Resources", Summary: "List Workloads", OperationID: "listWorkloads",
 			Description: "Lists deployments, StatefulSets, and DaemonSets as a combined workload view.",
 			Parameters: append(authHeaders,
-				pathParam("region", "Region name.", "region-28"),
+				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
 			),
-			ResponseSchema: "ListWorkloadsResponse",
-			ResponseDesc: "Combined workload list.",
+			ResponseSchema:  "ListWorkloadsResponse",
+			ResponseDesc:    "Combined workload list.",
 			ResponseExample: listWorkloadsExample(),
 		},
 		{
 			Path: apiPrefix + "/status", Tag: "Status", Summary: "Monitoring Status", OperationID: "monitoringStatus",
-			Description: "Global dependency status. Returns whether Global Prometheus is reachable and a Region-by-Region freshness summary for all visible Regions.",
-			Parameters: authHeaders,
-			ResponseSchema: "MonitoringStatusResponse",
-			ResponseDesc: "Global monitoring dependency status.",
+			Description:     "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all visible Fleets.",
+			Parameters:      authHeaders,
+			ResponseSchema:  "MonitoringStatusResponse",
+			ResponseDesc:    "Global monitoring dependency status.",
 			ResponseExample: monitoringStatusExample(),
 		},
 	}
@@ -502,7 +502,7 @@ func routeDocs() []routeDoc {
 func commonAuthHeaders() []Parameter {
 	return []Parameter{
 		headerParam("X-Global-User", false, "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.", "postman"),
-		headerParam("X-Global-Regions", false, "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.", "region-28,region-31"),
+		headerParam("X-Global-Fleets", false, "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.", "fleet-28,fleet-31"),
 		headerParam("X-Global-Workspaces", false, "Comma-separated list of visible workspaces.", "system-workspace"),
 		headerParam("X-Global-Namespaces", false, "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.", "system-workspace:kube-system,kubesphere-system"),
 	}
@@ -539,9 +539,9 @@ func defaultResponses(route routeDoc) map[string]APIResponse {
 				"text/plain": {Example: "unauthorized: missing required header \"X-Global-User\"\n"},
 			},
 		},
-		"403": jsonResponse("Base", "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.", map[string]any{
+		"403": jsonResponse("Base", "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.", map[string]any{
 			"status":    "no_permission",
-			"message":   "no permission to access region region-28",
+			"message":   "no permission to access fleet fleet-28",
 			"updatedAt": 1782098089,
 		}),
 	}
@@ -552,25 +552,25 @@ func schemaComponents() map[string]any {
 	return map[string]any{
 		"Base": obj(map[string]any{
 			"status":    enumString([]string{"healthy", "disconnected", "monitoring_not_enabled", "adapter_failure", "data_delayed", "no_permission"}, "healthy"),
-			"message":   strSchema("Optional detail message.", "no visible regions"),
+			"message":   strSchema("Optional detail message.", "no visible fleets"),
 			"updatedAt": intSchema("Unix timestamp for the response payload.", 1782098089),
 		}, "status"),
-		"RegionItem": obj(map[string]any{
-			"name":              strSchema("Region name.", "region-28"),
-			"displayName":       strSchema("Display name.", "region-28"),
-			"connected":         boolSchema("Whether the Region is connected.", true),
+		"FleetItem": obj(map[string]any{
+			"name":              strSchema("Fleet name.", "fleet-28"),
+			"displayName":       strSchema("Display name.", "fleet-28"),
+			"connected":         boolSchema("Whether the Fleet is connected.", true),
 			"monitoringEnabled": boolSchema("Whether monitoring is enabled.", true),
-			"adapterUp":         boolSchema("Whether the Region adapter is currently healthy.", true),
+			"adapterUp":         boolSchema("Whether the Fleet adapter is currently healthy.", true),
 			"lastDataTimestamp": intSchema("Last successful collect timestamp.", 1782098089),
 			"freshnessSeconds":  intSchema("Age of the latest successful collect result in seconds.", 45),
-			"status":            strSchema("Logical Region monitoring status.", "healthy"),
+			"status":            strSchema("Logical Fleet monitoring status.", "healthy"),
 		}, "name", "displayName", "connected", "monitoringEnabled", "adapterUp", "status"),
-		"ListRegionsResponse": obj(map[string]any{
+		"ListFleetsResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
-			"items":     arraySchema(ref("#/components/schemas/RegionItem")),
+			"items":     arraySchema(ref("#/components/schemas/FleetItem")),
 		}, "status", "items"),
-		"RegionOverviewResponse": obj(map[string]any{
+		"FleetOverviewResponse": obj(map[string]any{
 			"status":               strSchema("Logical response status.", "healthy"),
 			"message":              strSchema("Optional detail message.", ""),
 			"updatedAt":            intSchema("Response timestamp.", 1782098089),
@@ -667,8 +667,8 @@ func schemaComponents() map[string]any {
 			"podCapacity":            numSchema("Pod capacity.", 110),
 		}, "status", "node"),
 		"ControlPlaneResponse": obj(map[string]any{
-			"status": strSchema("Logical response status.", "healthy"),
-			"message": strSchema("Optional detail message.", ""),
+			"status":    strSchema("Logical response status.", "healthy"),
+			"message":   strSchema("Optional detail message.", ""),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
 			"etcd": obj(map[string]any{
 				"up":                   numSchema("Count of etcd targets up.", 1),
@@ -688,11 +688,11 @@ func schemaComponents() map[string]any {
 			}, "scheduleAttemptsTotal"),
 		}, "status", "etcd", "apiserver", "scheduler"),
 		"RankingItem": obj(map[string]any{
-			"name":   strSchema("Ranked object name.", "host"),
-			"region": strSchema("Region name.", "region-28"),
-			"zone":   strSchema("Zone name when available.", "host"),
-			"value":  numSchema("Metric value.", 0.4323),
-			"unit":   strSchema("Metric unit.", "cores"),
+			"name":  strSchema("Ranked object name.", "host"),
+			"fleet": strSchema("Fleet name.", "fleet-28"),
+			"zone":  strSchema("Zone name when available.", "host"),
+			"value": numSchema("Metric value.", 0.4323),
+			"unit":  strSchema("Metric unit.", "cores"),
 		}, "name", "value", "unit"),
 		"RankingsResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
@@ -720,7 +720,7 @@ func schemaComponents() map[string]any {
 			"namespaceTotal": numSchema("Namespace count.", 10),
 		}, "status", "workspace"),
 		"WorkspaceClusterItem": obj(map[string]any{
-			"region":           strSchema("Region name.", "region-28"),
+			"fleet":            strSchema("Fleet name.", "fleet-28"),
 			"zone":             strSchema("Zone name.", "host"),
 			"cluster":          strSchema("Cluster name.", "host"),
 			"cpuUsedCores":     numSchema("Used CPU in cores.", 0.4323),
@@ -736,7 +736,7 @@ func schemaComponents() map[string]any {
 			"workloadTotal":  numSchema("Workload count.", 28),
 			"namespaceTotal": numSchema("Namespace count.", 10),
 			"updatedAt":      intSchema("Response timestamp.", 1782098089),
-		}, "region", "cluster"),
+		}, "fleet", "cluster"),
 		"WorkspaceClusterUsageResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
@@ -748,7 +748,7 @@ func schemaComponents() map[string]any {
 			"updatedAt":        intSchema("Response timestamp.", 1782098089),
 			"namespace":        strSchema("Namespace name.", "kube-system"),
 			"workspace":        strSchema("Workspace name.", "system-workspace"),
-			"region":           strSchema("Region name.", "region-28"),
+			"fleet":            strSchema("Fleet name.", "fleet-28"),
 			"cpuUsedCores":     numSchema("Used CPU.", 0.1),
 			"memoryUsedBytes":  numSchema("Used memory.", 123456789),
 			"storageUsedBytes": numSchema("Used storage.", 0),
@@ -760,15 +760,15 @@ func schemaComponents() map[string]any {
 				"example":              map[string]any{"Running": 9, "Pending": 1},
 			},
 			"workloadTotal": numSchema("Workload count.", 5),
-		}, "status", "namespace", "workspace", "region"),
+		}, "status", "namespace", "workspace", "fleet"),
 		"NamespaceItem": obj(map[string]any{
 			"namespace": strSchema("Namespace name.", "kube-system"),
 			"workspace": strSchema("Workspace name.", "system-workspace"),
 			"cluster":   strSchema("Cluster name.", "host"),
 			"zone":      strSchema("Zone name.", "host"),
-			"region":    strSchema("Region name.", "region-28"),
+			"fleet":     strSchema("Fleet name.", "fleet-28"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
-		}, "namespace", "workspace", "cluster", "region"),
+		}, "namespace", "workspace", "cluster", "fleet"),
 		"ListNamespacesResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
@@ -783,7 +783,7 @@ func schemaComponents() map[string]any {
 			"restartCount": numSchema("Restart count.", 0),
 			"cluster":      strSchema("Cluster name.", "host"),
 			"zone":         strSchema("Zone name.", "host"),
-			"region":       strSchema("Region name.", "region-28"),
+			"fleet":        strSchema("Fleet name.", "fleet-28"),
 			"updatedAt":    intSchema("Response timestamp.", 1782098089),
 		}, "pod", "namespace", "phase"),
 		"ListPodsResponse": listResponseWithTotal("PodItem"),
@@ -795,7 +795,7 @@ func schemaComponents() map[string]any {
 			"replicasReady":     numSchema("Ready replicas.", 2),
 			"cluster":           strSchema("Cluster name.", "host"),
 			"zone":              strSchema("Zone name.", "host"),
-			"region":            strSchema("Region name.", "region-28"),
+			"fleet":             strSchema("Fleet name.", "fleet-28"),
 			"updatedAt":         intSchema("Response timestamp.", 1782098089),
 		}, "deployment", "namespace"),
 		"ListDeploymentsResponse": listResponseWithTotal("DeploymentItem"),
@@ -806,7 +806,7 @@ func schemaComponents() map[string]any {
 			"replicasReady":   numSchema("Ready replicas.", 1),
 			"cluster":         strSchema("Cluster name.", "host"),
 			"zone":            strSchema("Zone name.", "host"),
-			"region":          strSchema("Region name.", "region-28"),
+			"fleet":           strSchema("Fleet name.", "fleet-28"),
 			"updatedAt":       intSchema("Response timestamp.", 1782098089),
 		}, "statefulset", "namespace"),
 		"ListStatefulSetsResponse": listResponseWithTotal("StatefulSetItem"),
@@ -817,7 +817,7 @@ func schemaComponents() map[string]any {
 			"replicasReady":   numSchema("Ready replicas.", 1),
 			"cluster":         strSchema("Cluster name.", "host"),
 			"zone":            strSchema("Zone name.", "host"),
-			"region":          strSchema("Region name.", "region-28"),
+			"fleet":           strSchema("Fleet name.", "fleet-28"),
 			"updatedAt":       intSchema("Response timestamp.", 1782098089),
 		}, "daemonset", "namespace"),
 		"ListDaemonSetsResponse": listResponseWithTotal("DaemonSetItem"),
@@ -827,7 +827,7 @@ func schemaComponents() map[string]any {
 			"namespace": strSchema("Namespace name.", "kube-system"),
 			"cluster":   strSchema("Cluster name.", "host"),
 			"zone":      strSchema("Zone name.", "host"),
-			"region":    strSchema("Region name.", "region-28"),
+			"fleet":     strSchema("Fleet name.", "fleet-28"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
 		}, "name", "kind", "namespace"),
 		"ListWorkloadsResponse": listResponseWithTotal("WorkloadItem"),
@@ -835,11 +835,11 @@ func schemaComponents() map[string]any {
 			"status":                strSchema("Logical response status.", "healthy"),
 			"updatedAt":             intSchema("Response timestamp.", 1782098089),
 			"globalPrometheusReady": boolSchema("Whether Global Prometheus is reachable.", true),
-			"regions":               arraySchema(ref("#/components/schemas/RegionItem")),
-			"staleRegions":          intSchema("Number of stale Regions.", 0),
-			"failingRegions":        intSchema("Number of failing Regions.", 0),
+			"fleets":                arraySchema(ref("#/components/schemas/FleetItem")),
+			"staleFleets":           intSchema("Number of stale Fleets.", 0),
+			"failingFleets":         intSchema("Number of failing Fleets.", 0),
 			"timestamp":             intSchema("Current timestamp.", 1782098089),
-		}, "status", "globalPrometheusReady", "regions", "staleRegions", "failingRegions", "timestamp"),
+		}, "status", "globalPrometheusReady", "fleets", "staleFleets", "failingFleets", "timestamp"),
 	}
 }
 
@@ -950,7 +950,7 @@ func postmanRequestForRoute(route routeDoc) postmanRequest {
 		Method: "GET",
 		Header: []postmanHeader{
 			{Key: "X-Global-User", Value: "{{globalUser}}", Type: "text"},
-			{Key: "X-Global-Regions", Value: "{{visibleRegions}}", Type: "text"},
+			{Key: "X-Global-Fleets", Value: "{{visibleFleets}}", Type: "text"},
 			{Key: "X-Global-Workspaces", Value: "{{visibleWorkspaces}}", Type: "text"},
 			{Key: "X-Global-Namespaces", Value: "{{visibleNamespaces}}", Type: "text"},
 			{Key: "Accept", Value: "application/json", Type: "text"},
@@ -986,8 +986,8 @@ func postmanTests(route routeDoc) []string {
 
 func postmanValueForParam(p Parameter) string {
 	switch p.Name {
-	case "region":
-		return "{{region}}"
+	case "fleet":
+		return "{{fleet}}"
 	case "cluster":
 		return "{{cluster}}"
 	case "node":
@@ -1014,7 +1014,7 @@ func postmanValueForParam(p Parameter) string {
 
 func replacePathVars(path string) string {
 	replacer := strings.NewReplacer(
-		"{region}", "{{region}}",
+		"{fleet}", "{{fleet}}",
 		"{cluster}", "{{cluster}}",
 		"{node}", "{{node}}",
 		"{workspace}", "{{workspace}}",
@@ -1034,7 +1034,7 @@ func splitPath(path string) []string {
 	return out
 }
 
-func regionOverviewExample(region string) map[string]any {
+func fleetOverviewExample(fleet string) map[string]any {
 	return map[string]any{
 		"status":               "healthy",
 		"updatedAt":            1782098089,
@@ -1059,17 +1059,17 @@ func regionOverviewExample(region string) map[string]any {
 		"serviceTotal":         423,
 		"routeTotal":           17,
 		"podPhases":            map[string]any{"Running": 51, "Pending": 1},
-		"region":               region,
+		"fleet":                fleet,
 	}
 }
 
-func listRegionsExample() map[string]any {
+func listFleetsExample() map[string]any {
 	return map[string]any{
 		"status": "healthy",
 		"items": []map[string]any{
 			{
-				"name":              "region-28",
-				"displayName":       "region-28",
+				"name":              "fleet-28",
+				"displayName":       "fleet-28",
 				"connected":         true,
 				"monitoringEnabled": true,
 				"adapterUp":         true,
@@ -1078,8 +1078,8 @@ func listRegionsExample() map[string]any {
 				"status":            "healthy",
 			},
 			{
-				"name":              "region-31",
-				"displayName":       "region-31",
+				"name":              "fleet-31",
+				"displayName":       "fleet-31",
 				"connected":         true,
 				"monitoringEnabled": true,
 				"adapterUp":         true,
@@ -1137,8 +1137,8 @@ func rankingsExample() map[string]any {
 		"scope":  "cluster",
 		"metric": "cpu",
 		"items": []map[string]any{
-			{"name": "host", "region": "region-28", "zone": "host", "value": 0.4323, "unit": "cores"},
-			{"name": "host", "region": "region-31", "zone": "host", "value": 0.4533, "unit": "cores"},
+			{"name": "host", "fleet": "fleet-28", "zone": "host", "value": 0.4323, "unit": "cores"},
+			{"name": "host", "fleet": "fleet-31", "zone": "host", "value": 0.4533, "unit": "cores"},
 		},
 	}
 }
@@ -1148,47 +1148,47 @@ func workspaceUsageExample() map[string]any {
 }
 
 func workspaceClusterUsageExample() map[string]any {
-	return map[string]any{"status": "healthy", "workspace": "system-workspace", "items": []map[string]any{{"region": "region-28", "zone": "host", "cluster": "host", "cpuUsedCores": 0.4323}}}
+	return map[string]any{"status": "healthy", "workspace": "system-workspace", "items": []map[string]any{{"fleet": "fleet-28", "zone": "host", "cluster": "host", "cpuUsedCores": 0.4323}}}
 }
 
 func namespaceUsageExample() map[string]any {
-	return map[string]any{"status": "healthy", "namespace": "kube-system", "workspace": "system-workspace", "region": "region-28", "podTotal": 10, "podPhases": map[string]any{"Running": 9, "Pending": 1}}
+	return map[string]any{"status": "healthy", "namespace": "kube-system", "workspace": "system-workspace", "fleet": "fleet-28", "podTotal": 10, "podPhases": map[string]any{"Running": 9, "Pending": 1}}
 }
 
 func listNamespacesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listPodsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"pod": "kube-apiserver-i-bthds8e2", "namespace": "kube-system", "node": "i-bthds8e2", "phase": "Running", "restartCount": 0, "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"pod": "kube-apiserver-i-bthds8e2", "namespace": "kube-system", "node": "i-bthds8e2", "phase": "Running", "restartCount": 0, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listDeploymentsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"deployment": "coredns", "namespace": "kube-system", "replicasDesired": 2, "replicasAvailable": 2, "replicasReady": 2, "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"deployment": "coredns", "namespace": "kube-system", "replicasDesired": 2, "replicasAvailable": 2, "replicasReady": 2, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listStatefulSetsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 4, "items": []map[string]any{{"statefulset": "vector-aggregator", "namespace": "kubesphere-logging-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 4, "items": []map[string]any{{"statefulset": "vector-aggregator", "namespace": "kubesphere-logging-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listDaemonSetsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"daemonset": "kube-proxy", "namespace": "kube-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"daemonset": "kube-proxy", "namespace": "kube-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listWorkloadsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 6, "items": []map[string]any{{"name": "coredns", "kind": "Deployment", "namespace": "kube-system", "cluster": "host", "zone": "host", "region": "region-28"}}}
+	return map[string]any{"status": "healthy", "total": 6, "items": []map[string]any{{"name": "coredns", "kind": "Deployment", "namespace": "kube-system", "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func monitoringStatusExample() map[string]any {
 	return map[string]any{
 		"status":                "healthy",
 		"globalPrometheusReady": true,
-		"regions": []map[string]any{
-			{"name": "region-28", "displayName": "region-28", "connected": true, "monitoringEnabled": true, "adapterUp": true, "lastDataTimestamp": 1782098089, "freshnessSeconds": 45, "status": "healthy"},
-			{"name": "region-31", "displayName": "region-31", "connected": true, "monitoringEnabled": true, "adapterUp": true, "lastDataTimestamp": 1782098088, "freshnessSeconds": 46, "status": "healthy"},
+		"fleets": []map[string]any{
+			{"name": "fleet-28", "displayName": "fleet-28", "connected": true, "monitoringEnabled": true, "adapterUp": true, "lastDataTimestamp": 1782098089, "freshnessSeconds": 45, "status": "healthy"},
+			{"name": "fleet-31", "displayName": "fleet-31", "connected": true, "monitoringEnabled": true, "adapterUp": true, "lastDataTimestamp": 1782098088, "freshnessSeconds": 46, "status": "healthy"},
 		},
-		"staleRegions":   0,
-		"failingRegions": 0,
-		"timestamp":      1782098089,
+		"staleFleets":   0,
+		"failingFleets": 0,
+		"timestamp":     1782098089,
 	}
 }

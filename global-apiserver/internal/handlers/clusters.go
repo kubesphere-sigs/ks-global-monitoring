@@ -32,16 +32,16 @@ type ListClustersResponse struct {
 	Items []ClusterItem `json:"items"`
 }
 
-// ListClusters returns cluster summaries for a Region.
+// ListClusters returns cluster summaries for a Fleet.
 func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region}
+	m := map[string]string{"fleet": fleet}
 	metricMap := map[string]func(item *ClusterItem, v float64){
 		"global_cluster_cpu_usage_cores":       func(item *ClusterItem, v float64) { item.CPUUsageCores = v },
 		"global_cluster_cpu_capacity_cores":    func(item *ClusterItem, v float64) { item.CPUCapacityCores = v },
@@ -145,15 +145,15 @@ type ListClusterNodesResponse struct {
 
 // ListClusterNodes returns node summaries for a cluster.
 func (h *Handlers) ListClusterNodes(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
 	cluster := r.PathValue("cluster")
 	base := response.OKBase()
 
-	m := map[string]string{"region": region, "cluster": cluster}
+	m := map[string]string{"fleet": fleet, "cluster": cluster}
 	metricMap := map[string]func(item *ClusterNodeItem, v float64){
 		"global_node_cpu_usage_cores":          func(item *ClusterNodeItem, v float64) { item.CPUUsageCores = v },
 		"global_node_cpu_allocatable_cores":    func(item *ClusterNodeItem, v float64) { item.CPUAllocatableCores = v },

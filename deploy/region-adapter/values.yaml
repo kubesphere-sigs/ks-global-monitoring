@@ -32,13 +32,13 @@ region-adapter:
     name: ""
 
   config:
-    # REQUIRED: Unique Region identity. Must be stable across restarts and unique
-    # among all Regions reporting to the same Global Prometheus. Change this for
-    # each Region deployment.
-    region: "region-a"
+    # REQUIRED: Unique fleet identity. Must be stable across restarts and unique
+    # among all fleets reporting to the same Global Prometheus. Change this for
+    # each fleet deployment.
+    fleet: "fleet-a"
     queryBackendType: "kubesphere-global-monitoring"
-    # REQUIRED: Base URL of the Region unified monitoring query layer. Update this
-    # to match the target Region environment (Thanos Query / Whizard Gateway).
+    # REQUIRED: Base URL of the fleet unified monitoring query layer. Update this
+    # to match the target fleet environment (Thanos Query / Whizard Gateway).
     prometheusBaseURL: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
     queryTimeout: 30s
     collectInterval: 30s
@@ -46,8 +46,8 @@ region-adapter:
     listenAddress: ":8080"
     metricsPath: "/metrics"
     # Metric groups collected each cycle. Disable groups that are not required
-    # for a specific Region to reduce query load. resource_listing may be omitted
-    # if the Region does not need to expose resource inventory metrics.
+    # for a specific fleet to reduce query load. resource_listing may be omitted
+    # if the fleet does not need to expose resource inventory metrics.
     metricGroups:
       - platform_overview
       - zone_resources
@@ -64,7 +64,7 @@ region-adapter:
     # in the namespace below.
     secretName: region-adapter-metrics
     # Namespace where the Vector Aggregator expects plugin-owned Secrets.
-    # Must match the Vector Aggregator deployment namespace in the target Region.
+    # Must match the Vector Aggregator deployment namespace in the target fleet.
     namespace: kubesphere-logging-system
     scrapeIntervalSeconds: 30
     # adapter: scrape the Region Adapter Service directly.
@@ -75,7 +75,7 @@ region-adapter:
     adapterServiceDNS: '{{ include "region-adapter.fullname" . }}.{{ .Release.Namespace }}.svc:8080'
     # Required when scrapeMode is endpoints. Each entry is rendered through tpl.
     scrapeEndpoints: []
-    # REQUIRED: Global Prometheus Remote Write receiver reachable from the Region
+    # REQUIRED: Global Prometheus Remote Write receiver reachable from the fleet
     # Vector Aggregator. For production use the LoadBalancer/NodePort/Ingress
     # endpoint of the Global monitoring plane.
     globalPrometheusRemoteWriteEndpoint: http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write

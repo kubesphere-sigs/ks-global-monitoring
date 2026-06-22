@@ -7,37 +7,37 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTransformInjectsRegionWhenMissing(t *testing.T) {
-	xf := New("region-a")
-	samples, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
+func TestTransformInjectsFleetWhenMissing(t *testing.T) {
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{
 		{Name: "node_cpu_seconds_total", Labels: map[string]string{"cluster": "host", "zone": "host"}, Value: 1},
-	}, []string{"region", "cluster", "zone"})
+	}, []string{"fleet", "cluster", "zone"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
-	require.Equal(t, "global_region_cpu_usage_cores", samples[0].Name)
-	require.Equal(t, "region-a", samples[0].Labels["region"])
+	require.Equal(t, "global_fleet_cpu_usage_cores", samples[0].Name)
+	require.Equal(t, "fleet-a", samples[0].Labels["fleet"])
 	require.Equal(t, "host", samples[0].Labels["cluster"])
 	require.Equal(t, "host", samples[0].Labels["zone"])
 }
 
 func TestTransformRejectsMissingRequiredLabels(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	_, err := xf.Transform("global_cluster_cpu_usage_cores", []model.MetricSample{
-		{Name: "node_cpu_seconds_total", Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "host"}, Value: 1},
-	}, []string{"region", "zone", "cluster", "component"})
+		{Name: "node_cpu_seconds_total", Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "host"}, Value: 1},
+	}, []string{"fleet", "zone", "cluster", "component"})
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "all 1 samples")
 }
 
 func TestTransformDropsHighCardinalityLabels(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_node_cpu_usage_cores", []model.MetricSample{
 		{
 			Name: "node_cpu_seconds_total",
 			Labels: map[string]string{
-				"region":    "region-a",
+				"fleet":     "fleet-a",
 				"zone":      "host",
 				"cluster":   "host",
 				"node":      "node-a",
@@ -49,12 +49,12 @@ func TestTransformDropsHighCardinalityLabels(t *testing.T) {
 			},
 			Value: 1,
 		},
-	}, []string{"region", "zone", "cluster", "node"})
+	}, []string{"fleet", "zone", "cluster", "node"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
 	require.Equal(t, map[string]string{
-		"region":  "region-a",
+		"fleet":   "fleet-a",
 		"zone":    "host",
 		"cluster": "host",
 		"node":    "node-a",
@@ -62,7 +62,7 @@ func TestTransformDropsHighCardinalityLabels(t *testing.T) {
 }
 
 func TestTransform_PreservesJobIdentityOnlyForJobMetrics(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_job_info", []model.MetricSample{
 		{
 			Labels: map[string]string{
@@ -72,7 +72,7 @@ func TestTransform_PreservesJobIdentityOnlyForJobMetrics(t *testing.T) {
 			},
 			Value: 1,
 		},
-	}, []string{"region", "zone", "cluster", "namespace", "job"})
+	}, []string{"fleet", "zone", "cluster", "namespace", "job"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -80,7 +80,7 @@ func TestTransform_PreservesJobIdentityOnlyForJobMetrics(t *testing.T) {
 }
 
 func TestTransform_GlobalJobInfoDropsRawJobNameAfterPromQLNormalization(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_job_info", []model.MetricSample{
 		{
 			Labels: map[string]string{
@@ -91,7 +91,7 @@ func TestTransform_GlobalJobInfoDropsRawJobNameAfterPromQLNormalization(t *testi
 			},
 			Value: 1,
 		},
-	}, []string{"region", "zone", "cluster", "namespace", "job"})
+	}, []string{"fleet", "zone", "cluster", "namespace", "job"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -100,15 +100,15 @@ func TestTransform_GlobalJobInfoDropsRawJobNameAfterPromQLNormalization(t *testi
 }
 
 func TestTransform_DropsServiceIdentityForNonServiceMetrics(t *testing.T) {
-	xf := New("region-a")
-	samples, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{
 		{
 			Labels: map[string]string{
 				"service": "prometheus-k8s",
 			},
 			Value: 1,
 		},
-	}, []string{"region"})
+	}, []string{"fleet"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -116,7 +116,7 @@ func TestTransform_DropsServiceIdentityForNonServiceMetrics(t *testing.T) {
 }
 
 func TestTransform_PreservesServiceIdentityForServiceMetrics(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_service_info", []model.MetricSample{
 		{
 			Labels: map[string]string{
@@ -126,7 +126,7 @@ func TestTransform_PreservesServiceIdentityForServiceMetrics(t *testing.T) {
 			},
 			Value: 1,
 		},
-	}, []string{"region", "zone", "cluster", "namespace", "service"})
+	}, []string{"fleet", "zone", "cluster", "namespace", "service"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -134,12 +134,12 @@ func TestTransform_PreservesServiceIdentityForServiceMetrics(t *testing.T) {
 }
 
 func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_rank_candidate_cpu_usage", []model.MetricSample{
 		{
 			Name: "global_rank_candidate_cpu_usage",
 			Labels: map[string]string{
-				"region":        "region-a",
+				"fleet":         "fleet-a",
 				"zone":          "host",
 				"cluster":       "host",
 				"workspace":     "ws-a",
@@ -151,12 +151,12 @@ func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
 			},
 			Value: 1,
 		},
-	}, []string{"region", "zone", "cluster", "rank_type"})
+	}, []string{"fleet", "zone", "cluster", "rank_type"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
 	require.Equal(t, map[string]string{
-		"region":        "region-a",
+		"fleet":         "fleet-a",
 		"zone":          "host",
 		"cluster":       "host",
 		"workspace":     "ws-a",
@@ -168,24 +168,24 @@ func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
 	}, samples[0].Labels)
 }
 
-func TestTransformKeepsRegionAlreadyPresent(t *testing.T) {
-	xf := New("region-a")
-	samples, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
-		{Name: "node_cpu_seconds_total", Labels: map[string]string{"region": "region-b", "cluster": "host"}, Value: 1},
-	}, []string{"region", "cluster"})
+func TestTransformKeepsFleetAlreadyPresent(t *testing.T) {
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{
+		{Name: "node_cpu_seconds_total", Labels: map[string]string{"fleet": "fleet-b", "cluster": "host"}, Value: 1},
+	}, []string{"fleet", "cluster"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
-	require.Equal(t, "region-b", samples[0].Labels["region"])
+	require.Equal(t, "fleet-b", samples[0].Labels["fleet"])
 }
 
 // --- Zone fallback ---
 
 func TestTransform_ZoneFallbackFromCluster(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_zone_cpu_usage_cores", []model.MetricSample{
 		{Name: "", Labels: map[string]string{"cluster": "c1"}, Value: 1},
-	}, []string{"region", "zone", "cluster"})
+	}, []string{"fleet", "zone", "cluster"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -193,10 +193,10 @@ func TestTransform_ZoneFallbackFromCluster(t *testing.T) {
 }
 
 func TestTransform_ZoneFallbackDoesNotOverrideExisting(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_zone_cpu_usage_cores", []model.MetricSample{
 		{Name: "", Labels: map[string]string{"cluster": "c1", "zone": "z1"}, Value: 1},
-	}, []string{"region", "zone", "cluster"})
+	}, []string{"fleet", "zone", "cluster"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -206,14 +206,14 @@ func TestTransform_ZoneFallbackDoesNotOverrideExisting(t *testing.T) {
 // --- Node mapping from instance ---
 
 func TestTransform_NodeDefaultsToInstance(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_node_cpu_usage_cores", []model.MetricSample{
 		{
 			Name:   "",
-			Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "instance": "node-1:10250"},
+			Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "instance": "node-1:10250"},
 			Value:  1,
 		},
-	}, []string{"region", "zone", "cluster", "node"})
+	}, []string{"fleet", "zone", "cluster", "node"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -223,14 +223,14 @@ func TestTransform_NodeDefaultsToInstance(t *testing.T) {
 }
 
 func TestTransform_NodeMappingDoesNotOverrideExisting(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_node_cpu_usage_cores", []model.MetricSample{
 		{
 			Name:   "",
-			Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "node": "existing-node", "instance": "node-1:10250"},
+			Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "node": "existing-node", "instance": "node-1:10250"},
 			Value:  1,
 		},
-	}, []string{"region", "zone", "cluster", "node"})
+	}, []string{"fleet", "zone", "cluster", "node"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -240,10 +240,10 @@ func TestTransform_NodeMappingDoesNotOverrideExisting(t *testing.T) {
 // --- Component injection ---
 
 func TestTransform_ComponentInjectionForEtcd(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_etcd_up", []model.MetricSample{
-		{Name: "", Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1},
-	}, []string{"region", "zone", "cluster", "component"})
+		{Name: "", Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 1},
+	}, []string{"fleet", "zone", "cluster", "component"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -251,10 +251,10 @@ func TestTransform_ComponentInjectionForEtcd(t *testing.T) {
 }
 
 func TestTransform_ComponentInjectionForAPIServer(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_apiserver_request_qps", []model.MetricSample{
-		{Name: "", Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1},
-	}, []string{"region", "zone", "cluster", "component"})
+		{Name: "", Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 1},
+	}, []string{"fleet", "zone", "cluster", "component"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -262,10 +262,10 @@ func TestTransform_ComponentInjectionForAPIServer(t *testing.T) {
 }
 
 func TestTransform_ComponentInjectionForScheduler(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_scheduler_schedule_attempts_total", []model.MetricSample{
-		{Name: "", Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1"}, Value: 1},
-	}, []string{"region", "zone", "cluster", "component"})
+		{Name: "", Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 1},
+	}, []string{"fleet", "zone", "cluster", "component"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -275,10 +275,10 @@ func TestTransform_ComponentInjectionForScheduler(t *testing.T) {
 func TestTransform_ComponentInjectionRejectsMissingComponentInRequired(t *testing.T) {
 	// When component is required but the metric is not a control-plane metric,
 	// the record should be rejected because component label is not injected.
-	xf := New("region-a")
-	_, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
-		{Name: "", Labels: map[string]string{"region": "region-a"}, Value: 1},
-	}, []string{"region", "component"})
+	xf := New("fleet-a")
+	_, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{
+		{Name: "", Labels: map[string]string{"fleet": "fleet-a"}, Value: 1},
+	}, []string{"fleet", "component"})
 
 	require.Error(t, err)
 }
@@ -286,14 +286,14 @@ func TestTransform_ComponentInjectionRejectsMissingComponentInRequired(t *testin
 // --- Namespace cleanup ---
 
 func TestTransform_NamespaceCleanedForNodeMetrics(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_node_cpu_usage_cores", []model.MetricSample{
 		{
 			Name:   "",
-			Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "node": "n1", "namespace": "kube-system"},
+			Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "node": "n1", "namespace": "kube-system"},
 			Value:  1,
 		},
-	}, []string{"region", "zone", "cluster", "node"})
+	}, []string{"fleet", "zone", "cluster", "node"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -301,14 +301,14 @@ func TestTransform_NamespaceCleanedForNodeMetrics(t *testing.T) {
 }
 
 func TestTransform_NamespaceCleanedForControlPlaneMetrics(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_etcd_up", []model.MetricSample{
 		{
 			Name:   "",
-			Labels: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "kube-system"},
+			Labels: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "kube-system"},
 			Value:  1,
 		},
-	}, []string{"region", "zone", "cluster", "component"})
+	}, []string{"fleet", "zone", "cluster", "component"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -317,14 +317,14 @@ func TestTransform_NamespaceCleanedForControlPlaneMetrics(t *testing.T) {
 }
 
 func TestTransform_NamespacePreservedForWorkspaceMetrics(t *testing.T) {
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_namespace_cpu_used_cores", []model.MetricSample{
 		{
 			Name:   "",
-			Labels: map[string]string{"region": "region-a", "workspace": "ws-a", "namespace": "ns1"},
+			Labels: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "namespace": "ns1"},
 			Value:  1,
 		},
-	}, []string{"region", "workspace", "namespace"})
+	}, []string{"fleet", "workspace", "namespace"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
@@ -336,19 +336,19 @@ func TestTransform_NamespacePreservedForWorkspaceMetrics(t *testing.T) {
 func TestTransform_ZoneAndNodeNormalizationFullPipeline(t *testing.T) {
 	// Simulate a realistic node metric sample where PromQL returns
 	// cluster and instance but no zone or node labels.
-	xf := New("region-a")
+	xf := New("fleet-a")
 	samples, err := xf.Transform("global_node_cpu_usage_cores", []model.MetricSample{
 		{
 			Name:   "node_cpu_seconds_total",
 			Labels: map[string]string{"cluster": "c1", "instance": "node-1:10250", "namespace": "kube-system", "job": "node-exporter"},
 			Value:  0.5,
 		},
-	}, []string{"region", "zone", "cluster", "node"})
+	}, []string{"fleet", "zone", "cluster", "node"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
 	require.Equal(t, map[string]string{
-		"region":  "region-a",
+		"fleet":   "fleet-a",
 		"zone":    "c1",
 		"cluster": "c1",
 		"node":    "node-1:10250",
@@ -358,31 +358,31 @@ func TestTransform_ZoneAndNodeNormalizationFullPipeline(t *testing.T) {
 // --- Edge cases ---
 
 func TestTransform_EmptySamples(t *testing.T) {
-	xf := New("region-a")
-	samples, err := xf.Transform("global_region_cpu_usage_cores", nil, []string{"region"})
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_fleet_cpu_usage_cores", nil, []string{"fleet"})
 	require.NoError(t, err)
 	require.Empty(t, samples)
 }
 
 func TestTransform_EmptyLabelsMap(t *testing.T) {
-	xf := New("region-a")
-	samples, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{
 		{Name: "", Value: 42},
-	}, []string{"region"})
+	}, []string{"fleet"})
 
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
 	require.Equal(t, 42.0, samples[0].Value)
-	require.Equal(t, "region-a", samples[0].Labels["region"])
+	require.Equal(t, "fleet-a", samples[0].Labels["fleet"])
 }
 
-func TestTransform_RejectsMissingRegionInNonRegionMetric(t *testing.T) {
+func TestTransform_RejectsMissingFleetInNonFleetMetric(t *testing.T) {
 	// If a metric requires cluster but the region, zone, and cluster labels
 	// are all missing, it should be rejected.
-	xf := New("region-a")
+	xf := New("fleet-a")
 	_, err := xf.Transform("global_cluster_cpu_usage_cores", []model.MetricSample{
 		{Name: "", Labels: map[string]string{}, Value: 1},
-	}, []string{"region", "zone", "cluster"})
+	}, []string{"fleet", "zone", "cluster"})
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "all 1 samples")

@@ -12,7 +12,7 @@ type NamespaceUsageResponse struct {
 	response.Base
 	Namespace        string             `json:"namespace"`
 	Workspace        string             `json:"workspace"`
-	Region           string             `json:"region"`
+	Fleet            string             `json:"fleet"`
 	CPUUsedCores     float64            `json:"cpuUsedCores"`
 	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
 	StorageUsedBytes float64            `json:"storageUsedBytes"`
@@ -28,17 +28,17 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	namespace := r.PathValue("namespace")
 	workspace := r.URL.Query().Get("workspace")
-	region := h.regionFromRequest(r)
+	fleet := h.fleetFromRequest(r)
 
 	if workspace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "workspace query parameter is required")
 		return
 	}
-	if region == "" {
-		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "region query parameter is required")
+	if fleet == "" {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "fleet query parameter is required")
 		return
 	}
-	if !requireRegionAccess(w, r, region) || !requireNamespaceAccess(w, r, workspace, namespace) {
+	if !requireFleetAccess(w, r, fleet) || !requireNamespaceAccess(w, r, workspace, namespace) {
 		return
 	}
 
@@ -46,13 +46,13 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 	usage := NamespaceUsageResponse{
 		Namespace: namespace,
 		Workspace: workspace,
-		Region:    region,
+		Fleet:     fleet,
 		PodPhases: make(map[string]float64),
 	}
 
 	m := map[string]string{"workspace": workspace, "namespace": namespace}
-	if region != "" {
-		m["region"] = region
+	if fleet != "" {
+		m["fleet"] = fleet
 	}
 	queries := map[string]*float64{
 		fmt.Sprintf("sum(global_namespace_cpu_used_cores%s)", matchers(m)):     &usage.CPUUsedCores,

@@ -3,7 +3,7 @@
 // Responsibilities from region-adapter-spec.md §7.4:
 //   - keep metric names stable
 //   - ensure required labels are present
-//   - inject static Region metadata if missing
+//   - inject static fleet metadata if missing
 //   - apply label normalization (zone←cluster, node←instance, component injection)
 //   - filter unexpected or high-cardinality labels
 //   - reject malformed records rather than exposing ambiguous data
@@ -16,19 +16,19 @@ import (
 	"github.com/Gentleelephant/global-support/region-adapter/internal/model"
 )
 
-// Transformer holds the Region identity and controlled label set.
+// Transformer holds the fleet identity and controlled label set.
 type Transformer struct {
-	region string
+	fleet string
 }
 
-// New creates a Transformer that injects region into every sample.
-func New(region string) *Transformer {
-	return &Transformer{region: region}
+// New creates a Transformer that injects fleet into every sample.
+func New(fleet string) *Transformer {
+	return &Transformer{fleet: fleet}
 }
 
 // allowedLabels is the controlled label set per region-adapter-spec.md §14.
 var allowedLabels = map[string]bool{
-	"region":                true,
+	"fleet":                 true,
 	"zone":                  true,
 	"cluster":               true,
 	"workspace":             true,
@@ -129,7 +129,7 @@ func isIdentityLabelAllowed(metricName, label string) bool {
 // It applies the following normalization in order:
 //
 //  1. Sets metric name
-//  2. Injects region from config if missing
+//  2. Injects fleet from config if missing
 //  3. Zone fallback: zone defaults to cluster when zone is empty
 //  4. Node mapping: node defaults to instance when node is empty
 //  5. Component injection: injects component label for control-plane metrics
@@ -149,9 +149,9 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 			s.Labels = map[string]string{}
 		}
 
-		// 1. Inject region from config if not present.
-		if s.Labels["region"] == "" {
-			s.Labels["region"] = t.region
+		// 1. Inject fleet from config if not present.
+		if s.Labels["fleet"] == "" {
+			s.Labels["fleet"] = t.fleet
 		}
 
 		// 2. Zone fallback: zone defaults to cluster.

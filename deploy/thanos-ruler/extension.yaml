@@ -1,0 +1,43 @@
+apiVersion: kubesphere.io/v1alpha1
+name: thanos-ruler
+version: 0.2.0
+displayName:
+  zh: Thanos Ruler
+  en: Thanos Ruler
+description:
+  zh: KubeSphere Global 监控的 Thanos Ruler 扩展。通过 recording rules 将 Region 统一监控查询结果转换为全局摘要指标，直接 remote_write 到 Global Prometheus。
+  en: Thanos Ruler extension for KubeSphere Global monitoring. Converts Region unified monitoring query results into global summary metrics via recording rules and remote_writes them directly to Global Prometheus.
+category: observability
+keywords:
+  - observability
+  - monitoring
+  - global
+  - thanos-ruler
+  - recording-rules
+home: https://kubesphere.com.cn/
+sources: []
+kubeVersion: '>=1.19.0-0'
+ksVersion: '>=4.2.0-0'
+maintainers:
+  - name: KubeSphere
+    email: kubesphere@yunify.com
+provider:
+  zh:
+    name: 北京青云科技股份有限公司
+    email: kubesphere@yunify.com
+    url: https://kubesphere.com.cn/
+  en:
+    name: QingCloud Technologies
+    email: kubesphere@yunify.com
+    url: https://kubesphere.co/
+staticFileDirectory: static
+icon: ./static/favicon.svg
+dependencies:
+  - name: thanos-ruler
+    tags:
+      - extension
+installationMode: HostOnly
+namespace: kubesphere-logging-system
+images:
+  - quay.io/thanos/thanos:v0.37.1
+docs: https://docs.kubesphere.com.cn/

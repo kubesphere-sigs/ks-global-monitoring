@@ -40,14 +40,14 @@ type ControlPlaneResponse struct {
 
 // ControlPlaneOverview returns etcd, API server, and scheduler summaries.
 func (h *Handlers) ControlPlaneOverview(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region}
+	m := map[string]string{"fleet": fleet}
 	params := parseParams(r)
 	if params.zone != "" {
 		m["zone"] = params.zone

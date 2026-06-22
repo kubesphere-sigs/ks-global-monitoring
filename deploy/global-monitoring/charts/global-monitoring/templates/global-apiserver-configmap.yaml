@@ -14,7 +14,7 @@ data:
     api_prefix: {{ .Values.globalApiServer.config.apiPrefix | quote }}
     auth_mode: {{ .Values.globalApiServer.config.authMode | quote }}
     auth_header_user: {{ .Values.globalApiServer.config.authHeaderUser | quote }}
-    auth_header_regions: {{ .Values.globalApiServer.config.authHeaderRegions | quote }}
+    auth_header_fleets: {{ .Values.globalApiServer.config.authHeaderFleets | quote }}
     auth_header_workspaces: {{ .Values.globalApiServer.config.authHeaderWorkspaces | quote }}
     auth_header_namespaces: {{ .Values.globalApiServer.config.authHeaderNamespaces | quote }}
     auth_header_delimiter: {{ .Values.globalApiServer.config.authHeaderDelimiter | quote }}

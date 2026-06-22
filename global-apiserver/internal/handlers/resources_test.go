@@ -15,19 +15,19 @@ import (
 func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_namespace_info{region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "workspace": "ws2", "namespace": "ns3"}, Value: 1},
+			"global_namespace_info{fleet=\"fleet-a\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws2", "namespace": "ns3"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
 
 	// Without workspace filter — returns all 3
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces", user)
-	req.SetPathValue("region", "region-a")
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces", user)
+	req.SetPathValue("fleet", "fleet-a")
 	rec := httptest.NewRecorder()
 	h.ListNamespaces(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -37,8 +37,8 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	assert.Equal(t, 3, resp.Total)
 
 	// With workspace=ws1 filter
-	req2 := requestWithUser(http.MethodGet, "/regions/region-a/namespaces?workspace=ws1", user)
-	req2.SetPathValue("region", "region-a")
+	req2 := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces?workspace=ws1", user)
+	req2.SetPathValue("fleet", "fleet-a")
 	rec2 := httptest.NewRecorder()
 	h.ListNamespaces(rec2, req2)
 	require.Equal(t, http.StatusOK, rec2.Code)
@@ -51,12 +51,12 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	}
 }
 
-func TestListNamespaces_DeniesInvisibleRegion(t *testing.T) {
+func TestListNamespaces_DeniesInvisibleFleet(t *testing.T) {
 	mock := &prometheus.MockClient{}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-b/namespaces", user)
-	req.SetPathValue("region", "region-b")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-b/namespaces", user)
+	req.SetPathValue("fleet", "fleet-b")
 	rec := httptest.NewRecorder()
 
 	h.ListNamespaces(rec, req)
@@ -66,24 +66,24 @@ func TestListNamespaces_DeniesInvisibleRegion(t *testing.T) {
 func TestListPods_ReturnsPodList(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_pod_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2", "node": "node-1"}, Value: 1},
+			"global_pod_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2", "node": "node-1"}, Value: 1},
 			},
-			"global_pod_phase{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 1},
+			"global_pod_phase{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 1},
 			},
-			"global_pod_restart_count{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1"}, Value: 2},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 0},
+			"global_pod_restart_count{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1"}, Value: 2},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 0},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/pods", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -101,28 +101,28 @@ func TestListPods_ReturnsPodList(t *testing.T) {
 func TestListDeployments_ReturnsDeploymentList(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_deployment_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
+			"global_deployment_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
 			},
-			"global_deployment_replicas_desired{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 2},
+			"global_deployment_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 2},
 			},
-			"global_deployment_replicas_available{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
+			"global_deployment_replicas_available{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
 			},
-			"global_deployment_replicas_ready{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
+			"global_deployment_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-2"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/deployments", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/deployments", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -139,21 +139,21 @@ func TestListDeployments_ReturnsDeploymentList(t *testing.T) {
 func TestListStatefulSets_ReturnsStatefulSetList(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_statefulset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
+			"global_statefulset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
 			},
-			"global_statefulset_replicas_desired{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 3},
+			"global_statefulset_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 3},
 			},
-			"global_statefulset_replicas_ready{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 3},
+			"global_statefulset_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 3},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/statefulsets", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/statefulsets", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -170,21 +170,21 @@ func TestListStatefulSets_ReturnsStatefulSetList(t *testing.T) {
 func TestListDaemonSets_ReturnsDaemonSetList(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_daemonset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
+			"global_daemonset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
 			},
-			"global_daemonset_replicas_desired{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 2},
+			"global_daemonset_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 2},
 			},
-			"global_daemonset_replicas_ready{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 2},
+			"global_daemonset_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 2},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/daemonsets", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/daemonsets", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -201,21 +201,21 @@ func TestListDaemonSets_ReturnsDaemonSetList(t *testing.T) {
 func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_deployment_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+			"global_deployment_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
 			},
-			"global_statefulset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
+			"global_statefulset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
 			},
-			"global_daemonset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
+			"global_daemonset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/workloads", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -233,27 +233,27 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 func TestListPods_IgnoresInactivePhases(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_pod_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
+			"global_pod_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
 			},
-			"global_pod_phase{namespace=\"ns1\",region=\"region-a\"}": {
+			"global_pod_phase{fleet=\"fleet-a\",namespace=\"ns1\"}": {
 				// Inactive phases with value 0 must be ignored.
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Failed"}, Value: 0},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Pending"}, Value: 0},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Failed"}, Value: 0},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Pending"}, Value: 0},
 				// Active phase must be selected.
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Succeeded"}, Value: 0},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Unknown"}, Value: 0},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Succeeded"}, Value: 0},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Unknown"}, Value: 0},
 			},
-			"global_pod_restart_count{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-1"}, Value: 0},
+			"global_pod_restart_count{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-1"}, Value: 0},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/pods", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 
@@ -266,13 +266,12 @@ func TestListPods_IgnoresInactivePhases(t *testing.T) {
 	assert.Equal(t, "Running", resp.Items[0].Phase)
 }
 
-
 func TestListHandlers_ReturnEmptySliceNotNull(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
 
 	tests := []struct {
 		name     string
@@ -281,18 +280,18 @@ func TestListHandlers_ReturnEmptySliceNotNull(t *testing.T) {
 		respPtr  interface{}
 		itemsKey string
 	}{
-		{"namespaces", "/regions/region-a/namespaces", h.ListNamespaces, &ListNamespacesResponse{}, "Items"},
-		{"pods", "/regions/region-a/namespaces/ns1/pods", h.ListPods, &ListPodsResponse{}, "Items"},
-		{"deployments", "/regions/region-a/namespaces/ns1/deployments", h.ListDeployments, &ListDeploymentsResponse{}, "Items"},
-		{"statefulsets", "/regions/region-a/namespaces/ns1/statefulsets", h.ListStatefulSets, &ListStatefulSetsResponse{}, "Items"},
-		{"daemonsets", "/regions/region-a/namespaces/ns1/daemonsets", h.ListDaemonSets, &ListDaemonSetsResponse{}, "Items"},
-		{"workloads", "/regions/region-a/namespaces/ns1/workloads", h.ListWorkloads, &ListWorkloadsResponse{}, "Items"},
+		{"namespaces", "/fleets/fleet-a/namespaces", h.ListNamespaces, &ListNamespacesResponse{}, "Items"},
+		{"pods", "/fleets/fleet-a/namespaces/ns1/pods", h.ListPods, &ListPodsResponse{}, "Items"},
+		{"deployments", "/fleets/fleet-a/namespaces/ns1/deployments", h.ListDeployments, &ListDeploymentsResponse{}, "Items"},
+		{"statefulsets", "/fleets/fleet-a/namespaces/ns1/statefulsets", h.ListStatefulSets, &ListStatefulSetsResponse{}, "Items"},
+		{"daemonsets", "/fleets/fleet-a/namespaces/ns1/daemonsets", h.ListDaemonSets, &ListDaemonSetsResponse{}, "Items"},
+		{"workloads", "/fleets/fleet-a/namespaces/ns1/workloads", h.ListWorkloads, &ListWorkloadsResponse{}, "Items"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := requestWithUser(http.MethodGet, tt.path, user)
-			req.SetPathValue("region", "region-a")
+			req.SetPathValue("fleet", "fleet-a")
 			req.SetPathValue("namespace", "ns1")
 			rec := httptest.NewRecorder()
 			tt.handler(rec, req)
@@ -305,23 +304,23 @@ func TestListHandlers_ReturnEmptySliceNotNull(t *testing.T) {
 func TestListWorkloads_DeduplicatesByKindClusterNamespaceName(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"global_deployment_info{namespace=\"ns1\",region=\"region-a\"}": {
+			"global_deployment_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
 				// duplicate series can occur when label sets change (e.g. stale node label)
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1", "node": "old-node"}, Value: 1},
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1", "node": "old-node"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
 			},
-			"global_statefulset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
+			"global_statefulset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
 			},
-			"global_daemonset_info{namespace=\"ns1\",region=\"region-a\"}": {
-				{Metric: map[string]string{"region": "region-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
+			"global_daemonset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
-	req := requestWithUser(http.MethodGet, "/regions/region-a/namespaces/ns1/workloads", user)
-	req.SetPathValue("region", "region-a")
+	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
+	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", user)
+	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
 

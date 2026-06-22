@@ -14,7 +14,7 @@ import (
 // User represents an authenticated caller and their visibility scopes.
 type User struct {
 	Name              string
-	VisibleRegions    []string
+	VisibleFleets     []string
 	VisibleWorkspaces []string
 	// VisibleNamespaces maps workspace -> allowed namespaces. An empty slice for
 	// a workspace means the workspace is visible but no namespace is restricted.
@@ -23,12 +23,12 @@ type User struct {
 	Admin bool
 }
 
-// CanSeeRegion reports whether the user may access the given region.
-func (u *User) CanSeeRegion(region string) bool {
+// CanSeeFleet reports whether the user may access the given fleet.
+func (u *User) CanSeeFleet(fleet string) bool {
 	if u == nil || u.Admin {
 		return true
 	}
-	return contains(u.VisibleRegions, region)
+	return contains(u.VisibleFleets, fleet)
 }
 
 // CanSeeWorkspace reports whether the user may access the given workspace.
@@ -104,20 +104,20 @@ func (n *Noop) Authenticate(r *http.Request) (*User, error) {
 // authentication and forwards the resolved identity via headers.
 type Header struct {
 	UserHeader      string
-	RegionHeader    string
+	FleetHeader     string
 	WorkspaceHeader string
 	NamespaceHeader string
 	Delimiter       string
 }
 
 // NewHeader returns a Header authenticator with sensible defaults.
-func NewHeader(user, regions, workspaces, namespaces, delimiter string) *Header {
+func NewHeader(user, fleets, workspaces, namespaces, delimiter string) *Header {
 	if delimiter == "" {
 		delimiter = ","
 	}
 	return &Header{
 		UserHeader:      user,
-		RegionHeader:    regions,
+		FleetHeader:     fleets,
 		WorkspaceHeader: workspaces,
 		NamespaceHeader: namespaces,
 		Delimiter:       delimiter,
@@ -130,9 +130,10 @@ func (h *Header) Authenticate(r *http.Request) (*User, error) {
 	if user == "" {
 		return nil, fmt.Errorf("missing required header %q", h.UserHeader)
 	}
+	visibleFleets := splitHeader(r.Header.Get(h.FleetHeader), h.Delimiter)
 	return &User{
 		Name:              user,
-		VisibleRegions:    splitHeader(r.Header.Get(h.RegionHeader), h.Delimiter),
+		VisibleFleets:     visibleFleets,
 		VisibleWorkspaces: splitHeader(r.Header.Get(h.WorkspaceHeader), h.Delimiter),
 		VisibleNamespaces: splitNamespaceHeader(r.Header.Get(h.NamespaceHeader), h.Delimiter),
 	}, nil

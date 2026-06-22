@@ -1,0 +1,106 @@
+global:
+  imageRegistry: ""
+  # Image pull secrets for Pods created by this chart.
+  imagePullSecrets: []
+  # Optional node selector applied to all Pods created by this chart.
+  nodeSelector: {}
+  clusterInfo: {}
+
+thanos-ruler:
+  nameOverride: ""
+  fullnameOverride: ""
+
+  replicaCount: 1
+
+  image:
+    registry: quay.io
+    repository: thanos/thanos
+    pullPolicy: IfNotPresent
+    tag: "v0.37.1"
+
+  imagePullSecrets: []
+
+  service:
+    # Thanos Ruler exposes an HTTP /metrics endpoint for Region-side scraping.
+    type: ClusterIP
+    httpPort: 10902
+    grpcPort: 10901
+
+  metrics:
+    # Creates a ServiceMonitor so Region unified monitoring can scrape Thanos
+    # Ruler runtime metrics. Keep enabled if you need adapter-compatible status
+    # signals in Global.
+    enabled: true
+    interval: 30s
+    scrapeTimeout: 10s
+    additionalLabels: {}
+
+  resources: {}
+
+  serviceAccount:
+    create: true
+    annotations: {}
+    name: ""
+
+  config:
+    # REQUIRED: Unique fleet identity. This is the package-side name for the
+    # reporting scope and will be emitted as the metrics label named "fleet".
+    fleet: ""
+
+    # REQUIRED: Base URL of the Region unified monitoring query layer.
+    # Thanos Ruler evaluates rules against this endpoint.
+    queryEndpoint: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
+
+    # REQUIRED: Global Prometheus Remote Write receiver endpoint.
+    # Must be reachable from the Region cluster.
+    remoteWriteEndpoint: "http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write"
+
+    # Evaluation interval for recording rules (default 30s, matches adapter collectInterval).
+    evaluationInterval: 30s
+
+    # Rule group names to enable. Disable groups that are not required for a
+    # specific Region to reduce query load.
+    ruleGroups:
+      - platform_overview
+      - zone_resources
+      - cluster_resources
+      - node_summary
+      - control_plane
+      - workspace_usage
+      - namespace_usage
+      - resource_listing
+
+    # Compatibility metrics that recreate adapter status signals (up, freshness,
+    # failure count, exported-series) so that Global API continues to observe
+    # Region health without the adapter.
+    compatibilityMetricsRules: true
+
+    # Remote write configuration.
+    remoteWrite:
+      # Labels rendered as repeated --label flags on Thanos Ruler. Region is
+      # injected automatically, so this block is only for extra labels.
+      externalLabels: {}
+      # HTTP client settings for remote write.
+      writeTimeout: 30s
+      # Number of samples per remote write request.
+      maxSamplesPerSend: 2000
+      # Maximum shards for remote write.
+      maxShards: 10
+      # Minimum shards to keep active.
+      minShards: 1
+
+  probes:
+    liveness:
+      enabled: true
+      path: "/-/healthy"
+      initialDelaySeconds: 30
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readiness:
+      enabled: true
+      path: "/-/ready"
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3

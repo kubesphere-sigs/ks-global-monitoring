@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "thanos-ruler.fullname" . }}-rules-config-test
+  labels:
+    {{- include "thanos-ruler.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  {{- with .Values.global.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: rules-config-check
+      image: {{ include "thanos-ruler.testImage" . | quote }}
+      env:
+        - name: RECORDING_RULES
+          value: |
+            {{- include "thanos-ruler.recordingRules" . | nindent 12 }}
+        - name: REMOTE_WRITE_CONFIG
+          value: |
+            {{- include "thanos-ruler.remoteWriteConfig" . | nindent 12 }}
+        - name: RULER_ARGS
+          value: |
+            {{- include "thanos-ruler.args" . | nindent 12 }}
+        {{- if .Values.config.compatibilityMetricsRules }}
+        - name: COMPATIBILITY_RULES
+          value: |
+            {{- include "thanos-ruler.compatibilityRules" . | nindent 12 }}
+        {{- end }}
+      command:
+        - /bin/sh
+        - -c
+        - |
+          set -e
+          echo "--- Recording Rules ---"
+          echo "${RECORDING_RULES}"
+          echo "--- Checks ---"
+
+          # Verify required structures exist
+          echo "${RECORDING_RULES}" | grep -q 'groups:' || { echo "missing groups key" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'name:' || { echo "missing rule group name" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'rules:' || { echo "missing rules key" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'record:' || { echo "missing record key" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'expr:' || { echo "missing expr key" >&2; exit 1; }
+
+          # Verify all metric names start with global_
+          metrics=$(echo "${RECORDING_RULES}" | grep 'record:' | sed 's/.*record: *//')
+          for m in ${metrics}; do
+            case "${m}" in
+              global_*) ;;
+              *) echo "invalid metric name (must start with global_): ${m}" >&2; exit 1 ;;
+            esac
+          done
+
+          # Verify fleet label is present in recording rules
+          echo "${RECORDING_RULES}" | grep -q 'fleet:' || { echo "missing fleet label" >&2; exit 1; }
+
+          echo "--- Remote Write Config ---"
+          echo "${REMOTE_WRITE_CONFIG}"
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'remote_write:' || { echo "missing remote_write root key" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'url:' || { echo "missing remote write url" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'remote_timeout:' || { echo "missing remote write timeout" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'queue_config:' || { echo "missing queue_config" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'max_samples_per_send:' || { echo "missing max_samples_per_send" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'max_shards:' || { echo "missing max_shards" >&2; exit 1; }
+          echo "${REMOTE_WRITE_CONFIG}" | grep -q 'min_shards:' || { echo "missing min_shards" >&2; exit 1; }
+
+          echo "--- Ruler Args ---"
+          echo "${RULER_ARGS}"
+          echo "${RULER_ARGS}" | grep -q -- '--remote-write.config-file=' || { echo "missing stateless remote write flag" >&2; exit 1; }
+          echo "${RULER_ARGS}" | grep -q -- '--http-address=' || { echo "missing http address flag" >&2; exit 1; }
+          echo "${RULER_ARGS}" | grep -q -- '--grpc-address=' || { echo "missing grpc address flag" >&2; exit 1; }
+          echo "${RULER_ARGS}" | grep -q -- '--label=' || { echo "missing external label flags" >&2; exit 1; }
+
+          {{- if .Values.config.compatibilityMetricsRules }}
+          echo "--- Compatibility Rules ---"
+          echo "${COMPATIBILITY_RULES}"
+
+          # Verify compatibility rules produce adapter-compatible metrics
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_up' || { echo "missing global_fleet_adapter_up compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_last_collect_timestamp_seconds' || { echo "missing global_fleet_adapter_last_collect_timestamp_seconds compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_last_successful_collect_timestamp_seconds' || { echo "missing global_fleet_adapter_last_successful_collect_timestamp_seconds compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_query_failure_total' || { echo "missing global_fleet_adapter_query_failure_total compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_collection_duration_seconds' || { echo "missing global_fleet_adapter_collection_duration_seconds compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_exported_series_total' || { echo "missing global_fleet_adapter_exported_series_total compatibility metric" >&2; exit 1; }
+          {{- end }}
+
+          echo "All rule config checks passed."

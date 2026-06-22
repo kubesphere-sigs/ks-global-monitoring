@@ -11,7 +11,7 @@ import (
 
 // SelfMetrics owns all adapter self metrics and the latest collection state.
 type SelfMetrics struct {
-	region string
+	fleet string
 
 	up                      *prometheus.GaugeVec
 	lastCollectTimestamp    *prometheus.GaugeVec
@@ -28,34 +28,34 @@ type SelfMetrics struct {
 }
 
 // New registers the adapter self metrics in registry.
-func New(registry *prometheus.Registry, region string) *SelfMetrics {
+func New(registry *prometheus.Registry, fleet string) *SelfMetrics {
 	s := &SelfMetrics{
-		region: region,
+		fleet: fleet,
 		up: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "global_region_adapter_up",
-			Help: "Whether the region adapter process is up (1) or not (0).",
-		}, []string{"region"}),
+			Name: "global_fleet_adapter_up",
+			Help: "Whether the fleet adapter process is up (1) or not (0).",
+		}, []string{"fleet"}),
 		lastCollectTimestamp: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "global_region_adapter_last_collect_timestamp_seconds",
+			Name: "global_fleet_adapter_last_collect_timestamp_seconds",
 			Help: "Unix timestamp of the last collection attempt.",
-		}, []string{"region"}),
+		}, []string{"fleet"}),
 		lastSuccessfulTimestamp: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "global_region_adapter_last_successful_collect_timestamp_seconds",
+			Name: "global_fleet_adapter_last_successful_collect_timestamp_seconds",
 			Help: "Unix timestamp of the last successful collection.",
-		}, []string{"region"}),
+		}, []string{"fleet"}),
 		collectionDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
-			Name:    "global_region_adapter_collection_duration_seconds",
+			Name:    "global_fleet_adapter_collection_duration_seconds",
 			Help:    "Duration of collection cycles in seconds.",
 			Buckets: prometheus.DefBuckets,
-		}, []string{"region"}),
+		}, []string{"fleet"}),
 		queryFailures: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Name: "global_region_adapter_query_failure_total",
+			Name: "global_fleet_adapter_query_failure_total",
 			Help: "Total number of query failures across collection cycles.",
-		}, []string{"region"}),
+		}, []string{"fleet"}),
 		exportedSeries: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-			Name: "global_region_adapter_exported_series_total",
+			Name: "global_fleet_adapter_exported_series_total",
 			Help: "Number of summary series currently exposed by the adapter.",
-		}, []string{"region"}),
+		}, []string{"fleet"}),
 	}
 
 	registry.MustRegister(
@@ -67,41 +67,41 @@ func New(registry *prometheus.Registry, region string) *SelfMetrics {
 		s.exportedSeries,
 	)
 
-	s.up.WithLabelValues(region).Set(1)
-	s.lastCollectTimestamp.WithLabelValues(region).Set(0)
-	s.lastSuccessfulTimestamp.WithLabelValues(region).Set(0)
-	s.exportedSeries.WithLabelValues(region).Set(0)
-	s.queryFailures.WithLabelValues(region).Add(0)
-	s.collectionDuration.WithLabelValues(region).Observe(0)
+	s.up.WithLabelValues(fleet).Set(1)
+	s.lastCollectTimestamp.WithLabelValues(fleet).Set(0)
+	s.lastSuccessfulTimestamp.WithLabelValues(fleet).Set(0)
+	s.exportedSeries.WithLabelValues(fleet).Set(0)
+	s.queryFailures.WithLabelValues(fleet).Add(0)
+	s.collectionDuration.WithLabelValues(fleet).Observe(0)
 	return s
 }
 
 // SetUp sets the adapter up metric.
 func (s *SelfMetrics) SetUp(v float64) {
-	s.up.WithLabelValues(s.region).Set(v)
+	s.up.WithLabelValues(s.fleet).Set(v)
 }
 
 // RecordCollection updates the self metrics and internal state for one cycle.
-func (s *SelfMetrics) RecordCollection(region string, start time.Time, cycleErr error, seriesCount int) {
+func (s *SelfMetrics) RecordCollection(fleet string, start time.Time, cycleErr error, seriesCount int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	s.lastAttempt = start
-	s.lastCollectTimestamp.WithLabelValues(region).Set(float64(start.Unix()))
-	s.collectionDuration.WithLabelValues(region).Observe(time.Since(start).Seconds())
+	s.lastCollectTimestamp.WithLabelValues(fleet).Set(float64(start.Unix()))
+	s.collectionDuration.WithLabelValues(fleet).Observe(time.Since(start).Seconds())
 
 	// If we emitted a partial snapshot, record the success timestamp and series
 	// count so that /readyz sees fresh data, but keep lastCycleOK false when any
 	// group failed.
 	if seriesCount > 0 {
 		s.lastSuccess = start
-		s.lastSuccessfulTimestamp.WithLabelValues(region).Set(float64(start.Unix()))
+		s.lastSuccessfulTimestamp.WithLabelValues(fleet).Set(float64(start.Unix()))
 		s.seriesCount = seriesCount
-		s.exportedSeries.WithLabelValues(region).Set(float64(seriesCount))
+		s.exportedSeries.WithLabelValues(fleet).Set(float64(seriesCount))
 	}
 	if cycleErr != nil {
 		s.lastCycleOK = false
-		s.queryFailures.WithLabelValues(region).Inc()
+		s.queryFailures.WithLabelValues(fleet).Inc()
 	} else {
 		s.lastCycleOK = true
 	}

@@ -29,7 +29,7 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	region := h.regionFromRequest(r)
+	fleet := h.fleetFromRequest(r)
 	base := response.OKBase()
 
 	usage := WorkspaceUsageResponse{
@@ -37,8 +37,8 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 		PodPhases: make(map[string]float64),
 	}
 	m := map[string]string{"workspace": workspace}
-	if region != "" {
-		m["region"] = region
+	if fleet != "" {
+		m["fleet"] = fleet
 	}
 	queries := map[string]*float64{
 		fmt.Sprintf("sum(global_workspace_cpu_used_cores%s)", matchers(m)):     &usage.CPUUsedCores,
@@ -77,7 +77,7 @@ func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 
 // WorkspaceClusterItem describes resource usage for a single cluster within a workspace.
 type WorkspaceClusterItem struct {
-	Region           string             `json:"region"`
+	Fleet            string             `json:"fleet"`
 	Zone             string             `json:"zone"`
 	Cluster          string             `json:"cluster"`
 	CPUUsedCores     float64            `json:"cpuUsedCores"`
@@ -107,15 +107,15 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 	}
 
 	ctx := r.Context()
-	region := h.regionFromRequest(r)
+	fleet := h.fleetFromRequest(r)
 	base := response.OKBase()
 
 	m := map[string]string{"workspace": workspace}
-	if region != "" {
-		m["region"] = region
+	if fleet != "" {
+		m["fleet"] = fleet
 	}
 
-	// Each metric is grouped by region, zone, cluster so we can build a per-cluster view.
+	// Each metric is grouped by fleet, zone, cluster so we can build a per-cluster view.
 	metricMap := map[string]func(item *WorkspaceClusterItem, v float64){
 		"global_workspace_cpu_used_cores":     func(item *WorkspaceClusterItem, v float64) { item.CPUUsedCores = v },
 		"global_workspace_memory_used_bytes":  func(item *WorkspaceClusterItem, v float64) { item.MemoryUsedBytes = v },
@@ -131,14 +131,14 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 	user := userFromRequest(r)
 
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (region, zone, cluster) (%s%s)", metric, matchers(m))
+		expr := fmt.Sprintf("sum by (fleet, zone, cluster) (%s%s)", metric, matchers(m))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
 			continue
 		}
 		for _, s := range samples {
-			regionName := s.Metric["region"]
+			regionName := s.Metric["fleet"]
 			cluster := s.Metric["cluster"]
 			if cluster == "" {
 				cluster = "unknown"
@@ -146,14 +146,14 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 			if regionName == "" {
 				regionName = "unknown"
 			}
-			if user != nil && !user.Admin && !user.CanSeeRegion(regionName) {
+			if user != nil && !user.Admin && !user.CanSeeFleet(regionName) {
 				continue
 			}
 
 			key := regionName + "/" + cluster
 			if items[key] == nil {
 				items[key] = &WorkspaceClusterItem{
-					Region:    regionName,
+					Fleet:     regionName,
 					Zone:      s.Metric["zone"],
 					Cluster:   cluster,
 					PodPhases: make(map[string]float64),
@@ -164,13 +164,13 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	// Aggregate pod phases per (region, cluster) within the workspace.
-	phaseExpr := fmt.Sprintf("sum by (region, zone, cluster, phase) (global_pod_phase%s)", matchers(m))
+	// Aggregate pod phases per (fleet, cluster) within the workspace.
+	phaseExpr := fmt.Sprintf("sum by (fleet, zone, cluster, phase) (global_pod_phase%s)", matchers(m))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {
 		for _, s := range phaseSamples {
-			regionName := s.Metric["region"]
+			regionName := s.Metric["fleet"]
 			cluster := s.Metric["cluster"]
 			if cluster == "" {
 				cluster = "unknown"
@@ -178,14 +178,14 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 			if regionName == "" {
 				regionName = "unknown"
 			}
-			if user != nil && !user.Admin && !user.CanSeeRegion(regionName) {
+			if user != nil && !user.Admin && !user.CanSeeFleet(regionName) {
 				continue
 			}
 
 			key := regionName + "/" + cluster
 			if items[key] == nil {
 				items[key] = &WorkspaceClusterItem{
-					Region:    regionName,
+					Fleet:     regionName,
 					Zone:      s.Metric["zone"],
 					Cluster:   cluster,
 					PodPhases: make(map[string]float64),

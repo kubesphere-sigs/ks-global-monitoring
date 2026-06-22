@@ -1,4 +1,4 @@
-// Package config loads and validates Region Adapter configuration.
+// Package config loads and validates fleet adapter configuration.
 //
 // Field set follows region-adapter-spec.md §7.1. Required fields are validated
 // on load and the loader fails fast rather than silently defaulting them.
@@ -12,15 +12,15 @@ import (
 
 // Config is the Region Adapter runtime configuration.
 type Config struct {
-	// Region is the Region identity used as the `region` label value.
-	// Source: region-adapter-spec.md §7.1. Env: REGION_ADAPTER_REGION.
-	Region string `yaml:"region"`
+	// Fleet is the fleet identity used as the `fleet` label value.
+	// Source: region-adapter-spec.md §7.1. Env: REGION_ADAPTER_FLEET.
+	Fleet string `yaml:"fleet"`
 
-	// QueryBackendType identifies the Region unified monitoring query backend.
+	// QueryBackendType identifies the fleet unified monitoring query backend.
 	// Env: REGION_ADAPTER_QUERY_BACKEND_TYPE.
 	QueryBackendType string `yaml:"query_backend_type"`
 
-	// PrometheusBaseURL is the base URL of the Region unified monitoring query
+	// PrometheusBaseURL is the base URL of the fleet unified monitoring query
 	// layer (Prometheus/Thanos-compatible). Env: REGION_ADAPTER_PROMETHEUS_BASE_URL.
 	PrometheusBaseURL string `yaml:"prometheus_base_url"`
 
@@ -53,8 +53,8 @@ type Config struct {
 // that durations are positive where required. Required fields are never
 // defaulted — they fail fast here.
 func (c *Config) Validate() error {
-	if c.Region == "" {
-		return errors.New("config: region is required")
+	if c.Fleet == "" {
+		return errors.New("config: fleet is required")
 	}
 	if c.PrometheusBaseURL == "" {
 		return errors.New("config: prometheus_base_url is required")

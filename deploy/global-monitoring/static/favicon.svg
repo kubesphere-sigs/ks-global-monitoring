@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
   <title>Global Monitoring</title>
-  <desc>A global monitoring plane receiving regional signals and presenting a unified health pulse.</desc>
+  <desc>A global monitoring plane receiving fleet-scoped signals and presenting a unified health pulse.</desc>
   <defs>
     <linearGradient id="background" x1="24" y1="18" x2="177" y2="183" gradientUnits="userSpaceOnUse">
       <stop stop-color="#176B9D"/>

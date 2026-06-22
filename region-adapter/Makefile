@@ -37,7 +37,7 @@ helm-lint:
 
 helm-template:
 	helm template test-release $(CHART_DIR) \
-	  --set config.region=region-a \
+	  --set config.fleet=fleet-a \
 	  --set config.prometheusBaseURL=http://thanos-query.kubesphere-monitoring-system.svc:9090 \
 	  --set 'config.metricGroups[0]=platform_overview' \
 	  --set 'config.metricGroups[1]=zone_resources' \

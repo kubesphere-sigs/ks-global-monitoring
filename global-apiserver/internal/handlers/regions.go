@@ -7,8 +7,8 @@ import (
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
-// RegionItem describes a Region in the ListRegions response.
-type RegionItem struct {
+// FleetItem describes a fleet in the ListFleets response.
+type FleetItem struct {
 	Name              string          `json:"name"`
 	DisplayName       string          `json:"displayName"`
 	Connected         bool            `json:"connected"`
@@ -19,73 +19,73 @@ type RegionItem struct {
 	Status            response.Status `json:"status"`
 }
 
-// ListRegionsResponse is the response for ListRegions.
-type ListRegionsResponse struct {
+// ListFleetsResponse is the response for ListFleets.
+type ListFleetsResponse struct {
 	response.Base
-	Items []RegionItem `json:"items"`
+	Items []FleetItem `json:"items"`
 }
 
-// ListRegions returns visible Regions with monitoring status.
-// Regions are discovered from the data in Global Prometheus.
-func (h *Handlers) ListRegions(w http.ResponseWriter, r *http.Request) {
-	if !requireAnyRegion(w, r) {
+// ListFleets returns visible fleets with monitoring status.
+// Fleets are discovered from the data in Global Prometheus.
+func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
+	if !requireAnyFleet(w, r) {
 		return
 	}
 	ctx := r.Context()
 	base := response.OKBase()
 
-	// Discover all regions that have data in Global Prometheus.
-	regionSamples, err := h.instant(ctx, "count by (region) (global_region_cluster_total)")
-	if err != nil || len(regionSamples) == 0 {
-		response.JSON(w, http.StatusOK, ListRegionsResponse{
+	// Discover all fleets that have data in Global Prometheus.
+	fleetSamples, err := h.instant(ctx, "count by (fleet) (global_fleet_cluster_total)")
+	if err != nil || len(fleetSamples) == 0 {
+		response.JSON(w, http.StatusOK, ListFleetsResponse{
 			Base:  base,
-			Items: []RegionItem{},
+			Items: []FleetItem{},
 		})
 		return
 	}
 
-	// Build a set of active regions.
-	regionNames := make([]string, 0, len(regionSamples))
-	for _, s := range regionSamples {
-		if name := s.Metric["region"]; name != "" {
-			regionNames = append(regionNames, name)
+	// Build a set of active fleets.
+	fleetNames := make([]string, 0, len(fleetSamples))
+	for _, s := range fleetSamples {
+		if name := s.Metric["fleet"]; name != "" {
+			fleetNames = append(fleetNames, name)
 		}
 	}
-	if len(regionNames) == 0 {
-		response.JSON(w, http.StatusOK, ListRegionsResponse{
+	if len(fleetNames) == 0 {
+		response.JSON(w, http.StatusOK, ListFleetsResponse{
 			Base:  base,
-			Items: []RegionItem{},
+			Items: []FleetItem{},
 		})
 		return
 	}
 
-	// Query adapter health across all regions.
+	// Query adapter health across all fleets.
 	upIndex := make(map[string]bool)
-	upSamples, _ := h.instant(ctx, "global_region_adapter_up")
+	upSamples, _ := h.instant(ctx, "global_fleet_adapter_up")
 	for _, s := range upSamples {
-		if name := s.Metric["region"]; name != "" && s.Value > 0 {
+		if name := s.Metric["fleet"]; name != "" && s.Value > 0 {
 			upIndex[name] = true
 		}
 	}
 
-	// Query data freshness across all regions.
+	// Query data freshness across all fleets.
 	freshnessIndex := make(map[string]int64)
-	freshSamples, _ := h.instant(ctx, "global_region_adapter_last_successful_collect_timestamp_seconds")
+	freshSamples, _ := h.instant(ctx, "global_fleet_adapter_last_successful_collect_timestamp_seconds")
 	for _, s := range freshSamples {
-		if name := s.Metric["region"]; name != "" {
+		if name := s.Metric["fleet"]; name != "" {
 			freshnessIndex[name] = int64(s.Value)
 		}
 	}
 
-	// Build region list.
+	// Build fleet list.
 	now := time.Now().Unix()
-	items := make([]RegionItem, 0, len(regionNames))
+	items := make([]FleetItem, 0, len(fleetNames))
 	user := userFromRequest(r)
-	for _, name := range regionNames {
-		if user != nil && !user.Admin && !user.CanSeeRegion(name) {
+	for _, name := range fleetNames {
+		if user != nil && !user.Admin && !user.CanSeeFleet(name) {
 			continue
 		}
-		item := RegionItem{
+		item := FleetItem{
 			Name:              name,
 			DisplayName:       name,
 			MonitoringEnabled: true,
@@ -110,5 +110,5 @@ func (h *Handlers) ListRegions(w http.ResponseWriter, r *http.Request) {
 		items = append(items, item)
 	}
 
-	response.JSON(w, http.StatusOK, ListRegionsResponse{Base: base, Items: items})
+	response.JSON(w, http.StatusOK, ListFleetsResponse{Base: base, Items: items})
 }

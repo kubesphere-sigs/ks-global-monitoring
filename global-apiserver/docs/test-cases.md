@@ -14,18 +14,18 @@ make generate-api-docs
 1. `GET /kapis/global-monitoring/v1alpha1/overview`
    Headers:
    - `X-Global-User: postman`
-   - `X-Global-Regions: region-28,region-31`
+   - `X-Global-Fleets: fleet-28,fleet-31`
    Expected:
    - HTTP `200`
    - JSON body with `status=healthy`
    - non-empty overview fields such as `cpuUsageCores`
 
-2. `GET /kapis/global-monitoring/v1alpha1/regions/region-28/clusters/host/nodes`
+2. `GET /kapis/global-monitoring/v1alpha1/fleets/fleet-28/clusters/host/nodes`
    Expected:
    - HTTP `200`
    - `items` contains at least one node
 
-3. `GET /kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters?region=region-28`
+3. `GET /kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters?fleet=fleet-28`
    Expected:
    - HTTP `200`
    - `items` grouped by cluster
@@ -38,21 +38,21 @@ make generate-api-docs
    Expected:
    - HTTP `401`
 
-2. Missing visible Regions
+2. Missing visible Fleets
    Headers:
    - `X-Global-User: postman`
-   - `X-Global-Regions:` empty
+   - `X-Global-Fleets:` empty
    Request:
    - `GET /kapis/global-monitoring/v1alpha1/overview`
    Expected:
    - HTTP `403`
-   - `message=no visible regions`
+   - `message=no visible fleets`
 
-3. Invisible Region
+3. Invisible Fleet
    Headers:
-   - `X-Global-Regions: region-31`
+   - `X-Global-Fleets: fleet-31`
    Request:
-   - `GET /kapis/global-monitoring/v1alpha1/regions/region-28/overview`
+   - `GET /kapis/global-monitoring/v1alpha1/fleets/fleet-28/overview`
    Expected:
    - HTTP `403`
 
@@ -60,17 +60,17 @@ make generate-api-docs
 
 1. Missing required workspace query
    Request:
-   - `GET /kapis/global-monitoring/v1alpha1/namespaces/kube-system/usage?region=region-28`
+   - `GET /kapis/global-monitoring/v1alpha1/namespaces/kube-system/usage?fleet=fleet-28`
    Expected:
    - HTTP `400`
    - `message=workspace query parameter is required`
 
-2. Missing required region query
+2. Missing required fleet query
    Request:
    - `GET /kapis/global-monitoring/v1alpha1/namespaces/kube-system/usage?workspace=system-workspace`
    Expected:
    - HTTP `400`
-   - `message=region query parameter is required`
+   - `message=fleet query parameter is required`
 
 3. Unsupported ranking scope
    Request:
@@ -96,5 +96,5 @@ make generate-api-docs
 2. `GET /kapis/global-monitoring/v1alpha1/status`
    Expected:
    - `globalPrometheusReady=true`
-   - `regions` list includes all visible Regions
-   - `staleRegions` and `failingRegions` are explainable from adapter metrics
+   - `fleets` list includes all visible Fleets
+   - `staleFleets` and `failingFleets` are explainable from adapter metrics

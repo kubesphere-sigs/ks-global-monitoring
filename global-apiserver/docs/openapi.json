@@ -18,11 +18,11 @@
     },
     {
       "name": "Overview",
-      "description": "Cross-Region or Region-level summary views."
+      "description": "Cross-Fleet or Fleet-level summary views."
     },
     {
-      "name": "Regions",
-      "description": "Region discovery and Region-scoped summary resources."
+      "name": "Fleets",
+      "description": "Fleet discovery and Fleet-scoped summary resources."
     },
     {
       "name": "Nodes",
@@ -42,7 +42,7 @@
     },
     {
       "name": "Namespaces",
-      "description": "Namespace usage and Region namespace listing APIs."
+      "description": "Namespace usage and Fleet namespace listing APIs."
     },
     {
       "name": "Resources",
@@ -50,46 +50,18 @@
     },
     {
       "name": "Status",
-      "description": "Global dependency health and Region freshness status."
+      "description": "Global dependency health and Fleet freshness status."
     }
   ],
   "paths": {
-    "/kapis/global-monitoring/v1alpha1/healthz": {
+    "/kapis/global-monitoring/v1alpha1/fleets": {
       "get": {
         "tags": [
-          "Health"
+          "Fleets"
         ],
-        "summary": "Healthz",
-        "description": "Liveness probe. Returns plain text `ok` when the process is running.",
-        "operationId": "healthz",
-        "responses": {
-          "200": {
-            "description": "Plain text success response.",
-            "content": {
-              "text/plain": {
-                "example": "ok"
-              }
-            }
-          },
-          "503": {
-            "description": "Readiness failure when Prometheus is unreachable.",
-            "content": {
-              "text/plain": {
-                "example": "not ready: prometheus unreachable"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage": {
-      "get": {
-        "tags": [
-          "Namespaces"
-        ],
-        "summary": "Namespace Usage",
-        "description": "Namespace aggregated usage summary. Both `workspace` and `region` query parameters are required because the same namespace name may appear in multiple workspaces or Regions.",
-        "operationId": "namespaceUsage",
+        "summary": "List Fleets",
+        "description": "Lists Fleets visible to the current caller. Fleet discovery comes from metrics already stored in Global Prometheus.",
+        "operationId": "listFleets",
         "parameters": [
           {
             "name": "X-Global-User",
@@ -101,152 +73,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
-          {
-            "name": "namespace",
-            "in": "path",
-            "required": true,
-            "description": "Namespace name.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "kube-system"
-          },
-          {
-            "name": "workspace",
-            "in": "query",
-            "required": true,
-            "description": "Workspace that owns the namespace.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "region",
-            "in": "query",
-            "required": true,
-            "description": "Region that contains the namespace.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "region-28"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Namespace usage summary.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NamespaceUsageResponse"
-                },
-                "example": {
-                  "namespace": "kube-system",
-                  "podPhases": {
-                    "Pending": 1,
-                    "Running": 9
-                  },
-                  "podTotal": 10,
-                  "region": "region-28",
-                  "status": "healthy",
-                  "workspace": "system-workspace"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "workspace query parameter is required",
-                  "status": "healthy",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access region region-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/overview": {
-      "get": {
-        "tags": [
-          "Overview"
-        ],
-        "summary": "Global Overview",
-        "description": "Aggregated overview across all visible Regions. Requires at least one visible Region in the forwarded auth headers.",
-        "operationId": "globalOverview",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Regions",
-            "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -269,344 +102,32 @@
         ],
         "responses": {
           "200": {
-            "description": "Cross-Region overview payload.",
+            "description": "Visible Fleet list with freshness information.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegionOverviewResponse"
-                },
-                "example": {
-                  "clusterTotal": 1,
-                  "cpuCapacityCores": 7.6,
-                  "cpuUsageCores": 0.4323,
-                  "cronJobTotal": 3,
-                  "daemonSetTotal": 3,
-                  "deploymentTotal": 18,
-                  "jobTotal": 192,
-                  "memoryCapacityBytes": 15400210625,
-                  "memoryUsageBytes": 4252766208,
-                  "namespaceTotal": 10,
-                  "nodeReadyTotal": 1,
-                  "nodeTotal": 1,
-                  "podPhases": {
-                    "Pending": 1,
-                    "Running": 51
-                  },
-                  "podTotal": 52,
-                  "pvcTotal": 73,
-                  "region": "all-regions",
-                  "routeTotal": 17,
-                  "runningPodTotal": 51,
-                  "serviceTotal": 423,
-                  "statefulSetTotal": 4,
-                  "status": "healthy",
-                  "storageCapacityBytes": 0,
-                  "storageUsageBytes": 0,
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "workspace query parameter is required",
-                  "status": "healthy",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access region region-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/rankings": {
-      "get": {
-        "tags": [
-          "Rankings"
-        ],
-        "summary": "Rankings",
-        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
-        "operationId": "rankings",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Regions",
-            "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "region-28,region-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
-          {
-            "name": "scope",
-            "in": "query",
-            "required": true,
-            "description": "Ranking scope: `cluster`, `workspace`, or `namespace`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "cluster"
-          },
-          {
-            "name": "metric",
-            "in": "query",
-            "required": true,
-            "description": "Ranking metric: `cpu` or `memory`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "cpu"
-          },
-          {
-            "name": "region",
-            "in": "query",
-            "description": "Optional Region filter. Required for namespace-only views when you want a single Region.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "region-28"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "description": "Maximum number of items to return. Defaults to 10.",
-            "schema": {
-              "type": "integer"
-            },
-            "example": 5
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Top-N ranking results.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RankingsResponse"
-                },
-                "example": {
-                  "items": [
-                    {
-                      "name": "host",
-                      "region": "region-28",
-                      "unit": "cores",
-                      "value": 0.4323,
-                      "zone": "host"
-                    },
-                    {
-                      "name": "host",
-                      "region": "region-31",
-                      "unit": "cores",
-                      "value": 0.4533,
-                      "zone": "host"
-                    }
-                  ],
-                  "metric": "cpu",
-                  "scope": "cluster",
-                  "status": "healthy"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "workspace query parameter is required",
-                  "status": "healthy",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access region region-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/readyz": {
-      "get": {
-        "tags": [
-          "Health"
-        ],
-        "summary": "Readyz",
-        "description": "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
-        "operationId": "readyz",
-        "responses": {
-          "200": {
-            "description": "Plain text success response.",
-            "content": {
-              "text/plain": {
-                "example": "ok"
-              }
-            }
-          },
-          "503": {
-            "description": "Readiness failure when Prometheus is unreachable.",
-            "content": {
-              "text/plain": {
-                "example": "not ready: prometheus unreachable"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/regions": {
-      "get": {
-        "tags": [
-          "Regions"
-        ],
-        "summary": "List Regions",
-        "description": "Lists Regions visible to the current caller. Region discovery comes from metrics already stored in Global Prometheus.",
-        "operationId": "listRegions",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Regions",
-            "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "region-28,region-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Visible Region list with freshness information.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListRegionsResponse"
+                  "$ref": "#/components/schemas/ListFleetsResponse"
                 },
                 "example": {
                   "items": [
                     {
                       "adapterUp": true,
                       "connected": true,
-                      "displayName": "region-28",
+                      "displayName": "fleet-28",
                       "freshnessSeconds": 45,
                       "lastDataTimestamp": 1782098089,
                       "monitoringEnabled": true,
-                      "name": "region-28",
+                      "name": "fleet-28",
                       "status": "healthy"
                     },
                     {
                       "adapterUp": true,
                       "connected": true,
-                      "displayName": "region-31",
+                      "displayName": "fleet-31",
                       "freshnessSeconds": 46,
                       "lastDataTimestamp": 1782098088,
                       "monitoringEnabled": true,
-                      "name": "region-31",
+                      "name": "fleet-31",
                       "status": "healthy"
                     }
                   ],
@@ -639,14 +160,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -656,13 +177,13 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/clusters": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/clusters": {
       "get": {
         "tags": [
-          "Regions"
+          "Fleets"
         ],
         "summary": "List Clusters",
-        "description": "Lists per-cluster resource summaries inside one Region.",
+        "description": "Lists per-cluster resource summaries inside one Fleet.",
         "operationId": "listClusters",
         "parameters": [
           {
@@ -675,13 +196,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -702,14 +223,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           }
         ],
         "responses": {
@@ -758,14 +279,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -775,13 +296,13 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/clusters/{cluster}/nodes": {
       "get": {
         "tags": [
           "Nodes"
         ],
         "summary": "List Cluster Nodes",
-        "description": "Lists node summaries for a specific cluster inside a Region.",
+        "description": "Lists node summaries for a specific cluster inside a Fleet.",
         "operationId": "listClusterNodes",
         "parameters": [
           {
@@ -794,13 +315,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -821,14 +342,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "cluster",
@@ -887,14 +408,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -904,7 +425,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/control-plane": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/control-plane": {
       "get": {
         "tags": [
           "ControlPlane"
@@ -923,13 +444,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -950,14 +471,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "zone",
@@ -1033,14 +554,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1050,7 +571,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces": {
       "get": {
         "tags": [
           "Namespaces"
@@ -1069,13 +590,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1096,14 +617,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "workspace",
@@ -1136,8 +657,8 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "fleet": "fleet-28",
                       "namespace": "kube-system",
-                      "region": "region-28",
                       "workspace": "system-workspace",
                       "zone": "host"
                     }
@@ -1172,14 +693,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1189,7 +710,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces/{namespace}/daemonsets": {
       "get": {
         "tags": [
           "Resources"
@@ -1208,13 +729,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1235,14 +756,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "namespace",
@@ -1268,8 +789,8 @@
                     {
                       "cluster": "host",
                       "daemonset": "kube-proxy",
+                      "fleet": "fleet-28",
                       "namespace": "kube-system",
-                      "region": "region-28",
                       "replicasDesired": 1,
                       "replicasReady": 1,
                       "zone": "host"
@@ -1305,14 +826,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1322,7 +843,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces/{namespace}/deployments": {
       "get": {
         "tags": [
           "Resources"
@@ -1341,13 +862,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1368,14 +889,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "namespace",
@@ -1401,8 +922,8 @@
                     {
                       "cluster": "host",
                       "deployment": "coredns",
+                      "fleet": "fleet-28",
                       "namespace": "kube-system",
-                      "region": "region-28",
                       "replicasAvailable": 2,
                       "replicasDesired": 2,
                       "replicasReady": 2,
@@ -1439,14 +960,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1456,13 +977,13 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces/{namespace}/pods": {
       "get": {
         "tags": [
           "Resources"
         ],
         "summary": "List Pods",
-        "description": "Lists pods for one namespace inside one Region. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
+        "description": "Lists pods for one namespace inside one Fleet. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
         "operationId": "listPods",
         "parameters": [
           {
@@ -1475,13 +996,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1502,14 +1023,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "namespace",
@@ -1534,11 +1055,11 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "fleet": "fleet-28",
                       "namespace": "kube-system",
                       "node": "i-bthds8e2",
                       "phase": "Running",
                       "pod": "kube-apiserver-i-bthds8e2",
-                      "region": "region-28",
                       "restartCount": 0,
                       "zone": "host"
                     }
@@ -1573,14 +1094,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1590,7 +1111,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces/{namespace}/statefulsets": {
       "get": {
         "tags": [
           "Resources"
@@ -1609,13 +1130,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1636,14 +1157,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "namespace",
@@ -1668,8 +1189,8 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "fleet": "fleet-28",
                       "namespace": "kubesphere-logging-system",
-                      "region": "region-28",
                       "replicasDesired": 1,
                       "replicasReady": 1,
                       "statefulset": "vector-aggregator",
@@ -1706,14 +1227,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1723,7 +1244,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/namespaces/{namespace}/workloads": {
       "get": {
         "tags": [
           "Resources"
@@ -1742,13 +1263,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1769,14 +1290,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "namespace",
@@ -1801,10 +1322,10 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "fleet": "fleet-28",
                       "kind": "Deployment",
                       "name": "coredns",
                       "namespace": "kube-system",
-                      "region": "region-28",
                       "zone": "host"
                     }
                   ],
@@ -1838,14 +1359,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1855,7 +1376,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/nodes/{node}": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/nodes/{node}": {
       "get": {
         "tags": [
           "Nodes"
@@ -1874,13 +1395,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -1901,14 +1422,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           },
           {
             "name": "node",
@@ -1923,7 +1444,7 @@
           {
             "name": "cluster",
             "in": "query",
-            "description": "Optional cluster filter. Strongly recommended in multi-cluster Regions.",
+            "description": "Optional cluster filter. Strongly recommended in multi-cluster Fleets.",
             "schema": {
               "type": "string"
             },
@@ -1980,14 +1501,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -1997,14 +1518,14 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/overview": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/overview": {
       "get": {
         "tags": [
           "Overview"
         ],
-        "summary": "Region Overview",
-        "description": "Returns one Region overview. The `region` path value must also be included in the caller's `X-Global-Regions` visibility scope.",
-        "operationId": "regionOverview",
+        "summary": "Fleet Overview",
+        "description": "Returns one Fleet overview. The `fleet` path value must also be included in the caller's `X-Global-Fleets` visibility scope.",
+        "operationId": "fleetOverview",
         "parameters": [
           {
             "name": "X-Global-User",
@@ -2016,13 +1537,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -2043,23 +1564,23 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name, for example `region-28`.",
+            "description": "Fleet name, for example `fleet-28`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           }
         ],
         "responses": {
           "200": {
-            "description": "Region overview payload.",
+            "description": "Fleet overview payload.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegionOverviewResponse"
+                  "$ref": "#/components/schemas/FleetOverviewResponse"
                 },
                 "example": {
                   "clusterTotal": 1,
@@ -2068,6 +1589,7 @@
                   "cronJobTotal": 3,
                   "daemonSetTotal": 3,
                   "deploymentTotal": 18,
+                  "fleet": "fleet-28",
                   "jobTotal": 192,
                   "memoryCapacityBytes": 15400210625,
                   "memoryUsageBytes": 4252766208,
@@ -2080,7 +1602,6 @@
                   },
                   "podTotal": 52,
                   "pvcTotal": 73,
-                  "region": "region-28",
                   "routeTotal": 17,
                   "runningPodTotal": 51,
                   "serviceTotal": 423,
@@ -2117,14 +1638,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -2134,13 +1655,13 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/regions/{region}/zones": {
+    "/kapis/global-monitoring/v1alpha1/fleets/{fleet}/zones": {
       "get": {
         "tags": [
-          "Regions"
+          "Fleets"
         ],
         "summary": "List Zones",
-        "description": "Lists per-zone resource summaries inside one Region.",
+        "description": "Lists per-zone resource summaries inside one Fleet.",
         "operationId": "listZones",
         "parameters": [
           {
@@ -2153,13 +1674,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -2180,14 +1701,14 @@
             "example": "system-workspace:kube-system,kubesphere-system"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "path",
             "required": true,
-            "description": "Region name.",
+            "description": "Fleet name.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           }
         ],
         "responses": {
@@ -2235,17 +1756,496 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Healthz",
+        "description": "Liveness probe. Returns plain text `ok` when the process is running.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage": {
+      "get": {
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "Namespace Usage",
+        "description": "Namespace aggregated usage summary. Both `workspace` and `fleet` query parameters are required because the same namespace name may appear in multiple workspaces or Fleets.",
+        "operationId": "namespaceUsage",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Fleets",
+            "in": "header",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "description": "Workspace that owns the namespace.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "fleet",
+            "in": "query",
+            "required": true,
+            "description": "Fleet that contains the namespace.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace usage summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceUsageResponse"
+                },
+                "example": {
+                  "fleet": "fleet-28",
+                  "namespace": "kube-system",
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 9
+                  },
+                  "podTotal": 10,
+                  "status": "healthy",
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access fleet fleet-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Global Overview",
+        "description": "Aggregated overview across all visible Fleets. Requires at least one visible Fleet in the forwarded auth headers.",
+        "operationId": "globalOverview",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Fleets",
+            "in": "header",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cross-Fleet overview payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOverviewResponse"
+                },
+                "example": {
+                  "clusterTotal": 1,
+                  "cpuCapacityCores": 7.6,
+                  "cpuUsageCores": 0.4323,
+                  "cronJobTotal": 3,
+                  "daemonSetTotal": 3,
+                  "deploymentTotal": 18,
+                  "fleet": "all-fleets",
+                  "jobTotal": 192,
+                  "memoryCapacityBytes": 15400210625,
+                  "memoryUsageBytes": 4252766208,
+                  "namespaceTotal": 10,
+                  "nodeReadyTotal": 1,
+                  "nodeTotal": 1,
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 51
+                  },
+                  "podTotal": 52,
+                  "pvcTotal": 73,
+                  "routeTotal": 17,
+                  "runningPodTotal": 51,
+                  "serviceTotal": 423,
+                  "statefulSetTotal": 4,
+                  "status": "healthy",
+                  "storageCapacityBytes": 0,
+                  "storageUsageBytes": 0,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access fleet fleet-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/rankings": {
+      "get": {
+        "tags": [
+          "Rankings"
+        ],
+        "summary": "Rankings",
+        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
+        "operationId": "rankings",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Fleets",
+            "in": "header",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "description": "Ranking scope: `cluster`, `workspace`, or `namespace`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "Ranking metric: `cpu` or `memory`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpu"
+          },
+          {
+            "name": "fleet",
+            "in": "query",
+            "description": "Optional Fleet filter. Required for namespace-only views when you want a single Fleet.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-N ranking results.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "fleet": "fleet-28",
+                      "name": "host",
+                      "unit": "cores",
+                      "value": 0.4323,
+                      "zone": "host"
+                    },
+                    {
+                      "fleet": "fleet-31",
+                      "name": "host",
+                      "unit": "cores",
+                      "value": 0.4533,
+                      "zone": "host"
+                    }
+                  ],
+                  "metric": "cpu",
+                  "scope": "cluster",
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access fleet fleet-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readyz",
+        "description": "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
               }
             }
           }
@@ -2258,7 +2258,7 @@
           "Status"
         ],
         "summary": "Monitoring Status",
-        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Region-by-Region freshness summary for all visible Regions.",
+        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all visible Fleets.",
         "operationId": "monitoringStatus",
         "parameters": [
           {
@@ -2271,13 +2271,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -2307,31 +2307,31 @@
                   "$ref": "#/components/schemas/MonitoringStatusResponse"
                 },
                 "example": {
-                  "failingRegions": 0,
-                  "globalPrometheusReady": true,
-                  "regions": [
+                  "failingFleets": 0,
+                  "fleets": [
                     {
                       "adapterUp": true,
                       "connected": true,
-                      "displayName": "region-28",
+                      "displayName": "fleet-28",
                       "freshnessSeconds": 45,
                       "lastDataTimestamp": 1782098089,
                       "monitoringEnabled": true,
-                      "name": "region-28",
+                      "name": "fleet-28",
                       "status": "healthy"
                     },
                     {
                       "adapterUp": true,
                       "connected": true,
-                      "displayName": "region-31",
+                      "displayName": "fleet-31",
                       "freshnessSeconds": 46,
                       "lastDataTimestamp": 1782098088,
                       "monitoringEnabled": true,
-                      "name": "region-31",
+                      "name": "fleet-31",
                       "status": "healthy"
                     }
                   ],
-                  "staleRegions": 0,
+                  "globalPrometheusReady": true,
+                  "staleFleets": 0,
                   "status": "healthy",
                   "timestamp": 1782098089
                 }
@@ -2362,14 +2362,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -2385,7 +2385,7 @@
           "Workspaces"
         ],
         "summary": "Workspace Cluster Usage",
-        "description": "Workspace usage broken down by Region and cluster. This is the recommended API for workspace-level cluster comparison pages.",
+        "description": "Workspace usage broken down by Fleet and cluster. This is the recommended API for workspace-level cluster comparison pages.",
         "operationId": "workspaceClusterUsage",
         "parameters": [
           {
@@ -2398,13 +2398,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -2435,13 +2435,13 @@
             "example": "system-workspace"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "query",
-            "description": "Optional Region filter.",
+            "description": "Optional Fleet filter.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           }
         ],
         "responses": {
@@ -2457,7 +2457,7 @@
                     {
                       "cluster": "host",
                       "cpuUsedCores": 0.4323,
-                      "region": "region-28",
+                      "fleet": "fleet-28",
                       "zone": "host"
                     }
                   ],
@@ -2491,14 +2491,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -2514,7 +2514,7 @@
           "Workspaces"
         ],
         "summary": "Workspace Usage",
-        "description": "Workspace aggregated usage summary. Optional `region` narrows the workspace view to a single Region.",
+        "description": "Workspace aggregated usage summary. Optional `fleet` narrows the workspace view to a single Fleet.",
         "operationId": "workspaceUsage",
         "parameters": [
           {
@@ -2527,13 +2527,13 @@
             "example": "postman"
           },
           {
-            "name": "X-Global-Regions",
+            "name": "X-Global-Fleets",
             "in": "header",
-            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28,region-31"
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "X-Global-Workspaces",
@@ -2564,13 +2564,13 @@
             "example": "system-workspace"
           },
           {
-            "name": "region",
+            "name": "fleet",
             "in": "query",
-            "description": "Optional Region filter.",
+            "description": "Optional Fleet filter.",
             "schema": {
               "type": "string"
             },
-            "example": "region-28"
+            "example": "fleet-28"
           }
         ],
         "responses": {
@@ -2618,14 +2618,14 @@
             }
           },
           "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Base"
                 },
                 "example": {
-                  "message": "no permission to access region region-28",
+                  "message": "no permission to access fleet fleet-28",
                   "status": "no_permission",
                   "updatedAt": 1782098089
                 }
@@ -2642,7 +2642,7 @@
         "properties": {
           "message": {
             "description": "Optional detail message.",
-            "example": "no visible regions",
+            "example": "no visible fleets",
             "type": "string"
           },
           "status": {
@@ -2928,14 +2928,14 @@
             "example": "kube-proxy",
             "type": "string"
           },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
           "namespace": {
             "description": "Namespace name.",
             "example": "kube-system",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
             "type": "string"
           },
           "replicasDesired": {
@@ -2977,14 +2977,14 @@
             "example": "coredns",
             "type": "string"
           },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
           "namespace": {
             "description": "Namespace name.",
             "example": "kube-system",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
             "type": "string"
           },
           "replicasAvailable": {
@@ -3019,679 +3019,21 @@
         ],
         "type": "object"
       },
-      "ListClusterNodesResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ClusterNodeItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items"
-        ],
-        "type": "object"
-      },
-      "ListClustersResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ClusterItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items"
-        ],
-        "type": "object"
-      },
-      "ListDaemonSetsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/DaemonSetItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total item count.",
-            "example": 3,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListDeploymentsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/DeploymentItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total item count.",
-            "example": 3,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListNamespacesResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NamespaceItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total matches before limit is applied.",
-            "example": 10,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListPodsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PodItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total item count.",
-            "example": 3,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListRegionsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/RegionItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items"
-        ],
-        "type": "object"
-      },
-      "ListStatefulSetsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/StatefulSetItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total item count.",
-            "example": 3,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListWorkloadsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/WorkloadItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "total": {
-            "description": "Total item count.",
-            "example": 3,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items",
-          "total"
-        ],
-        "type": "object"
-      },
-      "ListZonesResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ZoneItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items"
-        ],
-        "type": "object"
-      },
-      "MonitoringStatusResponse": {
-        "properties": {
-          "failingRegions": {
-            "description": "Number of failing Regions.",
-            "example": 0,
-            "type": "integer"
-          },
-          "globalPrometheusReady": {
-            "description": "Whether Global Prometheus is reachable.",
-            "example": true,
-            "type": "boolean"
-          },
-          "regions": {
-            "items": {
-              "$ref": "#/components/schemas/RegionItem"
-            },
-            "type": "array"
-          },
-          "staleRegions": {
-            "description": "Number of stale Regions.",
-            "example": 0,
-            "type": "integer"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "timestamp": {
-            "description": "Current timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "globalPrometheusReady",
-          "regions",
-          "staleRegions",
-          "failingRegions",
-          "timestamp"
-        ],
-        "type": "object"
-      },
-      "NamespaceItem": {
-        "properties": {
-          "cluster": {
-            "description": "Cluster name.",
-            "example": "host",
-            "type": "string"
-          },
-          "namespace": {
-            "description": "Namespace name.",
-            "example": "kube-system",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "workspace": {
-            "description": "Workspace name.",
-            "example": "system-workspace",
-            "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
-          }
-        },
-        "required": [
-          "namespace",
-          "workspace",
-          "cluster",
-          "region"
-        ],
-        "type": "object"
-      },
-      "NamespaceUsageResponse": {
-        "properties": {
-          "cpuUsedCores": {
-            "description": "Used CPU.",
-            "example": 0.1,
-            "type": "number"
-          },
-          "memoryUsedBytes": {
-            "description": "Used memory.",
-            "example": 123456789,
-            "type": "number"
-          },
-          "namespace": {
-            "description": "Namespace name.",
-            "example": "kube-system",
-            "type": "string"
-          },
-          "podPhases": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "example": {
-              "Pending": 1,
-              "Running": 9
-            },
-            "type": "object"
-          },
-          "podTotal": {
-            "description": "Pod count.",
-            "example": 10,
-            "type": "number"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
-            "type": "string"
-          },
-          "runningPodTotal": {
-            "description": "Running pod count.",
-            "example": 9,
-            "type": "number"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "storageUsedBytes": {
-            "description": "Used storage.",
-            "example": 0,
-            "type": "number"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "workloadTotal": {
-            "description": "Workload count.",
-            "example": 5,
-            "type": "number"
-          },
-          "workspace": {
-            "description": "Workspace name.",
-            "example": "system-workspace",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "namespace",
-          "workspace",
-          "region"
-        ],
-        "type": "object"
-      },
-      "NodeSummaryResponse": {
-        "properties": {
-          "cluster": {
-            "description": "Cluster name.",
-            "example": "host",
-            "type": "string"
-          },
-          "cpuAllocatableCores": {
-            "description": "Allocatable CPU.",
-            "example": 7.6,
-            "type": "number"
-          },
-          "cpuUsageCores": {
-            "description": "CPU usage.",
-            "example": 0.4323,
-            "type": "number"
-          },
-          "memoryAllocatableBytes": {
-            "description": "Allocatable memory.",
-            "example": 15400210625,
-            "type": "number"
-          },
-          "memoryUsageBytes": {
-            "description": "Memory usage.",
-            "example": 4252766208,
-            "type": "number"
-          },
-          "message": {
-            "description": "Optional detail message.",
-            "example": "",
-            "type": "string"
-          },
-          "node": {
-            "description": "Node name.",
-            "example": "i-bthds8e2",
-            "type": "string"
-          },
-          "nodeRole": {
-            "description": "Node role.",
-            "example": "worker",
-            "type": "string"
-          },
-          "podCapacity": {
-            "description": "Pod capacity.",
-            "example": 110,
-            "type": "number"
-          },
-          "podTotal": {
-            "description": "Pod count.",
-            "example": 52,
-            "type": "number"
-          },
-          "ready": {
-            "description": "Node readiness.",
-            "example": true,
-            "type": "boolean"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "node"
-        ],
-        "type": "object"
-      },
-      "PodItem": {
-        "properties": {
-          "cluster": {
-            "description": "Cluster name.",
-            "example": "host",
-            "type": "string"
-          },
-          "namespace": {
-            "description": "Namespace name.",
-            "example": "kube-system",
-            "type": "string"
-          },
-          "node": {
-            "description": "Node name.",
-            "example": "i-bthds8e2",
-            "type": "string"
-          },
-          "phase": {
-            "description": "Current pod phase.",
-            "example": "Running",
-            "type": "string"
-          },
-          "pod": {
-            "description": "Pod name.",
-            "example": "kube-apiserver-i-bthds8e2",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
-            "type": "string"
-          },
-          "restartCount": {
-            "description": "Restart count.",
-            "example": 0,
-            "type": "number"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
-          }
-        },
-        "required": [
-          "pod",
-          "namespace",
-          "phase"
-        ],
-        "type": "object"
-      },
-      "RankingItem": {
-        "properties": {
-          "name": {
-            "description": "Ranked object name.",
-            "example": "host",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Metric unit.",
-            "example": "cores",
-            "type": "string"
-          },
-          "value": {
-            "description": "Metric value.",
-            "example": 0.4323,
-            "type": "number"
-          },
-          "zone": {
-            "description": "Zone name when available.",
-            "example": "host",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "value",
-          "unit"
-        ],
-        "type": "object"
-      },
-      "RankingsResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/RankingItem"
-            },
-            "type": "array"
-          },
-          "metric": {
-            "description": "Ranking metric.",
-            "example": "cpu",
-            "type": "string"
-          },
-          "scope": {
-            "description": "Ranking scope.",
-            "example": "cluster",
-            "type": "string"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "scope",
-          "metric",
-          "items"
-        ],
-        "type": "object"
-      },
-      "RegionItem": {
+      "FleetItem": {
         "properties": {
           "adapterUp": {
-            "description": "Whether the Region adapter is currently healthy.",
+            "description": "Whether the Fleet adapter is currently healthy.",
             "example": true,
             "type": "boolean"
           },
           "connected": {
-            "description": "Whether the Region is connected.",
+            "description": "Whether the Fleet is connected.",
             "example": true,
             "type": "boolean"
           },
           "displayName": {
             "description": "Display name.",
-            "example": "region-28",
+            "example": "fleet-28",
             "type": "string"
           },
           "freshnessSeconds": {
@@ -3710,12 +3052,12 @@
             "type": "boolean"
           },
           "name": {
-            "description": "Region name.",
-            "example": "region-28",
+            "description": "Fleet name.",
+            "example": "fleet-28",
             "type": "string"
           },
           "status": {
-            "description": "Logical Region monitoring status.",
+            "description": "Logical Fleet monitoring status.",
             "example": "healthy",
             "type": "string"
           }
@@ -3730,7 +3072,7 @@
         ],
         "type": "object"
       },
-      "RegionOverviewResponse": {
+      "FleetOverviewResponse": {
         "properties": {
           "clusterTotal": {
             "description": "Cluster count.",
@@ -3874,6 +3216,664 @@
         ],
         "type": "object"
       },
+      "ListClusterNodesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterNodeItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListClustersResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListDaemonSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DaemonSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListDeploymentsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListFleetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FleetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListNamespacesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NamespaceItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total matches before limit is applied.",
+            "example": 10,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListPodsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PodItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListStatefulSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatefulSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListWorkloadsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListZonesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "MonitoringStatusResponse": {
+        "properties": {
+          "failingFleets": {
+            "description": "Number of failing Fleets.",
+            "example": 0,
+            "type": "integer"
+          },
+          "fleets": {
+            "items": {
+              "$ref": "#/components/schemas/FleetItem"
+            },
+            "type": "array"
+          },
+          "globalPrometheusReady": {
+            "description": "Whether Global Prometheus is reachable.",
+            "example": true,
+            "type": "boolean"
+          },
+          "staleFleets": {
+            "description": "Number of stale Fleets.",
+            "example": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "timestamp": {
+            "description": "Current timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "globalPrometheusReady",
+          "fleets",
+          "staleFleets",
+          "failingFleets",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "NamespaceItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "workspace",
+          "cluster",
+          "fleet"
+        ],
+        "type": "object"
+      },
+      "NamespaceUsageResponse": {
+        "properties": {
+          "cpuUsedCores": {
+            "description": "Used CPU.",
+            "example": 0.1,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory.",
+            "example": 123456789,
+            "type": "number"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 9
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 10,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 9,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "storageUsedBytes": {
+            "description": "Used storage.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 5,
+            "type": "number"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "namespace",
+          "workspace",
+          "fleet"
+        ],
+        "type": "object"
+      },
+      "NodeSummaryResponse": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuAllocatableCores": {
+            "description": "Allocatable CPU.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryAllocatableBytes": {
+            "description": "Allocatable memory.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "nodeRole": {
+            "description": "Node role.",
+            "example": "worker",
+            "type": "string"
+          },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "ready": {
+            "description": "Node readiness.",
+            "example": true,
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "node"
+        ],
+        "type": "object"
+      },
+      "PodItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "phase": {
+            "description": "Current pod phase.",
+            "example": "Running",
+            "type": "string"
+          },
+          "pod": {
+            "description": "Pod name.",
+            "example": "kube-apiserver-i-bthds8e2",
+            "type": "string"
+          },
+          "restartCount": {
+            "description": "Restart count.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod",
+          "namespace",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "RankingItem": {
+        "properties": {
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "name": {
+            "description": "Ranked object name.",
+            "example": "host",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Metric unit.",
+            "example": "cores",
+            "type": "string"
+          },
+          "value": {
+            "description": "Metric value.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "zone": {
+            "description": "Zone name when available.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "RankingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingItem"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "description": "Ranking metric.",
+            "example": "cpu",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Ranking scope.",
+            "example": "cluster",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "scope",
+          "metric",
+          "items"
+        ],
+        "type": "object"
+      },
       "StatefulSetItem": {
         "properties": {
           "cluster": {
@@ -3881,14 +3881,14 @@
             "example": "host",
             "type": "string"
           },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
           "namespace": {
             "description": "Namespace name.",
             "example": "kubesphere-logging-system",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
             "type": "string"
           },
           "replicasDesired": {
@@ -3930,6 +3930,11 @@
             "example": "host",
             "type": "string"
           },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
           "kind": {
             "description": "Workload kind.",
             "example": "Deployment",
@@ -3943,11 +3948,6 @@
           "namespace": {
             "description": "Namespace name.",
             "example": "kube-system",
-            "type": "string"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
             "type": "string"
           },
           "updatedAt": {
@@ -3980,6 +3980,11 @@
             "example": 0.4323,
             "type": "number"
           },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
           "memoryUsedBytes": {
             "description": "Used memory in bytes.",
             "example": 4252766208,
@@ -4004,11 +4009,6 @@
             "description": "Pod count.",
             "example": 52,
             "type": "number"
-          },
-          "region": {
-            "description": "Region name.",
-            "example": "region-28",
-            "type": "string"
           },
           "runningPodTotal": {
             "description": "Running pod count.",
@@ -4037,7 +4037,7 @@
           }
         },
         "required": [
-          "region",
+          "fleet",
           "cluster"
         ],
         "type": "object"

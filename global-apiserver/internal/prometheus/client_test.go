@@ -24,7 +24,7 @@ func TestNewClient(t *testing.T) {
 
 func TestMockClient_InstantQuery(t *testing.T) {
 	mock := &MockClient{
-		InstantResponse: []Sample{{Metric: map[string]string{"region": "r1"}, Value: 42}},
+		InstantResponse: []Sample{{Metric: map[string]string{"fleet": "r1"}, Value: 42}},
 	}
 	res, err := mock.InstantQuery(context.Background(), "up")
 	require.NoError(t, err)
@@ -53,7 +53,7 @@ func TestMockClient_RangeQueryError(t *testing.T) {
 }
 
 func TestClient_InstantQuery(t *testing.T) {
-	body := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{"region":"r1"},"value":[1718630000,"12.5"]}]}}`
+	body := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{"fleet":"r1"},"value":[1718630000,"12.5"]}]}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "/api/v1/query", r.URL.Path)
 		require.Equal(t, "up", r.URL.Query().Get("query"))
@@ -68,12 +68,12 @@ func TestClient_InstantQuery(t *testing.T) {
 	samples, err := c.InstantQuery(context.Background(), "up")
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
-	require.Equal(t, "r1", samples[0].Metric["region"])
+	require.Equal(t, "r1", samples[0].Metric["fleet"])
 	require.InDelta(t, 12.5, samples[0].Value, 1e-9)
 }
 
 func TestClient_InstantQueryNormalizesNonFiniteValues(t *testing.T) {
-	body := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{"region":"r1"},"value":[1718630000,"NaN"]},{"metric":{"region":"r2"},"value":[1718630000,"+Inf"]}]}}`
+	body := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{"fleet":"r1"},"value":[1718630000,"NaN"]},{"metric":{"fleet":"r2"},"value":[1718630000,"+Inf"]}]}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(body))
 	}))

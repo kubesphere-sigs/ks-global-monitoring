@@ -16,16 +16,16 @@ import (
 
 func TestCycle_CollectPassesSamplesToExporter(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := exporter.New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := exporter.New(reg, sm, "fleet-a")
 
 	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		return []model.MetricSample{
-			{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 7},
+			{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 7},
 		}, nil, nil
 	}
 
-	c := NewCycle(query, exp, sm, "region-a")
+	c := NewCycle(query, exp, sm, "fleet-a")
 	require.NoError(t, c.Collect(context.Background()))
 
 	snap := exp.Snapshot()
@@ -37,31 +37,31 @@ func TestCycle_CollectPassesSamplesToExporter(t *testing.T) {
 
 func TestCycle_CollectReportsFailure(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := exporter.New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := exporter.New(reg, sm, "fleet-a")
 
 	queryErr := errors.New("query failed")
 	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		return nil, nil, queryErr
 	}
 
-	c := NewCycle(query, exp, sm, "region-a")
+	c := NewCycle(query, exp, sm, "fleet-a")
 	assert.ErrorIs(t, c.Collect(context.Background()), queryErr)
 	assert.False(t, sm.LastCycleOK())
 }
 
 func TestCycle_CollectPartialFailureUpdatesSnapshot(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := exporter.New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := exporter.New(reg, sm, "fleet-a")
 
 	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		return []model.MetricSample{
-			{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 3},
+			{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 3},
 		}, []string{"control_plane"}, nil
 	}
 
-	c := NewCycle(query, exp, sm, "region-a")
+	c := NewCycle(query, exp, sm, "fleet-a")
 	require.NoError(t, c.Collect(context.Background()))
 
 	snap := exp.Snapshot()
@@ -74,23 +74,23 @@ func TestCycle_CollectPartialFailureUpdatesSnapshot(t *testing.T) {
 
 func TestCycle_CollectPartialFailurePreservesPreviousSnapshot(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := exporter.New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := exporter.New(reg, sm, "fleet-a")
 
 	calls := 0
 	query := func(ctx context.Context) ([]model.MetricSample, []string, error) {
 		calls++
 		if calls == 1 {
 			return []model.MetricSample{
-				{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 7},
+				{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 7},
 			}, nil, nil
 		}
 		return []model.MetricSample{
-			{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 3},
+			{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 3},
 		}, []string{"control_plane"}, nil
 	}
 
-	c := NewCycle(query, exp, sm, "region-a")
+	c := NewCycle(query, exp, sm, "fleet-a")
 	require.NoError(t, c.Collect(context.Background()))
 	require.NoError(t, c.Collect(context.Background()))
 

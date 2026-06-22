@@ -23,7 +23,7 @@ import (
 // promMock is a tiny Prometheus-compatible instant-query server that returns
 // canned workspace metrics for integration tests.
 type promMock struct {
-	region string
+	fleet string
 }
 
 func (p *promMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -52,11 +52,11 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_cpu_used_cores") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
 				"value":  []any{time.Now().Unix(), "1.5"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
 				"value":  []any{time.Now().Unix(), "2.5"},
 			},
 		}
@@ -65,11 +65,11 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_memory_used_bytes") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
 				"value":  []any{time.Now().Unix(), "1000"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
 				"value":  []any{time.Now().Unix(), "2000"},
 			},
 		}
@@ -78,11 +78,11 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_pod_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
 				"value":  []any{time.Now().Unix(), "10"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
 				"value":  []any{time.Now().Unix(), "20"},
 			},
 		}
@@ -93,11 +93,11 @@ func (p *promMock) responseFor(query string) map[string]any {
 		strings.Contains(query, "global_workspace_namespace_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
 				"value":  []any{time.Now().Unix(), "1"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
 				"value":  []any{time.Now().Unix(), "2"},
 			},
 		}
@@ -106,19 +106,19 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_pod_phase") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1", "phase": "Running"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1", "phase": "Running"},
 				"value":  []any{time.Now().Unix(), "8"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c1", "phase": "Pending"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1", "phase": "Pending"},
 				"value":  []any{time.Now().Unix(), "1"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2", "phase": "Running"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2", "phase": "Running"},
 				"value":  []any{time.Now().Unix(), "15"},
 			},
 			{
-				"metric": map[string]string{"region": p.region, "zone": "z1", "cluster": "c2", "phase": "Failed"},
+				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2", "phase": "Failed"},
 				"value":  []any{time.Now().Unix(), "2"},
 			},
 		}
@@ -131,7 +131,7 @@ func (p *promMock) responseFor(query string) map[string]any {
 
 func startTestServer(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
-	mock := httptest.NewServer(&promMock{region: "region-a"})
+	mock := httptest.NewServer(&promMock{fleet: "fleet-a"})
 
 	cfg := &config.Config{
 		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
@@ -179,10 +179,10 @@ func TestWorkspaceClusterUsage_Integration(t *testing.T) {
 	assert.Equal(t, 2.0, clusterPhases["c2"]["Failed"])
 }
 
-func TestWorkspaceClusterUsage_Integration_FiltersByRegion(t *testing.T) {
+func TestWorkspaceClusterUsage_Integration_FiltersByFleet(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	url := fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces/ws1/clusters?region=region-a", api.URL)
+	url := fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces/ws1/clusters?fleet=fleet-a", api.URL)
 	resp, err := http.Get(url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -192,6 +192,6 @@ func TestWorkspaceClusterUsage_Integration_FiltersByRegion(t *testing.T) {
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
 	require.Len(t, result.Items, 2)
 	for _, item := range result.Items {
-		assert.Equal(t, "region-a", item.Region)
+		assert.Equal(t, "fleet-a", item.Fleet)
 	}
 }

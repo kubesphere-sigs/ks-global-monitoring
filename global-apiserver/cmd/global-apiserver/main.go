@@ -1,5 +1,5 @@
 // Command global-apiserver is the Global API Server that proxies federated
-// monitoring queries to Region adapters and exposes a unified API for global
+// monitoring queries to Fleet adapters and exposes a unified API for global
 // metrics, health, and metadata.
 package main
 
@@ -29,7 +29,7 @@ func buildAuthenticator(cfg *config.Config) (auth.Authenticator, error) {
 	case "header":
 		return auth.NewHeader(
 			cfg.AuthHeaderUser,
-			cfg.AuthHeaderRegions,
+			cfg.AuthHeaderFleets,
 			cfg.AuthHeaderWorkspaces,
 			cfg.AuthHeaderNamespaces,
 			cfg.AuthHeaderDelimiter,

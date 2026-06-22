@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
+  <title>Thanos Ruler</title>
+  <desc>Thanos Ruler evaluating recording rules against Region unified monitoring and remote-writing summary metrics to Global Prometheus.</desc>
+  <defs>
+    <linearGradient id="bg" x1="24" y1="18" x2="177" y2="183" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9C27B0"/>
+      <stop offset="1" stop-color="#4A148C"/>
+    </linearGradient>
+    <linearGradient id="rulerBody" x1="75" y1="71" x2="126" y2="130" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E1BEE7"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="6" y="6" width="189" height="189" rx="42" fill="url(#bg)"/>
+
+  <!-- Source endpoints (Region query layer) -->
+  <path d="M36 56H60C68 56 74 62 74 70V84H79M36 101H79M36 145H60C68 145 74 139 74 131V117H79M125 101H147"
+        stroke="#CE93D8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="56" r="11" fill="#FFFFFF"/>
+  <circle cx="36" cy="101" r="11" fill="#FFFFFF"/>
+  <circle cx="36" cy="145" r="11" fill="#FFFFFF"/>
+
+  <!-- Ruler body (hexagon) -->
+  <path d="M97 69Q101 66.5 105 69L127 81.5Q130 83.5 130 87V114Q130 117.5 127 119.5L105 132Q101 134.5 97 132L75 119.5Q72 117.5 72 114V87Q72 83.5 75 81.5L97 69Z"
+        fill="url(#rulerBody)"/>
+
+  <!-- Rule-evaluation symbol (brackets + arrow) -->
+  <path d="M85 94H92L98 101L92 108H85M110 94H117L111 101L117 108H110"
+        stroke="#7B1FA2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Remote write target (Global Prometheus) -->
+  <circle cx="162" cy="101" r="18" fill="#311B92"/>
+  <path d="M150 102H155L160 92L166 111L171 102H175"
+        stroke="#FF6F00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -36,11 +36,11 @@ global-monitoring:
       queryTimeout: 30s
       apiPrefix: "/kapis/global-monitoring/v1alpha1"
       # Authentication mode for incoming requests.
-      # "header" reads user/region/workspace/namespace scope from HTTP headers.
+      # "header" reads user/fleet/workspace/namespace scope from HTTP headers.
       # "noop" disables authentication and should only be used for local development.
       authMode: "header"
       authHeaderUser: "X-Global-User"
-      authHeaderRegions: "X-Global-Regions"
+      authHeaderFleets: "X-Global-Fleets"
       authHeaderWorkspaces: "X-Global-Workspaces"
       authHeaderNamespaces: "X-Global-Namespaces"
       authHeaderDelimiter: ","
@@ -69,7 +69,7 @@ global-monitoring:
       pullPolicy: IfNotPresent
       tag: "v2.53.0"
     service:
-      # Service type for Global Prometheus. NodePort is used here so Region
+      # Service type for Global Prometheus. NodePort is used here so fleet-side
       # Vector Aggregators can reach the Remote Write receiver on a fixed port.
       # For production, prefer LoadBalancer or a private network endpoint.
       type: NodePort

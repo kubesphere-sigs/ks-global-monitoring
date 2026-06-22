@@ -17,7 +17,7 @@ import (
 
 // queryParams holds commonly parsed request parameters.
 type queryParams struct {
-	region    string
+	fleet     string
 	zone      string
 	cluster   string
 	workspace string
@@ -32,7 +32,7 @@ type queryParams struct {
 func parseParams(r *http.Request) queryParams {
 	q := r.URL.Query()
 	p := queryParams{
-		region:    q.Get("region"),
+		fleet:     q.Get("fleet"),
 		zone:      q.Get("zone"),
 		cluster:   q.Get("cluster"),
 		workspace: q.Get("workspace"),
@@ -73,23 +73,23 @@ func parseParams(r *http.Request) queryParams {
 	return p
 }
 
-// regionFromRequest returns the region path value or query parameter.
-// Returns empty string if neither is provided (cross-region query).
-func (h *Handlers) regionFromRequest(r *http.Request) string {
-	if v := r.PathValue("region"); v != "" {
+// fleetFromRequest returns the fleet path value or query parameter.
+// Returns empty string if neither is provided (cross-fleet query).
+func (h *Handlers) fleetFromRequest(r *http.Request) string {
+	if v := r.PathValue("fleet"); v != "" {
 		return v
 	}
-	return r.URL.Query().Get("region")
+	return r.URL.Query().Get("fleet")
 }
 
-// requireRegion returns the region from the path value, or an error if missing.
-// Use for endpoints that always need a specific region (/regions/{region}/...).
-func requireRegion(r *http.Request) (string, error) {
-	region := r.PathValue("region")
-	if region == "" {
-		return "", errors.New("region path parameter is required")
+// requireFleet returns the fleet from the path value, or an error if missing.
+// Use for endpoints that always need a specific fleet (/fleets/{fleet}/...).
+func requireFleet(r *http.Request) (string, error) {
+	fleet := r.PathValue("fleet")
+	if fleet == "" {
+		return "", errors.New("fleet path parameter is required")
 	}
-	return region, nil
+	return fleet, nil
 }
 
 // matchers builds a PromQL label matcher string from the supplied key/value pairs.
@@ -160,12 +160,12 @@ func userFromRequest(r *http.Request) *auth.User {
 	return auth.UserFromContext(r.Context())
 }
 
-// requireRegionAccess enforces that the current user may access region. On
+// requireFleetAccess enforces that the current user may access fleet. On
 // denial it writes a permission-aware response and returns false.
-func requireRegionAccess(w http.ResponseWriter, r *http.Request, region string) bool {
+func requireFleetAccess(w http.ResponseWriter, r *http.Request, fleet string) bool {
 	user := userFromRequest(r)
-	if user == nil || !user.CanSeeRegion(region) {
-		response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no permission to access region "+region))
+	if user == nil || !user.CanSeeFleet(fleet) {
+		response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no permission to access fleet "+fleet))
 		return false
 	}
 	return true
@@ -195,13 +195,13 @@ func requireNamespaceAccess(w http.ResponseWriter, r *http.Request, workspace, n
 	return true
 }
 
-// requireAnyRegion ensures the user has visibility into at least one region.
-// This is used by cross-region endpoints before attempting aggregation.
-func requireAnyRegion(w http.ResponseWriter, r *http.Request) bool {
+// requireAnyFleet ensures the user has visibility into at least one fleet.
+// This is used by cross-fleet endpoints before attempting aggregation.
+func requireAnyFleet(w http.ResponseWriter, r *http.Request) bool {
 	user := userFromRequest(r)
-	if user != nil && (user.Admin || len(user.VisibleRegions) > 0) {
+	if user != nil && (user.Admin || len(user.VisibleFleets) > 0) {
 		return true
 	}
-	response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no visible regions"))
+	response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no visible fleets"))
 	return false
 }

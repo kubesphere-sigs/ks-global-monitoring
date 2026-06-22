@@ -1,6 +1,6 @@
 # Region Adapter Extension
 
-This directory is the KubeSphere extension package for the Region side.
+This directory is the KubeSphere extension package for the fleet side.
 
 It deploys:
 
@@ -20,9 +20,10 @@ It deploys:
 
 ```bash
 helm template region-adapter charts/region-adapter \
-  --set config.region=<your-region> \
-  --set config.prometheusBaseURL=<region-monitoring-query-url> \
+  --set config.fleet=<your-fleet> \
+  --set config.prometheusBaseURL=<fleet-monitoring-query-url> \
   --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
+```
 
 ### Testing with NodePort
 
@@ -31,9 +32,8 @@ remote write endpoint to one of the Global cluster node IPs:
 
 ```bash
 helm template region-adapter charts/region-adapter \
-  --set config.region=region-a \
+  --set config.fleet=fleet-a \
   --set vector.globalPrometheusRemoteWriteEndpoint=http://<global-node-ip>:31789/api/v1/write
-```
 ```
 
 
@@ -53,15 +53,15 @@ Region Adapter 扩展通过 `values.yaml` 中的 `region-adapter` 键配置。�
 
 | 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
 | --- | --- | --- | --- |
-| `config.region` | 当前 Region 的唯一身份标识，会作为所有指标的 `region` 标签 | **必须启用**，且每个 Region 取值必须全局唯一、重启后保持稳定 | `"region-a"` |
+| `config.fleet` | 当前 fleet 的唯一身份标识 | **必须启用**，且每个 fleet 取值必须全局唯一、重启后保持稳定 | `"fleet-a"` |
 | `config.queryBackendType` | 指定后端查询层类型 | 目前固定为 `kubesphere-global-monitoring`，无需修改 | `"kubesphere-global-monitoring"` |
-| `config.prometheusBaseURL` | Region 统一监控查询层地址（Thanos Query / Whizard Gateway） | **必须启用**，需指向实际可访问的查询服务 | `"http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"` |
-| `config.queryTimeout` | 单次 PromQL 查询超时时间 | Region 数据量大或网络延迟高时适当增大；通常保持默认 | `"30s"` |
+| `config.prometheusBaseURL` | fleet 统一监控查询层地址（Thanos Query / Whizard Gateway） | **必须启用**，需指向实际可访问的查询服务 | `"http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"` |
+| `config.queryTimeout` | 单次 PromQL 查询超时时间 | fleet 数据量大或网络延迟高时适当增大；通常保持默认 | `"30s"` |
 | `config.collectInterval` | 指标采集周期 | 数据实时性要求高时调小（如 15s）；希望降低查询负载时调大（如 60s） | `"30s"` |
 | `config.freshnessThreshold` | 判断指标是否过期的阈值，默认 3 倍采集周期 | 网络/查询不稳定时可适当放宽；正常情况下保持默认 | `"90s"` |
 | `config.listenAddress` | Region Adapter 进程监听的地址和端口 | 仅在容器内特殊端口需求时修改；一般保持 `:8080` | `":8080"` |
 | `config.metricsPath` | 暴露 Prometheus 指标的路径 | 需要与 Vector 抓取路径一致；通常保持 `/metrics` | `"/metrics"` |
-| `config.metricGroups` | 每个采集周期收集的指标组列表 | 根据 Region 需要展示的面板启用对应组；不需要的组可删除以减少查询负载 | 见默认值 |
+| `config.metricGroups` | 每个采集周期收集的指标组列表 | 根据 fleet 需要展示的面板启用对应组；不需要的组可删除以减少查询负载 | 见默认值 |
 
 **`config.metricGroups` 可选项：**
 
@@ -86,10 +86,10 @@ Region Adapter 扩展通过 `values.yaml` 中的 `region-adapter` 键配置。�
 | `vector.adapterServiceDNS` | Region Adapter 在集群内的 DNS 地址 | `scrapeMode` 为 `adapter` 时启用；通常使用模板自动生成 | `"region-adapter.kubesphere-logging-system.svc:8080"` |
 | `vector.scrapeEndpoints` | `scrapeMode` 为 `endpoints` 时的目标列表 | 仅验证 Remote Write 路径时配置；生产保持空列表 | `[]` |
 | `vector.globalPrometheusRemoteWriteEndpoint` | Global Prometheus Remote Write 接收地址 | **必须启用**，需指向 Global 集群可访问的地址 | `"http://<global-ip>:31789/api/v1/write"` |
-| `vector.honorLabels` | 保留 Adapter 原始指标的标签 | 必须启用，否则 `region` 等关键标签会被 Vector 覆盖 | `true` |
+| `vector.honorLabels` | 保留 Adapter 原始指标的标签 | 必须启用，否则关键拓扑标签会被 Vector 覆盖 | `true` |
 | `vector.healthcheck.enabled` | 是否开启 Remote Write sink 健康检查 | 默认关闭，因为 Remote Write 接口对 GET 返回 405；除非 Vector 版本支持才开启 | `false` |
 | `vector.buffer.enabled` | 是否开启本地磁盘缓冲 | 网络到 Global 不稳定时强烈建议启用；测试环境可关闭 | `true` |
-| `vector.buffer.maxSizeBytes` | 本地缓冲最大字节数 | 启用缓冲时根据 Region 数据量调整 | `268435488` |
+| `vector.buffer.maxSizeBytes` | 本地缓冲最大字节数 | 启用缓冲时根据 fleet 数据量调整 | `268435488` |
 | `vector.staticMetrics.enabled` | 是否发送一个测试探针指标 | **仅用于 Remote Write 路径测试**；生产必须关闭 | `false` |
 | `vector.staticMetrics.intervalSeconds` | 测试探针发送间隔 | 开启 `staticMetrics` 时配置 | `30` |
 | `vector.staticMetrics.namespace` | 测试探针指标附加的 namespace 标签 | 开启 `staticMetrics` 时配置 | `"global_support_test"` |
@@ -123,7 +123,7 @@ region-adapter:
       cpu: 100m
       memory: 128Mi
   config:
-    region: "region-a"
+    fleet: "fleet-a"
     prometheusBaseURL: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
     queryTimeout: 30s
     collectInterval: 30s

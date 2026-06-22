@@ -19,15 +19,15 @@ type Snapshot struct {
 
 // Exporter exposes the current summary snapshot to Prometheus scrapes.
 type Exporter struct {
-	region string
-	self   *selfmetrics.SelfMetrics
-	mu     sync.RWMutex
-	snap   *Snapshot
+	fleet string
+	self  *selfmetrics.SelfMetrics
+	mu    sync.RWMutex
+	snap  *Snapshot
 }
 
 // New creates an Exporter and registers it with registry.
-func New(registry *prometheus.Registry, self *selfmetrics.SelfMetrics, region string) *Exporter {
-	e := &Exporter{region: region, self: self}
+func New(registry *prometheus.Registry, self *selfmetrics.SelfMetrics, fleet string) *Exporter {
+	e := &Exporter{fleet: fleet, self: self}
 	registry.MustRegister(e)
 	return e
 }
@@ -68,10 +68,10 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 		labels := make([]string, 0, len(s.Labels)+1)
 		values := make([]string, 0, len(s.Labels)+1)
 
-		// Ensure region label is present.
-		if _, ok := s.Labels["region"]; !ok {
-			labels = append(labels, "region")
-			values = append(values, e.region)
+		// Ensure fleet label is present.
+		if _, ok := s.Labels["fleet"]; !ok {
+			labels = append(labels, "fleet")
+			values = append(values, e.fleet)
 		}
 		for k, v := range s.Labels {
 			labels = append(labels, k)

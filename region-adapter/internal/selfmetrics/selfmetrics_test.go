@@ -11,7 +11,7 @@ import (
 
 func TestSelfMetrics_RegistersRequiredMetrics(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := New(reg, "region-a")
+	sm := New(reg, "fleet-a")
 	require.NotNil(t, sm)
 
 	mf, err := reg.Gather()
@@ -23,12 +23,12 @@ func TestSelfMetrics_RegistersRequiredMetrics(t *testing.T) {
 	}
 
 	for _, name := range []string{
-		"global_region_adapter_up",
-		"global_region_adapter_last_collect_timestamp_seconds",
-		"global_region_adapter_last_successful_collect_timestamp_seconds",
-		"global_region_adapter_collection_duration_seconds",
-		"global_region_adapter_query_failure_total",
-		"global_region_adapter_exported_series_total",
+		"global_fleet_adapter_up",
+		"global_fleet_adapter_last_collect_timestamp_seconds",
+		"global_fleet_adapter_last_successful_collect_timestamp_seconds",
+		"global_fleet_adapter_collection_duration_seconds",
+		"global_fleet_adapter_query_failure_total",
+		"global_fleet_adapter_exported_series_total",
 	} {
 		assert.True(t, names[name], "metric %s should be registered", name)
 	}
@@ -36,9 +36,9 @@ func TestSelfMetrics_RegistersRequiredMetrics(t *testing.T) {
 
 func TestSelfMetrics_RecordCollectionSuccess(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := New(reg, "region-a")
+	sm := New(reg, "fleet-a")
 	start := time.Now()
-	sm.RecordCollection("region-a", start, nil, 5)
+	sm.RecordCollection("fleet-a", start, nil, 5)
 
 	assert.True(t, sm.LastCycleOK())
 	assert.Equal(t, 5, sm.ExportedSeries())
@@ -48,9 +48,9 @@ func TestSelfMetrics_RecordCollectionSuccess(t *testing.T) {
 
 func TestSelfMetrics_RecordCollectionFailure(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := New(reg, "region-a")
+	sm := New(reg, "fleet-a")
 	start := time.Now()
-	sm.RecordCollection("region-a", start, assert.AnError, 0)
+	sm.RecordCollection("fleet-a", start, assert.AnError, 0)
 
 	assert.False(t, sm.LastCycleOK())
 	assert.Zero(t, sm.ExportedSeries())

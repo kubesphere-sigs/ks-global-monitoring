@@ -1,4 +1,4 @@
-region: "region-a"
+fleet: "fleet-a"
 query_backend_type: "mock-prometheus"
 prometheus_base_url: "http://mock-prometheus:9090"
 query_timeout: "10s"

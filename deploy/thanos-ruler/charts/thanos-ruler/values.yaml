@@ -1,0 +1,90 @@
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  imageRegistry: ""
+  # Image pull secrets for Pods created by this chart.
+  imagePullSecrets: []
+  # Optional node selector applied to all Pods created by this chart.
+  nodeSelector: {}
+  clusterInfo: {}
+
+replicaCount: 1
+
+image:
+  registry: quay.io
+  repository: thanos/thanos
+  pullPolicy: IfNotPresent
+  tag: "v0.37.1"
+
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  httpPort: 10902
+  grpcPort: 10901
+
+metrics:
+  # Enable ServiceMonitor registration so the Region monitoring stack scrapes
+  # Thanos Ruler runtime metrics. Keep this enabled for adapter-compatible
+  # freshness and failure semantics.
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
+
+resources: {}
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+config:
+  # REQUIRED: Unique fleet identity for this Region-side package. This value is
+  # emitted as the metrics label named "fleet" for compatibility.
+  fleet: ""
+  # REQUIRED: Region unified monitoring query layer.
+  queryEndpoint: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
+  # REQUIRED: Global Prometheus Remote Write receiver.
+  remoteWriteEndpoint: "http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write"
+  # Evaluation interval for recording rules.
+  evaluationInterval: 30s
+  # Rule group names to enable.
+  ruleGroups:
+    - platform_overview
+    - zone_resources
+    - cluster_resources
+    - node_summary
+    - control_plane
+    - workspace_usage
+    - namespace_usage
+    - resource_listing
+  # Compatibility metrics that recreate adapter status signals.
+  compatibilityMetricsRules: true
+  # Remote write configuration.
+  remoteWrite:
+    # External labels are rendered as repeated --label flags on the Ruler
+    # process. fleet is injected automatically, so this block is only for
+    # additional labels such as tenant/environment.
+    externalLabels: {}
+    writeTimeout: 30s
+    maxSamplesPerSend: 2000
+    maxShards: 10
+    minShards: 1
+
+probes:
+  liveness:
+    enabled: true
+    path: "/-/healthy"
+    initialDelaySeconds: 30
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    path: "/-/ready"
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3

@@ -18,7 +18,7 @@ type NamespaceItem struct {
 	Workspace string `json:"workspace"`
 	Cluster   string `json:"cluster"`
 	Zone      string `json:"zone"`
-	Region    string `json:"region"`
+	Fleet     string `json:"fleet"`
 	UpdatedAt int64  `json:"updatedAt"`
 }
 
@@ -42,7 +42,7 @@ type PodItem struct {
 	RestartCount float64 `json:"restartCount"`
 	Cluster      string  `json:"cluster"`
 	Zone         string  `json:"zone"`
-	Region       string  `json:"region"`
+	Fleet        string  `json:"fleet"`
 	UpdatedAt    int64   `json:"updatedAt"`
 }
 
@@ -66,7 +66,7 @@ type DeploymentItem struct {
 	ReplicasReady     float64 `json:"replicasReady"`
 	Cluster           string  `json:"cluster"`
 	Zone              string  `json:"zone"`
-	Region            string  `json:"region"`
+	Fleet             string  `json:"fleet"`
 	UpdatedAt         int64   `json:"updatedAt"`
 }
 
@@ -83,14 +83,14 @@ type ListDeploymentsResponse struct {
 
 // StatefulSetItem describes a single statefulset.
 type StatefulSetItem struct {
-	StatefulSet       string  `json:"statefulset"`
-	Namespace         string  `json:"namespace"`
-	ReplicasDesired   float64 `json:"replicasDesired"`
-	ReplicasReady     float64 `json:"replicasReady"`
-	Cluster           string  `json:"cluster"`
-	Zone              string  `json:"zone"`
-	Region            string  `json:"region"`
-	UpdatedAt         int64   `json:"updatedAt"`
+	StatefulSet     string  `json:"statefulset"`
+	Namespace       string  `json:"namespace"`
+	ReplicasDesired float64 `json:"replicasDesired"`
+	ReplicasReady   float64 `json:"replicasReady"`
+	Cluster         string  `json:"cluster"`
+	Zone            string  `json:"zone"`
+	Fleet           string  `json:"fleet"`
+	UpdatedAt       int64   `json:"updatedAt"`
 }
 
 // ListStatefulSetsResponse is the response for ListStatefulSets.
@@ -106,14 +106,14 @@ type ListStatefulSetsResponse struct {
 
 // DaemonSetItem describes a single daemonset.
 type DaemonSetItem struct {
-	DaemonSet         string  `json:"daemonset"`
-	Namespace         string  `json:"namespace"`
-	ReplicasDesired   float64 `json:"replicasDesired"`
-	ReplicasReady     float64 `json:"replicasReady"`
-	Cluster           string  `json:"cluster"`
-	Zone              string  `json:"zone"`
-	Region            string  `json:"region"`
-	UpdatedAt         int64   `json:"updatedAt"`
+	DaemonSet       string  `json:"daemonset"`
+	Namespace       string  `json:"namespace"`
+	ReplicasDesired float64 `json:"replicasDesired"`
+	ReplicasReady   float64 `json:"replicasReady"`
+	Cluster         string  `json:"cluster"`
+	Zone            string  `json:"zone"`
+	Fleet           string  `json:"fleet"`
+	UpdatedAt       int64   `json:"updatedAt"`
 }
 
 // ListDaemonSetsResponse is the response for ListDaemonSets.
@@ -125,23 +125,23 @@ type ListDaemonSetsResponse struct {
 
 // ──────────────────────────────────────────────
 // ListNamespaces returns all namespaces across a
-// Region, filtered by optional workspace param.
-// GET /regions/{region}/namespaces
+// Fleet, filtered by optional workspace param.
+// GET /fleets/{fleet}/namespaces
 // Param: ?workspace=xxx  (optional filter)
 // ──────────────────────────────────────────────
 func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	ctx := r.Context()
 	base := response.OKBase()
 
 	p := parseParams(r)
-	m := map[string]string{"region": region}
+	m := map[string]string{"fleet": fleet}
 
 	// Build the PromQL: get all namespace_info series with workspace mapping.
-	// global_namespace_info has labels: region, zone, cluster, workspace, namespace
+	// global_namespace_info has labels: fleet, zone, cluster, workspace, namespace
 	expr := fmt.Sprintf("global_namespace_info%s", matchers(m))
 
 	samples, err := h.instant(ctx, expr)
@@ -154,7 +154,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Group into items. A namespace can have records from multiple clusters
-	// (member clusters in a multi-cluster Region), so we de-duplicate by
+	// (member clusters in a multi-cluster Fleet), so we de-duplicate by
 	// (cluster, namespace) key.
 	seen := make(map[string]bool)
 	items := make([]NamespaceItem, 0)
@@ -180,7 +180,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 			Workspace: workspace,
 			Cluster:   cluster,
 			Zone:      s.Metric["zone"],
-			Region:    region,
+			Fleet:     fleet,
 			UpdatedAt: base.UpdatedAt,
 		})
 	}
@@ -205,12 +205,12 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 }
 
 // ──────────────────────────────────────────────
-// ListPods returns all pods in a Region/namespace.
-// GET /regions/{region}/namespaces/{namespace}/pods
+// ListPods returns all pods in a Fleet/namespace.
+// GET /fleets/{fleet}/namespaces/{namespace}/pods
 // ──────────────────────────────────────────────
 func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	namespace := r.PathValue("namespace")
@@ -221,7 +221,7 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region, "namespace": namespace}
+	m := map[string]string{"fleet": fleet, "namespace": namespace}
 
 	// Fetch pod info, phase, and restart count in parallel-ish manner
 	infoExpr := fmt.Sprintf("global_pod_info%s", matchers(m))
@@ -283,7 +283,7 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 			RestartCount: restartMap[pkey],
 			Cluster:      cluster,
 			Zone:         s.Metric["zone"],
-			Region:       region,
+			Fleet:        fleet,
 			UpdatedAt:    base.UpdatedAt,
 		})
 	}
@@ -301,12 +301,12 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 
 // ──────────────────────────────────────────────
 // ListDeployments returns all deployments in a
-// Region/namespace.
-// GET /regions/{region}/namespaces/{namespace}/deployments
+// Fleet/namespace.
+// GET /fleets/{fleet}/namespaces/{namespace}/deployments
 // ──────────────────────────────────────────────
 func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	namespace := r.PathValue("namespace")
@@ -317,7 +317,7 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region, "namespace": namespace}
+	m := map[string]string{"fleet": fleet, "namespace": namespace}
 
 	infoExpr := fmt.Sprintf("global_deployment_info%s", matchers(m))
 	replicasDesiredExpr := fmt.Sprintf("global_deployment_replicas_desired%s", matchers(m))
@@ -365,7 +365,7 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 			ReplicasReady:     readyMap[key],
 			Cluster:           cluster,
 			Zone:              s.Metric["zone"],
-			Region:            region,
+			Fleet:             fleet,
 			UpdatedAt:         base.UpdatedAt,
 		})
 	}
@@ -383,12 +383,12 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 
 // ──────────────────────────────────────────────
 // ListStatefulSets returns all statefulsets in a
-// Region/namespace.
-// GET /regions/{region}/namespaces/{namespace}/statefulsets
+// Fleet/namespace.
+// GET /fleets/{fleet}/namespaces/{namespace}/statefulsets
 // ──────────────────────────────────────────────
 func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	namespace := r.PathValue("namespace")
@@ -399,7 +399,7 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region, "namespace": namespace}
+	m := map[string]string{"fleet": fleet, "namespace": namespace}
 
 	infoExpr := fmt.Sprintf("global_statefulset_info%s", matchers(m))
 	desiredExpr := fmt.Sprintf("global_statefulset_replicas_desired%s", matchers(m))
@@ -439,7 +439,7 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 			ReplicasReady:   readyMap[key],
 			Cluster:         cluster,
 			Zone:            s.Metric["zone"],
-			Region:          region,
+			Fleet:           fleet,
 			UpdatedAt:       base.UpdatedAt,
 		})
 	}
@@ -457,12 +457,12 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 
 // ──────────────────────────────────────────────
 // ListDaemonSets returns all daemonsets in a
-// Region/namespace.
-// GET /regions/{region}/namespaces/{namespace}/daemonsets
+// Fleet/namespace.
+// GET /fleets/{fleet}/namespaces/{namespace}/daemonsets
 // ──────────────────────────────────────────────
 func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	namespace := r.PathValue("namespace")
@@ -473,7 +473,7 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region, "namespace": namespace}
+	m := map[string]string{"fleet": fleet, "namespace": namespace}
 
 	infoExpr := fmt.Sprintf("global_daemonset_info%s", matchers(m))
 	desiredExpr := fmt.Sprintf("global_daemonset_replicas_desired%s", matchers(m))
@@ -513,7 +513,7 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 			ReplicasReady:   readyMap[key],
 			Cluster:         cluster,
 			Zone:            s.Metric["zone"],
-			Region:          region,
+			Fleet:           fleet,
 			UpdatedAt:       base.UpdatedAt,
 		})
 	}
@@ -531,19 +531,19 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 
 // ──────────────────────────────────────────────
 // ListWorkloads returns all workload types in a
-// Region/namespace as a combined list.
-// GET /regions/{region}/namespaces/{namespace}/workloads
+// Fleet/namespace as a combined list.
+// GET /fleets/{fleet}/namespaces/{namespace}/workloads
 // ──────────────────────────────────────────────
 
 // WorkloadItem is a generic workload entry.
 type WorkloadItem struct {
-	Name       string `json:"name"`
-	Kind       string `json:"kind"`
-	Namespace  string `json:"namespace"`
-	Cluster    string `json:"cluster"`
-	Zone       string `json:"zone"`
-	Region     string `json:"region"`
-	UpdatedAt  int64  `json:"updatedAt"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Namespace string `json:"namespace"`
+	Cluster   string `json:"cluster"`
+	Zone      string `json:"zone"`
+	Fleet     string `json:"fleet"`
+	UpdatedAt int64  `json:"updatedAt"`
 }
 
 // ListWorkloadsResponse is the response for ListWorkloads.
@@ -554,15 +554,15 @@ type ListWorkloadsResponse struct {
 }
 
 func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
-	region := h.regionFromRequest(r)
-	if !requireRegionAccess(w, r, region) {
+	fleet := h.fleetFromRequest(r)
+	if !requireFleetAccess(w, r, fleet) {
 		return
 	}
 	namespace := r.PathValue("namespace")
 	ctx := r.Context()
 	base := response.OKBase()
 
-	m := map[string]string{"region": region}
+	m := map[string]string{"fleet": fleet}
 	if namespace != "" {
 		m["namespace"] = namespace
 	}
@@ -585,7 +585,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 			Namespace: ns,
 			Cluster:   cluster,
 			Zone:      zone,
-			Region:    region,
+			Fleet:     fleet,
 			UpdatedAt: base.UpdatedAt,
 		})
 	}
@@ -631,11 +631,11 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 // WorkloadUsageResponse gives per-workload resource usage.
 type WorkloadUsageResponse struct {
 	response.Base
-	WorkloadName    string `json:"workloadName"`
-	WorkloadKind    string `json:"workloadKind"`
-	Namespace       string `json:"namespace"`
-	Cluster         string `json:"cluster"`
-	Region          string `json:"region"`
+	WorkloadName    string  `json:"workloadName"`
+	WorkloadKind    string  `json:"workloadKind"`
+	Namespace       string  `json:"namespace"`
+	Cluster         string  `json:"cluster"`
+	Fleet           string  `json:"fleet"`
 	CPUUsedCores    float64 `json:"cpuUsedCores"`
 	MemoryUsedBytes float64 `json:"memoryUsedBytes"`
 	UpdatedAt       int64   `json:"updatedAt"`

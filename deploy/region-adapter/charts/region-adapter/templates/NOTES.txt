@@ -15,7 +15,7 @@ The Secret extends the existing Vector Aggregator to scrape:
 and remote_write summary metrics to:
   {{ .Values.vector.globalPrometheusRemoteWriteEndpoint }}
 
-Ensure the Vector Aggregator in namespace "{{ .Values.vector.namespace }}" is configured
+Ensure the fleet-side Vector Aggregator in namespace "{{ .Values.vector.namespace }}" is configured
 to load Secrets labeled:
   logging.whizard.io/enable: "true"
   logging.whizard.io/vector-role: Aggregator

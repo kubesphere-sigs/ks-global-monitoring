@@ -23,12 +23,12 @@ type Cycle struct {
 	query    QueryFunc
 	exporter *exporter.Exporter
 	self     *selfmetrics.SelfMetrics
-	region   string
+	fleet    string
 }
 
 // NewCycle returns a Cycle bound to query, exporter, and self metrics.
-func NewCycle(query QueryFunc, exp *exporter.Exporter, self *selfmetrics.SelfMetrics, region string) *Cycle {
-	return &Cycle{query: query, exporter: exp, self: self, region: region}
+func NewCycle(query QueryFunc, exp *exporter.Exporter, self *selfmetrics.SelfMetrics, fleet string) *Cycle {
+	return &Cycle{query: query, exporter: exp, self: self, fleet: fleet}
 }
 
 // Collect implements scheduler.Collector.
@@ -36,17 +36,17 @@ func (c *Cycle) Collect(ctx context.Context) error {
 	start := time.Now()
 	samples, failedGroups, err := c.query(ctx)
 	if err != nil {
-		c.self.RecordCollection(c.region, start, err, 0)
+		c.self.RecordCollection(c.fleet, start, err, 0)
 		return err
 	}
 	if len(failedGroups) > 0 {
 		err = fmt.Errorf("partial failure in groups: %s", strings.Join(failedGroups, ", "))
 		if c.exporter.Snapshot() != nil {
-			c.self.RecordCollection(c.region, start, err, 0)
+			c.self.RecordCollection(c.fleet, start, err, 0)
 			return nil
 		}
 	}
 	c.exporter.Update(samples)
-	c.self.RecordCollection(c.region, start, err, len(samples))
+	c.self.RecordCollection(c.fleet, start, err, len(samples))
 	return nil
 }

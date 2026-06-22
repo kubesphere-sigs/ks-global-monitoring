@@ -23,7 +23,7 @@ helm upgrade --install global-monitoring ./deploy/global-monitoring \
 - ConfigMap、PVC（可选）
 - ServiceAccount 与 RBAC
 
-Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 Region Vector Aggregator 写入 Remote Write。
+Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet 侧 Vector Aggregator 写入 Remote Write。
 生产环境建议改为 `LoadBalancer` 或私有网络入口。
 
 ## 配置参数表
@@ -59,7 +59,7 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 Region V
 | `globalApiServer.config.apiPrefix` | string | `"/kapis/global-monitoring/v1alpha1"` | API 路由前缀 |
 | `globalApiServer.config.authMode` | string | `"header"` | 认证模式：`header` 或 `noop` |
 | `globalApiServer.config.authHeaderUser` | string | `"X-Global-User"` | 用户名 Header |
-| `globalApiServer.config.authHeaderRegions` | string | `"X-Global-Regions"` | 可见 Region Header |
+| `globalApiServer.config.authHeaderFleets` | string | `"X-Global-Fleets"` | 可见 fleet Header |
 | `globalApiServer.config.authHeaderWorkspaces` | string | `"X-Global-Workspaces"` | 可见 Workspace Header |
 | `globalApiServer.config.authHeaderNamespaces` | string | `"X-Global-Namespaces"` | 可见 Namespace Header |
 | `globalApiServer.config.authHeaderDelimiter` | string | `","` | 多值 Header 分隔符 |

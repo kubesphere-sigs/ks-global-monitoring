@@ -14,8 +14,8 @@ This directory contains the deployable plugin packaging for the Region Adapter.
 ```bash
 helm upgrade --install region-adapter ./deploy/region-adapter \
   --namespace kubesphere-logging-system \
-  --set config.region=<your-region> \
-  --set config.prometheusBaseURL=<region-monitoring-query-url> \
+  --set config.fleet=<your-fleet> \
+  --set config.prometheusBaseURL=<fleet-monitoring-query-url> \
   --set vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
 ```
 
@@ -73,9 +73,9 @@ make docker-push
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `config.region` | string | `"region-a"` | **必填** Region 唯一标识，对应指标 `region` 标签 |
+| `config.fleet` | string | `"fleet-a"` | **必填** fleet 唯一标识 |
 | `config.queryBackendType` | string | `"kubesphere-global-monitoring"` | 后端查询层类型 |
-| `config.prometheusBaseURL` | string | `"http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"` | **必填** Region 统一监控查询地址 |
+| `config.prometheusBaseURL` | string | `"http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"` | **必填** fleet 统一监控查询地址 |
 | `config.queryTimeout` | string | `"30s"` | 单次查询超时 |
 | `config.collectInterval` | string | `"30s"` | 采集间隔 |
 | `config.freshnessThreshold` | string | `"90s"` | 数据新鲜度阈值 |
@@ -138,8 +138,8 @@ make docker-push
 ```bash
 helm upgrade --install region-adapter ./deploy/region-adapter \
   --namespace kubesphere-logging-system \
-  --set region-adapter.config.region=<your-region> \
-  --set region-adapter.config.prometheusBaseURL=<region-monitoring-query-url> \
+  --set region-adapter.config.fleet=<your-fleet> \
+  --set region-adapter.config.prometheusBaseURL=<fleet-monitoring-query-url> \
   --set region-adapter.vector.globalPrometheusRemoteWriteEndpoint=<global-prometheus-write-endpoint>
 ```
 

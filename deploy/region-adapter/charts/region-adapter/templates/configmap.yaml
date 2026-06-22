@@ -6,7 +6,7 @@ metadata:
     {{- include "region-adapter.labels" . | nindent 4 }}
 data:
   config.yaml: |
-    region: {{ .Values.config.region | quote }}
+    fleet: {{ .Values.config.fleet | quote }}
     query_backend_type: {{ .Values.config.queryBackendType | quote }}
     prometheus_base_url: {{ .Values.config.prometheusBaseURL | quote }}
     query_timeout: {{ .Values.config.queryTimeout | quote }}

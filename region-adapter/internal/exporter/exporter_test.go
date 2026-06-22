@@ -14,28 +14,28 @@ import (
 
 func TestExporter_UpdateAndCollect(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := New(reg, sm, "fleet-a")
 
 	exp.Update([]model.MetricSample{
-		{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 42},
+		{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 42},
 	})
 
 	err := testutil.GatherAndCompare(reg, strings.NewReader(`
-# HELP global_region_cpu_usage_cores Global summary metric global_region_cpu_usage_cores
-# TYPE global_region_cpu_usage_cores gauge
-global_region_cpu_usage_cores{region="region-a"} 42
-`), "global_region_cpu_usage_cores")
+# HELP global_fleet_cpu_usage_cores Global summary metric global_fleet_cpu_usage_cores
+# TYPE global_fleet_cpu_usage_cores gauge
+global_fleet_cpu_usage_cores{fleet="fleet-a"} 42
+`), "global_fleet_cpu_usage_cores")
 	require.NoError(t, err)
 }
 
 func TestExporter_PreservesPreviousSnapshotOnNoUpdate(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	sm := selfmetrics.New(reg, "region-a")
-	exp := New(reg, sm, "region-a")
+	sm := selfmetrics.New(reg, "fleet-a")
+	exp := New(reg, sm, "fleet-a")
 
 	exp.Update([]model.MetricSample{
-		{Name: "global_region_cpu_usage_cores", Labels: map[string]string{"region": "region-a"}, Value: 42},
+		{Name: "global_fleet_cpu_usage_cores", Labels: map[string]string{"fleet": "fleet-a"}, Value: 42},
 	})
 
 	snap := exp.Snapshot()

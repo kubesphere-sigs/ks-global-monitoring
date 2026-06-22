@@ -10,11 +10,11 @@ import (
 
 // RankingItem describes a single ranked entry.
 type RankingItem struct {
-	Name   string  `json:"name"`
-	Region string  `json:"region"`
-	Zone   string  `json:"zone"`
-	Value  float64 `json:"value"`
-	Unit   string  `json:"unit"`
+	Name  string  `json:"name"`
+	Fleet string  `json:"fleet"`
+	Zone  string  `json:"zone"`
+	Value float64 `json:"value"`
+	Unit  string  `json:"unit"`
 }
 
 // RankingsResponse is the response for Rankings.
@@ -30,17 +30,17 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	metric := r.URL.Query().Get("metric")
 	scope := r.URL.Query().Get("scope")
-	region := r.URL.Query().Get("region")
+	fleet := r.URL.Query().Get("fleet")
 	limit := parseParams(r).limit
 
 	if metric == "" || scope == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "metric and scope query parameters are required")
 		return
 	}
-	if region != "" && !requireRegionAccess(w, r, region) {
+	if fleet != "" && !requireFleetAccess(w, r, fleet) {
 		return
 	}
-	if region == "" && !requireAnyRegion(w, r) {
+	if fleet == "" && !requireAnyFleet(w, r) {
 		return
 	}
 
@@ -51,7 +51,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 
 	switch scope {
 	case "cluster":
-		groupLabels = "region,zone,cluster"
+		groupLabels = "fleet,zone,cluster"
 		switch metric {
 		case "cpu":
 			promExpr = "global_cluster_cpu_usage_cores"
@@ -66,7 +66,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "workspace":
-		groupLabels = "region,workspace"
+		groupLabels = "fleet,workspace"
 		switch metric {
 		case "cpu":
 			promExpr = "global_workspace_cpu_used_cores"
@@ -81,7 +81,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "namespace":
-		groupLabels = "region,workspace,namespace"
+		groupLabels = "fleet,workspace,namespace"
 		switch metric {
 		case "cpu":
 			promExpr = "global_namespace_cpu_used_cores"
@@ -101,8 +101,8 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	m := make(map[string]string)
-	if region != "" {
-		m["region"] = region
+	if fleet != "" {
+		m["fleet"] = fleet
 	}
 	expr := fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, promExpr, matchers(m))
 
@@ -116,16 +116,16 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	user := userFromRequest(r)
 	for _, s := range samples {
 		item := RankingItem{
-			Name:   s.Metric[nameKey],
-			Region: s.Metric["region"],
-			Zone:   s.Metric["zone"],
-			Value:  s.Value,
-			Unit:   unit,
+			Name:  s.Metric[nameKey],
+			Fleet: s.Metric["fleet"],
+			Zone:  s.Metric["zone"],
+			Value: s.Value,
+			Unit:  unit,
 		}
 		if item.Name == "" {
 			continue
 		}
-		if user != nil && !user.Admin && !user.CanSeeRegion(item.Region) {
+		if user != nil && !user.Admin && !user.CanSeeFleet(item.Fleet) {
 			continue
 		}
 		if scope == "workspace" && user != nil && !user.Admin && !user.CanSeeWorkspace(item.Name) {

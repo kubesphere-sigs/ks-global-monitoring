@@ -20,7 +20,7 @@ func writeTemp(t *testing.T, name, content string) string {
 
 func TestLoad_ValidConfig(t *testing.T) {
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 query_backend_type: "kubesphere-global-monitoring"
 prometheus_base_url: "http://thanos:9090"
 query_timeout: "30s"
@@ -31,7 +31,7 @@ metric_groups: ["platform_overview", "control_plane"]
 `)
 	cfg, err := Load(p)
 	require.NoError(t, err)
-	assert.Equal(t, "region-a", cfg.Region)
+	assert.Equal(t, "fleet-a", cfg.Fleet)
 	assert.Equal(t, "kubesphere-global-monitoring", cfg.QueryBackendType)
 	assert.Equal(t, "http://thanos:9090", cfg.PrometheusBaseURL)
 	assert.Equal(t, 30*time.Second, cfg.QueryTimeout)
@@ -39,18 +39,18 @@ metric_groups: ["platform_overview", "control_plane"]
 	assert.Equal(t, []string{"platform_overview", "control_plane"}, cfg.MetricGroups)
 }
 
-func TestLoad_MissingRegionFailsFast(t *testing.T) {
+func TestLoad_MissingFleetFailsFast(t *testing.T) {
 	p := writeTemp(t, "config.yaml", `
 prometheus_base_url: "http://thanos:9090"
 `)
 	_, err := Load(p)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "region")
+	assert.Contains(t, err.Error(), "fleet")
 }
 
 func TestLoad_MissingPrometheusBaseURLFailsFast(t *testing.T) {
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 `)
 	_, err := Load(p)
 	require.Error(t, err)
@@ -59,7 +59,7 @@ region: "region-a"
 
 func TestLoad_InvalidDurationFailsFast(t *testing.T) {
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 prometheus_base_url: "http://thanos:9090"
 collect_interval: "not-a-duration"
 `)
@@ -67,23 +67,23 @@ collect_interval: "not-a-duration"
 	require.Error(t, err)
 }
 
-func TestLoad_EnvOverrideRegionAndInterval(t *testing.T) {
-	t.Setenv("REGION_ADAPTER_REGION", "region-from-env")
+func TestLoad_EnvOverrideFleetAndInterval(t *testing.T) {
+	t.Setenv("REGION_ADAPTER_FLEET", "fleet-from-env")
 	t.Setenv("REGION_ADAPTER_COLLECT_INTERVAL", "60s")
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 prometheus_base_url: "http://thanos:9090"
 `)
 	cfg, err := Load(p)
 	require.NoError(t, err)
-	assert.Equal(t, "region-from-env", cfg.Region)
+	assert.Equal(t, "fleet-from-env", cfg.Fleet)
 	assert.Equal(t, 60*time.Second, cfg.CollectInterval)
 }
 
 func TestLoad_EnvInvalidDurationFailsFast(t *testing.T) {
 	t.Setenv("REGION_ADAPTER_COLLECT_INTERVAL", "not-a-duration")
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 prometheus_base_url: "http://thanos:9090"
 `)
 	_, err := Load(p)
@@ -98,7 +98,7 @@ func TestLoad_NonExistentFileFailsFast(t *testing.T) {
 
 func TestLoad_DefaultsApplied(t *testing.T) {
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 prometheus_base_url: "http://thanos:9090"
 `)
 	cfg, err := Load(p)
@@ -113,7 +113,7 @@ prometheus_base_url: "http://thanos:9090"
 func TestLoad_FreshnessThresholdEnvOverride(t *testing.T) {
 	t.Setenv("REGION_ADAPTER_FRESHNESS_THRESHOLD", "120s")
 	p := writeTemp(t, "config.yaml", `
-region: "region-a"
+fleet: "fleet-a"
 prometheus_base_url: "http://thanos:9090"
 `)
 	cfg, err := Load(p)
