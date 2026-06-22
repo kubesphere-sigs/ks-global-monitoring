@@ -1,18 +1,18 @@
-Thanos Ruler has been installed for KubeSphere Global monitoring.
+Global Relay has been installed for KubeSphere Global monitoring.
 
 Release name: {{ .Release.Name }}
 Namespace:    {{ .Release.Namespace }}
-Service:      {{ include "thanos-ruler.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.httpPort }}
+Service:      {{ include "global-relay.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.httpPort }}
 
-Fleet:        {{ include "thanos-ruler.fleet" . }}
+Fleet:        {{ include "global-relay.fleet" . }}
 Query:        {{ .Values.config.queryEndpoint }}
 Remote Write: {{ .Values.config.remoteWriteEndpoint }}
 
 Recording rules are evaluated against the Region unified monitoring query layer.
 Summary metrics (global_*) are remote_written directly to Global Prometheus.
 
-Verify Thanos Ruler health:
-  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "thanos-ruler.fullname" . }} {{ .Values.service.httpPort }}:{{ .Values.service.httpPort }}
+Verify Global Relay health:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "global-relay.fullname" . }} {{ .Values.service.httpPort }}:{{ .Values.service.httpPort }}
   curl http://localhost:{{ .Values.service.httpPort }}/-/healthy
   curl http://localhost:{{ .Values.service.httpPort }}/-/ready
 

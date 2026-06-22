@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: {{ include "thanos-ruler.fullname" . }}-rules-config-test
+  name: {{ include "global-relay.fullname" . }}-rules-config-test
   labels:
-    {{- include "thanos-ruler.labels" . | nindent 4 }}
+    {{- include "global-relay.labels" . | nindent 4 }}
   annotations:
     "helm.sh/hook": test
 spec:
@@ -14,21 +14,21 @@ spec:
   {{- end }}
   containers:
     - name: rules-config-check
-      image: {{ include "thanos-ruler.testImage" . | quote }}
+      image: {{ include "global-relay.testImage" . | quote }}
       env:
         - name: RECORDING_RULES
           value: |
-            {{- include "thanos-ruler.recordingRules" . | nindent 12 }}
+            {{- include "global-relay.recordingRules" . | nindent 12 }}
         - name: REMOTE_WRITE_CONFIG
           value: |
-            {{- include "thanos-ruler.remoteWriteConfig" . | nindent 12 }}
+            {{- include "global-relay.remoteWriteConfig" . | nindent 12 }}
         - name: RULER_ARGS
           value: |
-            {{- include "thanos-ruler.args" . | nindent 12 }}
+            {{- include "global-relay.args" . | nindent 12 }}
         {{- if .Values.config.compatibilityMetricsRules }}
         - name: COMPATIBILITY_RULES
           value: |
-            {{- include "thanos-ruler.compatibilityRules" . | nindent 12 }}
+            {{- include "global-relay.compatibilityRules" . | nindent 12 }}
         {{- end }}
       command:
         - /bin/sh

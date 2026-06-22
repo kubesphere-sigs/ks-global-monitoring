@@ -1,17 +1,17 @@
-# Thanos Ruler Helm Chart
+# Global Relay Helm Chart
 
-This chart deploys a standalone Thanos Ruler per Region for KubeSphere Global monitoring.
+This chart deploys a standalone Global Relay per Region for KubeSphere Global monitoring.
 
 It is an optional Region-side path that can replace the
 `region-adapter + vector-aggregator` flow with a simpler
-`Thanos Ruler + remote_write` flow while keeping the adapter path available as
+`Global Relay + remote_write` flow while keeping the adapter path available as
 fallback.
 
 ## Architecture
 
 ```
 Region unified monitoring query layer
-  → Thanos Ruler (evaluates recording rules)
+  → Global Relay (evaluates recording rules)
   → remote_write
   → Global Prometheus
   → Global API Server
@@ -47,7 +47,7 @@ Ruler runtime metrics through the chart's `ServiceMonitor`.
 ## Installing the Chart
 
 ```bash
-helm install thanos-ruler ./charts/thanos-ruler \
+helm install global-relay ./charts/global-relay \
   --set config.fleet=fleet-a \
   --set config.queryEndpoint=http://query-service.kubesphere-monitoring-system.svc:9090 \
   --set config.remoteWriteEndpoint=http://global-prometheus.kubesphere-logging-system.svc:9090/api/v1/write

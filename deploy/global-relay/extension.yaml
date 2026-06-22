@@ -1,18 +1,18 @@
 apiVersion: kubesphere.io/v1alpha1
-name: thanos-ruler
+name: global-relay
 version: 0.2.0
 displayName:
-  zh: Thanos Ruler
-  en: Thanos Ruler
+  zh: Global Relay
+  en: Global Relay
 description:
-  zh: KubeSphere Global 监控的 Thanos Ruler 扩展。通过 recording rules 将 Region 统一监控查询结果转换为全局摘要指标，直接 remote_write 到 Global Prometheus。
-  en: Thanos Ruler extension for KubeSphere Global monitoring. Converts Region unified monitoring query results into global summary metrics via recording rules and remote_writes them directly to Global Prometheus.
+  zh: KubeSphere Global 监控的 Global Relay 扩展。通过 recording rules 将 Region 统一监控查询结果转换为全局摘要指标，直接 remote_write 到 Global Prometheus。
+  en: Global Relay extension for KubeSphere Global monitoring. Converts Region unified monitoring query results into global summary metrics via recording rules and remote_writes them directly to Global Prometheus.
 category: observability
 keywords:
   - observability
   - monitoring
   - global
-  - thanos-ruler
+  - global-relay
   - recording-rules
 home: https://kubesphere.com.cn/
 sources: []
@@ -33,7 +33,7 @@ provider:
 staticFileDirectory: static
 icon: ./static/favicon.svg
 dependencies:
-  - name: thanos-ruler
+  - name: global-relay
     tags:
       - extension
 installationMode: HostOnly

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: global-relay
+description: Global Relay for KubeSphere Global monitoring
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

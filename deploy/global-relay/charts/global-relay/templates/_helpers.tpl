@@ -1,9 +1,9 @@
 {{/* vim: set filetype=mustache: */}}
-{{- define "thanos-ruler.name" -}}
+{{- define "global-relay.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{- define "thanos-ruler.fullname" -}}
+{{- define "global-relay.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -16,25 +16,25 @@
 {{- end }}
 {{- end }}
 
-{{- define "thanos-ruler.chart" -}}
+{{- define "global-relay.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{- define "thanos-ruler.labels" -}}
-helm.sh/chart: {{ include "thanos-ruler.chart" . }}
-{{ include "thanos-ruler.selectorLabels" . }}
+{{- define "global-relay.labels" -}}
+helm.sh/chart: {{ include "global-relay.chart" . }}
+{{ include "global-relay.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{- define "thanos-ruler.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "thanos-ruler.name" . }}
+{{- define "global-relay.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "global-relay.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{- define "thanos-ruler.commonImage" -}}
+{{- define "global-relay.commonImage" -}}
 {{- $registry := .image.registry -}}
 {{- if and .global .global.imageRegistry -}}
 {{- $registry = .global.imageRegistry -}}
@@ -47,46 +47,46 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end }}
 
-{{- define "thanos-ruler.image" -}}
+{{- define "global-relay.image" -}}
 {{- $image := dict "registry" .Values.image.registry "repository" .Values.image.repository "tag" (.Values.image.tag | default .Chart.AppVersion) -}}
-{{- include "thanos-ruler.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- include "global-relay.commonImage" (dict "image" $image "global" .Values.global) -}}
 {{- end }}
 
-{{- define "thanos-ruler.testImage" -}}
+{{- define "global-relay.testImage" -}}
 {{- $image := dict "registry" "" "repository" "busybox" "tag" "1.36" -}}
-{{- include "thanos-ruler.commonImage" (dict "image" $image "global" .Values.global) -}}
+{{- include "global-relay.commonImage" (dict "image" $image "global" .Values.global) -}}
 {{- end }}
 
-{{- define "thanos-ruler.serviceAccountName" -}}
+{{- define "global-relay.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "thanos-ruler.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "global-relay.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
 
-{{- define "thanos-ruler.remoteWriteSecretName" -}}
-{{- printf "%s-remote-write" (include "thanos-ruler.fullname" .) }}
+{{- define "global-relay.remoteWriteSecretName" -}}
+{{- printf "%s-remote-write" (include "global-relay.fullname" .) }}
 {{- end }}
 
 {{/*
 Resolve the reporting scope identity configured for this fleet package.
 */}}
-{{- define "thanos-ruler.fleet" -}}
+{{- define "global-relay.fleet" -}}
 {{- .Values.config.fleet -}}
 {{- end }}
 
 {{/*
-Render external labels for Thanos Ruler. The fleet label is always present so
+Render external labels for Global Relay. The fleet label is always present so
 recording-rule output remains compatible with the current Global contract.
 */}}
-{{- define "thanos-ruler.externalLabels" -}}
+{{- define "global-relay.externalLabels" -}}
 {{- $labels := dict -}}
 {{- range $key, $value := .Values.config.remoteWrite.externalLabels }}
 {{- $_ := set $labels $key $value }}
 {{- end }}
 {{- if not (hasKey $labels "fleet") }}
-{{- $_ := set $labels "fleet" (include "thanos-ruler.fleet" .) }}
+{{- $_ := set $labels "fleet" (include "global-relay.fleet" .) }}
 {{- end }}
 {{- range $key := keys $labels | sortAlpha }}
 - --label={{ $key }}="{{ get $labels $key }}"
@@ -94,9 +94,9 @@ recording-rule output remains compatible with the current Global contract.
 {{- end }}
 
 {{/*
-Render a Prometheus-compatible remote_write config for stateless Thanos Ruler.
+Render a Prometheus-compatible remote_write config for stateless Global Relay.
 */}}
-{{- define "thanos-ruler.remoteWriteConfig" -}}
+{{- define "global-relay.remoteWriteConfig" -}}
 remote_write:
   - name: global-prometheus
     url: {{ .Values.config.remoteWriteEndpoint | quote }}
@@ -112,8 +112,8 @@ Renders the complete recording rules YAML for the current fleet package.
 Each rule group corresponds to a metric group from the adapter's groups.go.
 The fleet label is injected statically for all emitted summary metrics.
 */}}
-{{- define "thanos-ruler.recordingRules" -}}
-{{- $fleet := include "thanos-ruler.fleet" . -}}
+{{- define "global-relay.recordingRules" -}}
+{{- $fleet := include "global-relay.fleet" . -}}
 {{- $groups := list -}}
 {{- $enabledGroups := .Values.config.ruleGroups -}}
 {{- if or (not $enabledGroups) (has "platform_overview" $enabledGroups) }}
@@ -279,69 +279,69 @@ Renders the compatibility metrics rules that recreate adapter status signals.
 These ensure Global API can continue to determine fleet health, freshness,
 and failure state without the adapter. See migration-plan.md §Runtime Compatibility.
 */}}
-{{- define "thanos-ruler.compatibilityRules" -}}
-{{- $fleet := include "thanos-ruler.fleet" . -}}
+{{- define "global-relay.compatibilityRules" -}}
+{{- $fleet := include "global-relay.fleet" . -}}
 groups:
   - name: adapter_compatibility
     interval: {{ .Values.config.evaluationInterval }}
     rules:
       # The compatibility metrics below keep the adapter-era Global queries
-      # working while sourcing status from Thanos Ruler runtime metrics.
+      # working while sourcing status from Global Relay runtime metrics.
       - record: global_fleet_adapter_up
         expr: |
           label_replace(
-            max(up{job=~".*thanos-ruler.*"}) or vector(0),
+            max(up{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_last_collect_timestamp_seconds
         expr: |
           label_replace(
-            max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*thanos-ruler.*"}) or vector(0),
+            max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_last_successful_collect_timestamp_seconds
         expr: |
           label_replace(
-            max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*thanos-ruler.*"}) or vector(0),
+            max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_query_failure_total
         expr: |
           label_replace(
-            sum(prometheus_rule_evaluation_failures_total{job=~".*thanos-ruler.*"}) or vector(0),
+            sum(prometheus_rule_evaluation_failures_total{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_collection_duration_seconds
         expr: |
           label_replace(
-            max(prometheus_rule_group_last_duration_seconds{job=~".*thanos-ruler.*"}) or vector(0),
+            max(prometheus_rule_group_last_duration_seconds{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_exported_series_total
         expr: |
           label_replace(
-            max(thanos_rule_loaded_rules{job=~".*thanos-ruler.*"}) or vector(0),
+            max(thanos_rule_loaded_rules{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
 {{- end }}
 
 {{/*
-Renders the Thanos Ruler command-line arguments.
+Renders the Global Relay command-line arguments.
 */}}
-{{- define "thanos-ruler.args" -}}
+{{- define "global-relay.args" -}}
 - rule
 - --query={{ .Values.config.queryEndpoint }}
 - --eval-interval={{ .Values.config.evaluationInterval }}
 - --data-dir=/data
-- --rule-file=/etc/thanos-ruler/rules/recording-rules.yaml
+- --rule-file=/etc/global-relay/rules/recording-rules.yaml
 {{- if .Values.config.compatibilityMetricsRules }}
-- --rule-file=/etc/thanos-ruler/rules/compatibility-rules.yaml
+- --rule-file=/etc/global-relay/rules/compatibility-rules.yaml
 {{- end }}
-- --remote-write.config-file=/etc/thanos-ruler/remote-write/remote-write.yaml
+- --remote-write.config-file=/etc/global-relay/remote-write/remote-write.yaml
 - --http-address=0.0.0.0:{{ .Values.service.httpPort }}
 - --grpc-address=0.0.0.0:{{ .Values.service.grpcPort }}
 - --log.level=info
 - --log.format=logfmt
-{{ include "thanos-ruler.externalLabels" . }}
+{{ include "global-relay.externalLabels" . }}
 - --web.external-prefix=
 {{- end }}

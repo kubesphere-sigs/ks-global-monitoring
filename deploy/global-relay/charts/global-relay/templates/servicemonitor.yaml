@@ -2,17 +2,17 @@
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "thanos-ruler.fullname" . }}
+  name: {{ include "global-relay.fullname" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "thanos-ruler.labels" . | nindent 4 }}
+    {{- include "global-relay.labels" . | nindent 4 }}
     {{- with .Values.metrics.additionalLabels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   selector:
     matchLabels:
-      {{- include "thanos-ruler.selectorLabels" . | nindent 6 }}
+      {{- include "global-relay.selectorLabels" . | nindent 6 }}
   namespaceSelector:
     matchNames:
       - {{ .Release.Namespace }}

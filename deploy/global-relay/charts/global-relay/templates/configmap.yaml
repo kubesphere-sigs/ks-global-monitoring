@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "global-relay.fullname" . }}-rules
+  labels:
+    {{- include "global-relay.labels" . | nindent 4 }}
+data:
+  recording-rules.yaml: |
+    {{- include "global-relay.recordingRules" . | nindent 4 }}
+  {{- if .Values.config.compatibilityMetricsRules }}
+  compatibility-rules.yaml: |
+    {{- include "global-relay.compatibilityRules" . | nindent 4 }}
+  {{- end }}

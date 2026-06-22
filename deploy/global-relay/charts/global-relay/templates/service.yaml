@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "thanos-ruler.fullname" . }}
+  name: {{ include "global-relay.fullname" . }}
   labels:
-    {{- include "thanos-ruler.labels" . | nindent 4 }}
+    {{- include "global-relay.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   ports:
@@ -16,4 +16,4 @@ spec:
       protocol: TCP
       name: grpc
   selector:
-    {{- include "thanos-ruler.selectorLabels" . | nindent 4 }}
+    {{- include "global-relay.selectorLabels" . | nindent 4 }}

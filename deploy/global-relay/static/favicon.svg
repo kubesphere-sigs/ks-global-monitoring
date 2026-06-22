@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
-  <title>Thanos Ruler</title>
-  <desc>Thanos Ruler evaluating recording rules against Region unified monitoring and remote-writing summary metrics to Global Prometheus.</desc>
+  <title>Global Relay</title>
+  <desc>Global Relay evaluating recording rules against Region unified monitoring and remote-writing summary metrics to Global Prometheus.</desc>
   <defs>
     <linearGradient id="bg" x1="24" y1="18" x2="177" y2="183" gradientUnits="userSpaceOnUse">
       <stop stop-color="#9C27B0"/>

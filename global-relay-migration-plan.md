@@ -1,10 +1,10 @@
-# Thanos Ruler Migration Plan
+# Global Relay Migration Plan
 
 ## Purpose
 
 This document describes a compatibility-first migration path from the current
 Region-side `region-adapter + vector-aggregator` path to a new
-`Thanos Ruler + remote_write` path.
+`Global Relay + remote_write` path.
 
 The goal is strict compatibility:
 
@@ -20,7 +20,7 @@ truth for the active architecture.
 
 ```text
 Region unified monitoring query layer
-  -> Thanos Ruler
+  -> Global Relay
   -> remote_write
   -> Global Prometheus
   -> Global API Server
@@ -94,7 +94,7 @@ Adapter removal must not remove Region data-status visibility.
 
 Required runtime compatibility behavior:
 
-- Thanos Ruler runtime metrics must be scraped by the Region monitoring stack
+- Global Relay runtime metrics must be scraped by the Region monitoring stack
 - compatibility metrics must be produced so Global can continue to determine
   Region health, freshness, and failure state
 - the new path must preserve the behavior currently backed by adapter status
@@ -108,7 +108,7 @@ Default approach:
 
 ## Packaging and Deployment
 
-The new Region-side package should deploy one standalone Thanos Ruler per
+The new Region-side package should deploy one standalone Global Relay per
 Region.
 
 The package must include:
@@ -133,7 +133,7 @@ The Global-side contract stays unchanged:
    `region-adapter/internal/collector/groups.go` into recording rules.
 3. Render rule files per Region so `region` is injected statically.
 4. Add compatibility metrics for Region status and freshness.
-5. Deploy Thanos Ruler in shadow mode and write into an isolated validation
+5. Deploy Global Relay in shadow mode and write into an isolated validation
    receiver.
 6. Compare adapter output and Ruler output metric by metric.
 7. Fix any metric-name, label, or value-compatibility issues found during

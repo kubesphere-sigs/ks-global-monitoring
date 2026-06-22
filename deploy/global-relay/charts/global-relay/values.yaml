@@ -26,7 +26,7 @@ service:
 
 metrics:
   # Enable ServiceMonitor registration so the Region monitoring stack scrapes
-  # Thanos Ruler runtime metrics. Keep this enabled for adapter-compatible
+  # Global Relay runtime metrics. Keep this enabled for adapter-compatible
   # freshness and failure semantics.
   enabled: true
   interval: 30s

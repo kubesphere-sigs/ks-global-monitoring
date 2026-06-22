@@ -6,7 +6,7 @@ global:
   nodeSelector: {}
   clusterInfo: {}
 
-thanos-ruler:
+global-relay:
   nameOverride: ""
   fullnameOverride: ""
 
@@ -21,7 +21,7 @@ thanos-ruler:
   imagePullSecrets: []
 
   service:
-    # Thanos Ruler exposes an HTTP /metrics endpoint for Region-side scraping.
+    # Global Relay exposes an HTTP /metrics endpoint for Region-side scraping.
     type: ClusterIP
     httpPort: 10902
     grpcPort: 10901
@@ -48,7 +48,7 @@ thanos-ruler:
     fleet: ""
 
     # REQUIRED: Base URL of the Region unified monitoring query layer.
-    # Thanos Ruler evaluates rules against this endpoint.
+    # Global Relay evaluates rules against this endpoint.
     queryEndpoint: "http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090"
 
     # REQUIRED: Global Prometheus Remote Write receiver endpoint.
@@ -77,7 +77,7 @@ thanos-ruler:
 
     # Remote write configuration.
     remoteWrite:
-      # Labels rendered as repeated --label flags on Thanos Ruler. Region is
+      # Labels rendered as repeated --label flags on Global Relay. Region is
       # injected automatically, so this block is only for extra labels.
       externalLabels: {}
       # HTTP client settings for remote write.
