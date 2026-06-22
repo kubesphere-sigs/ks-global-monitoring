@@ -23,6 +23,9 @@ global-monitoring:
     service:
       type: ClusterIP
       port: 8080
+      # Optional fixed NodePort for the Global API Server when
+      # globalApiServer.service.type=NodePort.
+      nodePort: null
     resources: {}
     config:
       listenAddress: ":8080"

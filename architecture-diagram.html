@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Monitoring — 架构图</title>
+<style>
+  /* ── reset & base ── */
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", Helvetica, Arial, sans-serif;
+    background: #f4f5f7;
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px;
+    color: #1a1a2e;
+  }
+
+  /* ── main card ── */
+  .diagram {
+    max-width: 1240px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.07);
+    padding: 48px 40px 40px;
+  }
+
+  .diagram h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .diagram .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 40px;
+  }
+
+  /* ── layout grid ── */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: 1fr 56px 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  /* ── region cards ── */
+  .region-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .region-block {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px 20px 16px;
+    transition: box-shadow 0.2s;
+  }
+  .region-block:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .region-block .region-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #2563eb;
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+  .region-block .region-label small {
+    font-weight: 400;
+    color: #6b7280;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+
+  .comp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .comp:last-child { margin-bottom: 0; }
+
+  .comp-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+  .comp-icon.stack    { background: #dbeafe; color: #1d4ed8; }
+  .comp-icon.adapter  { background: #dcfce7; color: #16a34a; }
+  .comp-icon.vector   { background: #fff3cd; color: #b8860b; }
+
+  .comp-body { flex:1; min-width: 0; }
+  .comp-body .name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .comp-body .desc {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.35;
+    margin-top: 1px;
+  }
+
+  /* ── connector column ── */
+  .connector-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 20px 0;
+  }
+  .arrow-down {
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 9px solid #9ca3af;
+    margin: 3px 0;
+  }
+  .arrow-line {
+    width: 2px;
+    flex: 1;
+    background: linear-gradient(to bottom, #9ca3af, #9ca3af);
+    min-height: 30px;
+  }
+  .arrow-line.solid   { background: #9ca3af; }
+  .arrow-line.dashed  { background: transparent;
+    background-image: linear-gradient(to bottom, #9ca3af 0%, #9ca3af 50%, transparent 50%, transparent 100%);
+    background-size: 2px 8px;
+    background-repeat: repeat-y;
+  }
+  .arrow-label {
+    font-size: 10px;
+    color: #6b7280;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    letter-spacing: 2px;
+    padding: 4px 0;
+    white-space: nowrap;
+  }
+  .arrow-label.long {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .cross-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 0;
+    gap: 0;
+  }
+  .cross-arrow .line-h {
+    width: 2px; height: 28px;
+    background: #9ca3af;
+  }
+  .cross-arrow .arrow-r {
+    width: 0; height: 0;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    border-left: 9px solid #9ca3af;
+  }
+  .cross-arrow .label {
+    font-size: 10px;
+    color: #6b7280;
+    margin-top: 4px;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* ── global side ── */
+  .global-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .global-block {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 14px;
+    padding: 16px 20px;
+  }
+  .global-block .global-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0284c7;
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+  .global-block .global-label small {
+    font-weight: 400;
+    color: #6b7280;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+
+  .global-comp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .global-comp:last-child { margin-bottom: 0; }
+  .global-comp .comp-icon.prom   { background: #e0f2fe; color: #0284c7; }
+  .global-comp .comp-icon.api    { background: #ede9fe; color: #7c3aed; }
+  .global-comp .comp-icon.front  { background: #fce7f3; color: #db2777; }
+
+  /* ── bottom note ── */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #4b5563;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .legend-dot.stack   { background: #dbeafe; }
+  .legend-dot.adapter { background: #dcfce7; }
+  .legend-dot.vector  { background: #fff3cd; }
+  .legend-dot.prom    { background: #e0f2fe; }
+  .legend-dot.api     { background: #ede9fe; }
+  .legend-dot.front   { background: #fce7f3; }
+
+  .legend-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #4b5563;
+  }
+  .legend-swatch {
+    width: 20px; height: 2px;
+    background: #9ca3af;
+    flex-shrink: 0;
+  }
+  .legend-swatch.dashed {
+    background: transparent;
+    background-image: linear-gradient(to right, #9ca3af 0%, #9ca3af 50%, transparent 50%, transparent 100%);
+    background-size: 6px 2px;
+    background-repeat: repeat-x;
+  }
+
+  .footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 20px;
+  }
+
+  /* ── responsive ── */
+  @media (max-width: 780px) {
+    body { padding: 16px 10px; }
+    .diagram { padding: 24px 14px 20px; }
+    .flow-grid {
+      grid-template-columns: 1fr 36px 1fr;
+    }
+    .diagram h1 { font-size: 18px; }
+    .comp-body .name { font-size: 12px; }
+    .comp-body .desc { font-size: 10px; }
+    .region-block, .global-block { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="diagram">
+
+  <h1>KubeSphere Global Monitoring — Phase 1 架构</h1>
+  <p class="subtitle">Region 侧计算摘要指标 → Vector Remote Write → Global 统一查询</p>
+
+  <!-- ─── 三列网格 ─── -->
+  <div class="flow-grid">
+
+    <!-- ====== 左列：Region ====== -->
+    <div class="region-side">
+
+      <!-- Region A -->
+      <div class="region-block">
+        <div class="region-label">Region A <small>北京</small></div>
+
+        <div class="comp">
+          <div class="comp-icon stack">📡</div>
+          <div class="comp-body">
+            <div class="name">KubeSphere 监控 + Global Monitoring</div>
+            <div class="desc">Region 统一查询层（多集群聚合）</div>
+          </div>
+        </div>
+
+        <div class="comp" style="margin-top:4px;">
+          <div class="comp-icon adapter">⚙️</div>
+          <div class="comp-body">
+            <div class="name">Region Adapter（Go）</div>
+            <div class="desc">固定 PromQL 查询 · 标签注入 region/zone · 暴露 /metrics</div>
+          </div>
+        </div>
+
+        <div class="comp" style="margin-top:4px;">
+          <div class="comp-icon vector">📤</div>
+          <div class="comp-body">
+            <div class="name">Vector Aggregator（已有）</div>
+            <div class="desc">Scrape Adapter /metrics · Remote Write → Global Prom</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Region B -->
+      <div class="region-block">
+        <div class="region-label">Region B <small>上海</small></div>
+        <div class="comp">
+          <div class="comp-icon stack">📡</div>
+          <div class="comp-body">
+            <div class="name">KubeSphere 监控 + Global Monitoring</div>
+            <div class="desc">Region 统一查询层（多集群聚合）</div>
+          </div>
+        </div>
+        <div class="comp" style="margin-top:4px;">
+          <div class="comp-icon adapter">⚙️</div>
+          <div class="comp-body">
+            <div class="name">Region Adapter（Go）</div>
+            <div class="desc">固定 PromQL · 标签注入 · 暴露 /metrics</div>
+          </div>
+        </div>
+        <div class="comp" style="margin-top:4px;">
+          <div class="comp-icon vector">📤</div>
+          <div class="comp-body">
+            <div class="name">Vector Aggregator（已有）</div>
+            <div class="desc">Scrape · Remote Write → Global Prom</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 中列：连接线 ====== -->
+    <div class="connector-col">
+      <!-- 从 Region B 到 Global 的箭头 -->
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;">
+        <div class="arrow-label">Remote Write</div>
+        <div class="arrow-line solid" style="min-height:60px;"></div>
+        <div class="arrow-down"></div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;">
+        <div class="arrow-down"></div>
+        <div class="arrow-line solid" style="min-height:60px;"></div>
+        <div class="arrow-label">Remote Write</div>
+      </div>
+    </div>
+
+    <!-- ====== 右列：Global ====== -->
+    <div class="global-side">
+
+      <div class="global-block" style="margin-bottom:4px;">
+        <div class="global-label">Global</div>
+
+        <div class="global-comp">
+          <div class="comp-icon prom">📊</div>
+          <div class="comp-body">
+            <div class="name">Global Prometheus</div>
+            <div class="desc">Remote Write 接收 · 摘要指标存储（7–15 天） · PromQL 引擎</div>
+          </div>
+        </div>
+
+        <div class="global-comp" style="margin-top:8px;">
+          <div class="comp-icon api">🔌</div>
+          <div class="comp-body">
+            <div class="name">Global API Server</div>
+            <div class="desc">面向页面的产品 API · 权限过滤 · 响应装配 · 查询 Global Prometheus</div>
+          </div>
+        </div>
+
+        <div class="global-comp" style="margin-top:8px;">
+          <div class="comp-icon front">🖥️</div>
+          <div class="comp-body">
+            <div class="name">前端 Console</div>
+            <div class="desc">Region 总览 · 资源监控 · 控制面视图 · 排名 · 工作空间/项目用量</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 内部数据流标注 -->
+  <div style="display:flex; justify-content:space-between; margin-top:10px; gap:10px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
+      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Adapter → Vector：scrape /metrics
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
+      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Vector → Global Prom：Remote Write（global_* 指标）
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
+      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af; border:1px dashed #9ca3af; background:none; border-style:dashed;"></span> Global API → Prom：PromQL 查询
+    </div>
+  </div>
+
+  <!-- ─── 图例 ─── -->
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot stack"></span>Region 监控栈</span>
+    <span class="legend-item"><span class="legend-dot adapter"></span>Region Adapter</span>
+    <span class="legend-item"><span class="legend-dot vector"></span>Vector Aggregator</span>
+    <span class="legend-item"><span class="legend-dot prom"></span>Global Prometheus</span>
+    <span class="legend-item"><span class="legend-dot api"></span>Global API Server</span>
+    <span class="legend-item"><span class="legend-dot front"></span>前端</span>
+  </div>
+
+  <!-- ─── 补充说明 ─── -->
+  <div class="footer-note">
+    每个 Region 部署独立的 Adapter，仅计算摘要指标（global_*），不传输原始 Pod/Container 时序数据。
+  </div>
+
+</div>
+
+</body>
+</html>

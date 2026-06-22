@@ -51,6 +51,7 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 Region V
 | `globalApiServer.image.pullPolicy` | string | `"Always"` | 拉取策略 |
 | `globalApiServer.service.type` | string | `"ClusterIP"` | Service 类型 |
 | `globalApiServer.service.port` | int | `8080` | Service 端口 |
+| `globalApiServer.service.nodePort` | int/null | `null` | `service.type=NodePort` 时可选的固定 NodePort |
 | `globalApiServer.resources` | object | `{}` | CPU / 内存资源限制 |
 | `globalApiServer.config.listenAddress` | string | `":8080"` | 监听地址 |
 | `globalApiServer.config.prometheusUrl` | string | `""` | Global Prometheus 查询地址，留空自动生成 |

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Monitoring — 数据流架构</title>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Noto Sans SC", Helvetica, Arial, sans-serif;
+    background: #f2f4f8;
+    display: flex;
+    justify-content: center;
+    padding: 32px 20px;
+    color: #1e293b;
+  }
+
+  .container { max-width: 1260px; width: 100%; }
+
+  /* ── Header ── */
+  h1 {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #0f172a;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.07);
+    padding: 36px 32px 28px;
+  }
+
+  /* ── Scope Box ── */
+  .scope {
+    position: relative;
+    border-radius: 16px;
+    padding: 28px 24px 24px;
+  }
+  .scope.region {
+    background: #f0f7ff;
+    border: 2px solid #bfdbfe;
+  }
+  .scope.global {
+    background: #f5f3ff;
+    border: 2px solid #ddd6fe;
+    margin-top: 0;
+  }
+
+  .scope .title {
+    position: absolute;
+    top: -13px;
+    left: 32px;
+    display: inline-block;
+    padding: 2px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .scope.region .title {
+    background: #2563eb;
+    color: #fff;
+  }
+  .scope.global .title {
+    background: #7c3aed;
+    color: #fff;
+  }
+
+  /* ── Pipeline Row ── */
+  .flow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 8px 0;
+  }
+
+  /* ── Node ── */
+  .node {
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 16px 14px;
+    text-align: center;
+    min-width: 140px;
+    max-width: 170px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s;
+  }
+  .node:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.10); }
+
+  .node .nicon { font-size: 26px; margin-bottom: 6px; }
+  .node .nlabel { font-size: 15px; font-weight: 700; line-height: 1.35; }
+  .node .ndesc {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.45;
+    margin-top: 4px;
+    max-width: 136px;
+  }
+
+  .node.stack    { border-color: #93c5fd; }
+  .node.adapter  { border-color: #6ee7b7; }
+  .node.vector   { border-color: #fcd34d; }
+  .node.prom     { border-color: #a78bfa; }
+  .node.api      { border-color: #f9a8d4; }
+  .node.front    { border-color: #fca5a5; }
+
+  .node.stack .nicon { color: #2563eb; }
+  .node.adapter .nicon { color: #059669; }
+  .node.vector .nicon { color: #d97706; }
+  .node.prom .nicon { color: #7c3aed; }
+  .node.api .nicon { color: #db2777; }
+  .node.front .nicon { color: #dc2626; }
+
+  /* ── Arrow (horizontal) ── */
+  .arrow-h {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    min-width: 90px;
+  }
+  .arrow-h .line {
+    width: 100%;
+    height: 2.5px;
+    background: #94a3b8;
+    position: relative;
+  }
+  .arrow-h .line .tip {
+    position: absolute;
+    right: -3px;
+    top: -5px;
+    width: 0; height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 9px solid #94a3b8;
+  }
+  .arrow-h .alabel {
+    font-size: 11px;
+    color: #64748b;
+    text-align: center;
+    line-height: 1.35;
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+  .arrow-h .alabel small {
+    display: block;
+    font-size: 9px;
+    color: #94a3b8;
+    font-weight: 400;
+  }
+
+  /* ── Arrow (vertical, cross-scope) ── */
+  .arrow-v-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 2px 0 4px;
+  }
+  .arrow-v {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    width: 60px;
+  }
+  .arrow-v .vline {
+    width: 2.5px;
+    height: 44px;
+    background: #8b5cf6;
+    position: relative;
+  }
+  .arrow-v .vline .vtip {
+    position: absolute;
+    bottom: -3px;
+    left: -6px;
+    width: 0; height: 0;
+    border-left: 6.5px solid transparent;
+    border-right: 6.5px solid transparent;
+    border-top: 9px solid #8b5cf6;
+  }
+  .arrow-v .valabel {
+    position: absolute;
+    left: 72px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: #6d28d9;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #ede9fe;
+    padding: 3px 14px;
+    border-radius: 20px;
+    border: 1px solid #c4b5fd;
+    line-height: 1.35;
+  }
+  .arrow-v .valabel small {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: #7c3aed;
+  }
+
+  /* ── Bottom ── */
+  .notes {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    font-size: 13px;
+    color: #475569;
+    justify-content: center;
+  }
+  .notes strong { color: #1e293b; }
+  .notes code {
+    background: #f1f5f9;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .flow-row { flex-direction: column; }
+    .arrow-h { flex-direction: row; padding: 6px 0; min-width: auto; }
+    .arrow-h .line { width: 28px; height: 2.5px; }
+    .arrow-h .line .tip { top: -5px; }
+    .arrow-v .valabel { position: static; transform: none; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>KubeSphere Global Monitoring — Phase 1 数据流</h1>
+  <p class="subtitle">从 Region 采集到 Global 对外服务的完整链路</p>
+
+  <div class="card">
+
+    <!-- ────────────── Region ────────────── -->
+    <div class="scope region">
+      <span class="title">Region</span>
+
+      <div class="flow-row">
+
+        <div class="node stack">
+          <div class="nicon">📡</div>
+          <div class="nlabel">KubeSphere<br>监控栈</div>
+          <div class="ndesc">Region 统一查询层<br>多集群 PromQL 聚合</div>
+        </div>
+
+        <div class="arrow-h">
+          <div class="line" style="background:#3b82f6;">
+            <span class="tip" style="border-left-color:#3b82f6;"></span>
+          </div>
+          <div class="alabel">PromQL 查询<br><small>固定表达式</small></div>
+        </div>
+
+        <div class="node adapter">
+          <div class="nicon">⚙️</div>
+          <div class="nlabel">Region Adapter<br>(Go)</div>
+          <div class="ndesc">执行固定 PromQL 查询<br>注入 region / zone 标签<br>结果归一化 · 暴露 /metrics</div>
+        </div>
+
+        <div class="arrow-h">
+          <div class="line" style="background:#10b981;">
+            <span class="tip" style="border-left-color:#10b981;"></span>
+          </div>
+          <div class="alabel">Scrape /metrics<br><small>Prometheus 文本格式</small></div>
+        </div>
+
+        <div class="node vector">
+          <div class="nicon">📤</div>
+          <div class="nlabel">Vector<br>Aggregator</div>
+          <div class="ndesc">插件 Secret 配置下发<br>Scrape + Remote Write</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ───────── Cross-scope Arrow ───────── -->
+    <div class="arrow-v-wrap">
+      <div class="arrow-v">
+        <div class="vline">
+          <span class="vtip"></span>
+        </div>
+        <div class="valabel">
+          Remote Write
+          <small>Prometheus Remote Write 协议 · 仅 global_* 摘要指标</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- ────────────── Global ────────────── -->
+    <div class="scope global">
+      <span class="title">Global</span>
+
+      <div class="flow-row">
+
+        <div class="node prom">
+          <div class="nicon">📊</div>
+          <div class="nlabel">Global<br>Prometheus</div>
+          <div class="ndesc">Remote Write 接收模式<br>摘要指标存储（7–15 天）<br>PromQL 查询引擎</div>
+        </div>
+
+        <div class="arrow-h">
+          <div class="line" style="background:#7c3aed;">
+            <span class="tip" style="border-left-color:#7c3aed;"></span>
+          </div>
+          <div class="alabel">PromQL 查询</div>
+        </div>
+
+        <div class="node api">
+          <div class="nicon">🔌</div>
+          <div class="nlabel">Global API<br>Server</div>
+          <div class="ndesc">面向页面的产品 API<br>跨 Region 聚合 · 权限过滤<br>响应装配</div>
+        </div>
+
+        <div class="arrow-h">
+          <div class="line" style="background:#db2777;">
+            <span class="tip" style="border-left-color:#db2777;"></span>
+          </div>
+          <div class="alabel">REST API<br><small>/kapis/global-monitoring/</small></div>
+        </div>
+
+        <div class="node front">
+          <div class="nicon">🖥️</div>
+          <div class="nlabel">前端 Console</div>
+          <div class="ndesc">Region 总览 · 资源监控<br>控制面视图 · CPU/内存排名<br>工作空间 / 项目用量</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Notes ── -->
+    <div class="notes">
+      <div><strong>每个 Region</strong> 独立部署 Adapter + Vector，互不影响</div>
+      <div><strong>多集群 Region</strong> 须启用 KubeSphere Global Monitoring</div>
+      <div><strong>仅传输</strong> <code>global_*</code> 摘要指标，不传输原始 Pod/Container 时序</div>
+      <div><strong>Global</strong> 只存摘要，不存原始全量数据</div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>

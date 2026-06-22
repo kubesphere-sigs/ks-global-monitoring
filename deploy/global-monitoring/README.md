@@ -63,7 +63,7 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | `globalApiServer.enabled` | 是否部署 Global API Server | 需要提供 Global 查询接口时启用；仅需要 Prometheus 接收端时可关闭 | `true` |
 | `globalApiServer.replicaCount` | API Server Pod 副本数 | 生产环境可配置 2 以上保证高可用；单节点测试可保持 1 | `1` |
 | `globalApiServer.image` | API Server 镜像信息 | 使用私有镜像或固定版本时修改 | 见默认值 |
-| `globalApiServer.service` | Service 类型和端口 | 默认 ClusterIP；若需外部访问可改为 NodePort / LoadBalancer | 见默认值 |
+| `globalApiServer.service` | Service 类型、端口和可选固定 NodePort | 默认 ClusterIP；若需外部访问可改为 NodePort / LoadBalancer | 见默认值 |
 | `globalApiServer.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 500m, memory: 256Mi } }` |
 | `globalApiServer.config.listenAddress` | API Server 监听地址 | 容器内特殊端口需求时修改 | `":8080"` |
 | `globalApiServer.config.prometheusUrl` | API Server 查询的 Global Prometheus 地址 | 默认自动生成本 chart 部署的 Prometheus 地址；Prometheus 独立部署时必须指定 | `"http://global-monitoring-prometheus:9090"` |
@@ -77,6 +77,9 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | `globalApiServer.config.authHeaderDelimiter` | 多值 Header 的分隔符 | 列表类 Header 使用逗号分隔时启用 | `","` |
 | `globalApiServer.probes.liveness` | 存活探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
 | `globalApiServer.probes.readiness` | 就绪探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
+
+当 `globalApiServer.service.type=NodePort` 时，也可以显式指定 `globalApiServer.service.nodePort`。
+若留空，则由 Kubernetes 自动分配 NodePort 端口。
 
 ### Global Prometheus (`global-monitoring.prometheus`)
 
