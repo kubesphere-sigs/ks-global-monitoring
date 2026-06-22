@@ -1,0 +1,4215 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KubeSphere Global Monitoring API",
+    "description": "Generated API documentation for global-apiserver. Import this OpenAPI document into Postman to create test requests. Regenerate this file after every route, parameter, or response change.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "{{baseUrl}}",
+      "description": "Replace with your NodePort, port-forward, or in-cluster service address."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Basic liveness and readiness checks."
+    },
+    {
+      "name": "Overview",
+      "description": "Cross-Region or Region-level summary views."
+    },
+    {
+      "name": "Regions",
+      "description": "Region discovery and Region-scoped summary resources."
+    },
+    {
+      "name": "Nodes",
+      "description": "Node list and node summary APIs."
+    },
+    {
+      "name": "ControlPlane",
+      "description": "etcd, apiserver, and scheduler summaries."
+    },
+    {
+      "name": "Rankings",
+      "description": "Top-N ranking queries for CPU and memory."
+    },
+    {
+      "name": "Workspaces",
+      "description": "Workspace-level summary and cluster breakdown APIs."
+    },
+    {
+      "name": "Namespaces",
+      "description": "Namespace usage and Region namespace listing APIs."
+    },
+    {
+      "name": "Resources",
+      "description": "Namespace-scoped pod and workload listing APIs."
+    },
+    {
+      "name": "Status",
+      "description": "Global dependency health and Region freshness status."
+    }
+  ],
+  "paths": {
+    "/kapis/global-monitoring/v1alpha1/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Healthz",
+        "description": "Liveness probe. Returns plain text `ok` when the process is running.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage": {
+      "get": {
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "Namespace Usage",
+        "description": "Namespace aggregated usage summary. Both `workspace` and `region` query parameters are required because the same namespace name may appear in multiple workspaces or Regions.",
+        "operationId": "namespaceUsage",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "description": "Workspace that owns the namespace.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "description": "Region that contains the namespace.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace usage summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceUsageResponse"
+                },
+                "example": {
+                  "namespace": "kube-system",
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 9
+                  },
+                  "podTotal": 10,
+                  "region": "region-28",
+                  "status": "healthy",
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Global Overview",
+        "description": "Aggregated overview across all visible Regions. Requires at least one visible Region in the forwarded auth headers.",
+        "operationId": "globalOverview",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cross-Region overview payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOverviewResponse"
+                },
+                "example": {
+                  "clusterTotal": 1,
+                  "cpuCapacityCores": 7.6,
+                  "cpuUsageCores": 0.4323,
+                  "cronJobTotal": 3,
+                  "daemonSetTotal": 3,
+                  "deploymentTotal": 18,
+                  "jobTotal": 192,
+                  "memoryCapacityBytes": 15400210625,
+                  "memoryUsageBytes": 4252766208,
+                  "namespaceTotal": 10,
+                  "nodeReadyTotal": 1,
+                  "nodeTotal": 1,
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 51
+                  },
+                  "podTotal": 52,
+                  "pvcTotal": 73,
+                  "region": "all-regions",
+                  "routeTotal": 17,
+                  "runningPodTotal": 51,
+                  "serviceTotal": 423,
+                  "statefulSetTotal": 4,
+                  "status": "healthy",
+                  "storageCapacityBytes": 0,
+                  "storageUsageBytes": 0,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/rankings": {
+      "get": {
+        "tags": [
+          "Rankings"
+        ],
+        "summary": "Rankings",
+        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
+        "operationId": "rankings",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "description": "Ranking scope: `cluster`, `workspace`, or `namespace`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "Ranking metric: `cpu` or `memory`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpu"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "description": "Optional Region filter. Required for namespace-only views when you want a single Region.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-N ranking results.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "name": "host",
+                      "region": "region-28",
+                      "unit": "cores",
+                      "value": 0.4323,
+                      "zone": "host"
+                    },
+                    {
+                      "name": "host",
+                      "region": "region-31",
+                      "unit": "cores",
+                      "value": 0.4533,
+                      "zone": "host"
+                    }
+                  ],
+                  "metric": "cpu",
+                  "scope": "cluster",
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readyz",
+        "description": "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions": {
+      "get": {
+        "tags": [
+          "Regions"
+        ],
+        "summary": "List Regions",
+        "description": "Lists Regions visible to the current caller. Region discovery comes from metrics already stored in Global Prometheus.",
+        "operationId": "listRegions",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible Region list with freshness information.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRegionsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "region-28",
+                      "freshnessSeconds": 45,
+                      "lastDataTimestamp": 1782098089,
+                      "monitoringEnabled": true,
+                      "name": "region-28",
+                      "status": "healthy"
+                    },
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "region-31",
+                      "freshnessSeconds": 46,
+                      "lastDataTimestamp": 1782098088,
+                      "monitoringEnabled": true,
+                      "name": "region-31",
+                      "status": "healthy"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/clusters": {
+      "get": {
+        "tags": [
+          "Regions"
+        ],
+        "summary": "List Clusters",
+        "description": "Lists per-cluster resource summaries inside one Region.",
+        "operationId": "listClusters",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cluster summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListClustersResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "podTotal": 52,
+                      "status": "healthy",
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "List Cluster Nodes",
+        "description": "Lists node summaries for a specific cluster inside a Region.",
+        "operationId": "listClusterNodes",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "cluster",
+            "in": "path",
+            "required": true,
+            "description": "Cluster name. In the current test environment this is usually `host`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cluster node summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListClusterNodesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "node": "i-bthds8e2",
+                      "nodeRole": "worker",
+                      "ready": true,
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/control-plane": {
+      "get": {
+        "tags": [
+          "ControlPlane"
+        ],
+        "summary": "Control Plane Overview",
+        "description": "Returns etcd, kube-apiserver, and scheduler summary metrics. Optional `zone` and `cluster` query parameters further narrow the selection.",
+        "operationId": "controlPlaneOverview",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "description": "Optional zone filter.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host"
+          },
+          {
+            "name": "cluster",
+            "in": "query",
+            "description": "Optional cluster filter.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Control plane summary payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlPlaneResponse"
+                },
+                "example": {
+                  "apiserver": {
+                    "requestErrorsTotal": 0,
+                    "requestLatencyP99": 0.03,
+                    "requestQPS": 20
+                  },
+                  "etcd": {
+                    "commitLatencyP99": 0.02,
+                    "hasLeader": 1,
+                    "requestFailuresTotal": 0,
+                    "up": 1
+                  },
+                  "scheduler": {
+                    "scheduleAttemptsTotal": 10,
+                    "scheduleFailuresTotal": 0,
+                    "scheduleLatencyP99": 0.04
+                  },
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces": {
+      "get": {
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "List Namespaces",
+        "description": "Lists namespaces discovered from `global_namespace_info`. Optional `workspace` filters the result. Optional `limit` trims the response for UI previews.",
+        "operationId": "listNamespaces",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "Optional workspace filter.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListNamespacesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "namespace": "kube-system",
+                      "region": "region-28",
+                      "workspace": "system-workspace",
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 10
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List DaemonSets",
+        "description": "Lists DaemonSets and their desired/ready replica counts for a namespace.",
+        "operationId": "listDaemonSets",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DaemonSet list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDaemonSetsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "daemonset": "kube-proxy",
+                      "namespace": "kube-system",
+                      "region": "region-28",
+                      "replicasDesired": 1,
+                      "replicasReady": 1,
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Deployments",
+        "description": "Lists deployments and their replica counts for a namespace.",
+        "operationId": "listDeployments",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deployment list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDeploymentsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "deployment": "coredns",
+                      "namespace": "kube-system",
+                      "region": "region-28",
+                      "replicasAvailable": 2,
+                      "replicasDesired": 2,
+                      "replicasReady": 2,
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Pods",
+        "description": "Lists pods for one namespace inside one Region. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
+        "operationId": "listPods",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pod list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPodsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "namespace": "kube-system",
+                      "node": "i-bthds8e2",
+                      "phase": "Running",
+                      "pod": "kube-apiserver-i-bthds8e2",
+                      "region": "region-28",
+                      "restartCount": 0,
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 10
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List StatefulSets",
+        "description": "Lists StatefulSets and their desired/ready replica counts for a namespace.",
+        "operationId": "listStatefulSets",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kubesphere-monitoring-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "StatefulSet list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListStatefulSetsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "namespace": "kubesphere-logging-system",
+                      "region": "region-28",
+                      "replicasDesired": 1,
+                      "replicasReady": 1,
+                      "statefulset": "vector-aggregator",
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 4
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Workloads",
+        "description": "Lists deployments, StatefulSets, and DaemonSets as a combined workload view.",
+        "operationId": "listWorkloads",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Namespace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Combined workload list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWorkloadsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "kind": "Deployment",
+                      "name": "coredns",
+                      "namespace": "kube-system",
+                      "region": "region-28",
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 6
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/nodes/{node}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Node Summary",
+        "description": "Returns one node summary. Provide the optional `cluster` query parameter when the same node name could exist in multiple clusters.",
+        "operationId": "nodeSummary",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          },
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "Node name, for example `i-bthds8e2`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "i-bthds8e2"
+          },
+          {
+            "name": "cluster",
+            "in": "query",
+            "description": "Optional cluster filter. Strongly recommended in multi-cluster Regions.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Single node summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeSummaryResponse"
+                },
+                "example": {
+                  "cluster": "host",
+                  "cpuAllocatableCores": 7.6,
+                  "cpuUsageCores": 0.4323,
+                  "memoryAllocatableBytes": 15400210625,
+                  "memoryUsageBytes": 4252766208,
+                  "node": "i-bthds8e2",
+                  "nodeRole": "worker",
+                  "podCapacity": 110,
+                  "podTotal": 52,
+                  "ready": true,
+                  "status": "healthy",
+                  "updatedAt": 1782098089,
+                  "zone": "host"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Region Overview",
+        "description": "Returns one Region overview. The `region` path value must also be included in the caller's `X-Global-Regions` visibility scope.",
+        "operationId": "regionOverview",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name, for example `region-28`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Region overview payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOverviewResponse"
+                },
+                "example": {
+                  "clusterTotal": 1,
+                  "cpuCapacityCores": 7.6,
+                  "cpuUsageCores": 0.4323,
+                  "cronJobTotal": 3,
+                  "daemonSetTotal": 3,
+                  "deploymentTotal": 18,
+                  "jobTotal": 192,
+                  "memoryCapacityBytes": 15400210625,
+                  "memoryUsageBytes": 4252766208,
+                  "namespaceTotal": 10,
+                  "nodeReadyTotal": 1,
+                  "nodeTotal": 1,
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 51
+                  },
+                  "podTotal": 52,
+                  "pvcTotal": 73,
+                  "region": "region-28",
+                  "routeTotal": 17,
+                  "runningPodTotal": 51,
+                  "serviceTotal": 423,
+                  "statefulSetTotal": 4,
+                  "status": "healthy",
+                  "storageCapacityBytes": 0,
+                  "storageUsageBytes": 0,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/regions/{region}/zones": {
+      "get": {
+        "tags": [
+          "Regions"
+        ],
+        "summary": "List Zones",
+        "description": "Lists per-zone resource summaries inside one Region.",
+        "operationId": "listZones",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "region",
+            "in": "path",
+            "required": true,
+            "description": "Region name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zone summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListZonesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cpuUsageCores": 0.4323,
+                      "nodeTotal": 1,
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Monitoring Status",
+        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Region-by-Region freshness summary for all visible Regions.",
+        "operationId": "monitoringStatus",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Global monitoring dependency status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringStatusResponse"
+                },
+                "example": {
+                  "failingRegions": 0,
+                  "globalPrometheusReady": true,
+                  "regions": [
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "region-28",
+                      "freshnessSeconds": 45,
+                      "lastDataTimestamp": 1782098089,
+                      "monitoringEnabled": true,
+                      "name": "region-28",
+                      "status": "healthy"
+                    },
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "region-31",
+                      "freshnessSeconds": 46,
+                      "lastDataTimestamp": 1782098088,
+                      "monitoringEnabled": true,
+                      "name": "region-31",
+                      "status": "healthy"
+                    }
+                  ],
+                  "staleRegions": 0,
+                  "status": "healthy",
+                  "timestamp": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Workspace Cluster Usage",
+        "description": "Workspace usage broken down by Region and cluster. This is the recommended API for workspace-level cluster comparison pages.",
+        "operationId": "workspaceClusterUsage",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "description": "Workspace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "description": "Optional Region filter.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-cluster workspace usage breakdown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceClusterUsageResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "cpuUsedCores": 0.4323,
+                      "region": "region-28",
+                      "zone": "host"
+                    }
+                  ],
+                  "status": "healthy",
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Workspace Usage",
+        "description": "Workspace aggregated usage summary. Optional `region` narrows the workspace view to a single Region.",
+        "operationId": "workspaceUsage",
+        "parameters": [
+          {
+            "name": "X-Global-User",
+            "in": "header",
+            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "postman"
+          },
+          {
+            "name": "X-Global-Regions",
+            "in": "header",
+            "description": "Comma-separated list of visible Regions. If empty, most data endpoints return `403 no visible regions`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28,region-31"
+          },
+          {
+            "name": "X-Global-Workspaces",
+            "in": "header",
+            "description": "Comma-separated list of visible workspaces.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "X-Global-Namespaces",
+            "in": "header",
+            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace:kube-system,kubesphere-system"
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "description": "Workspace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "description": "Optional Region filter.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "region-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace usage summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceUsageResponse"
+                },
+                "example": {
+                  "cpuUsedCores": 0.4323,
+                  "namespaceTotal": 10,
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 51
+                  },
+                  "status": "healthy",
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
+            "content": {
+              "text/plain": {
+                "example": "unauthorized: missing required header \"X-Global-User\"\n"
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Returned when the caller has no visibility into the requested Region, workspace, or namespace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "no permission to access region region-28",
+                  "status": "no_permission",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Base": {
+        "properties": {
+          "message": {
+            "description": "Optional detail message.",
+            "example": "no visible regions",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "healthy",
+              "disconnected",
+              "monitoring_not_enabled",
+              "adapter_failure",
+              "data_delayed",
+              "no_permission"
+            ],
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Unix timestamp for the response payload.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "ClusterItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical cluster status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cluster",
+          "zone",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ClusterNodeItem": {
+        "properties": {
+          "cpuAllocatableCores": {
+            "description": "Allocatable CPU.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryAllocatableBytes": {
+            "description": "Allocatable memory.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "nodeRole": {
+            "description": "Node role.",
+            "example": "worker",
+            "type": "string"
+          },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "ready": {
+            "description": "Node readiness.",
+            "example": true,
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node"
+        ],
+        "type": "object"
+      },
+      "ControlPlaneResponse": {
+        "properties": {
+          "apiserver": {
+            "properties": {
+              "requestErrorsTotal": {
+                "description": "API server 5xx request count.",
+                "example": 0,
+                "type": "number"
+              },
+              "requestLatencyP99": {
+                "description": "API server request p99 latency in seconds.",
+                "example": 0.03,
+                "type": "number"
+              },
+              "requestQPS": {
+                "description": "API server request QPS.",
+                "example": 20,
+                "type": "number"
+              }
+            },
+            "required": [
+              "requestQPS"
+            ],
+            "type": "object"
+          },
+          "etcd": {
+            "properties": {
+              "commitLatencyP99": {
+                "description": "p99 etcd backend commit latency in seconds.",
+                "example": 0.02,
+                "type": "number"
+              },
+              "hasLeader": {
+                "description": "Count of etcd members that report leader presence.",
+                "example": 1,
+                "type": "number"
+              },
+              "requestFailuresTotal": {
+                "description": "etcd request failures.",
+                "example": 0,
+                "type": "number"
+              },
+              "up": {
+                "description": "Count of etcd targets up.",
+                "example": 1,
+                "type": "number"
+              }
+            },
+            "required": [
+              "up"
+            ],
+            "type": "object"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "scheduler": {
+            "properties": {
+              "scheduleAttemptsTotal": {
+                "description": "Scheduler attempts.",
+                "example": 10,
+                "type": "number"
+              },
+              "scheduleFailuresTotal": {
+                "description": "Scheduler failures.",
+                "example": 0,
+                "type": "number"
+              },
+              "scheduleLatencyP99": {
+                "description": "Scheduler p99 latency in seconds.",
+                "example": 0.04,
+                "type": "number"
+              }
+            },
+            "required": [
+              "scheduleAttemptsTotal"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "etcd",
+          "apiserver",
+          "scheduler"
+        ],
+        "type": "object"
+      },
+      "DaemonSetItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "daemonset": {
+            "description": "DaemonSet name.",
+            "example": "kube-proxy",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "daemonset",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "DeploymentItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "deployment": {
+            "description": "Deployment name.",
+            "example": "coredns",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "replicasAvailable": {
+            "description": "Available replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "ListClusterNodesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterNodeItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListClustersResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListDaemonSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DaemonSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListDeploymentsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListNamespacesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NamespaceItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total matches before limit is applied.",
+            "example": 10,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListPodsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PodItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListRegionsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegionItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListStatefulSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatefulSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListWorkloadsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListZonesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "MonitoringStatusResponse": {
+        "properties": {
+          "failingRegions": {
+            "description": "Number of failing Regions.",
+            "example": 0,
+            "type": "integer"
+          },
+          "globalPrometheusReady": {
+            "description": "Whether Global Prometheus is reachable.",
+            "example": true,
+            "type": "boolean"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionItem"
+            },
+            "type": "array"
+          },
+          "staleRegions": {
+            "description": "Number of stale Regions.",
+            "example": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "timestamp": {
+            "description": "Current timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "globalPrometheusReady",
+          "regions",
+          "staleRegions",
+          "failingRegions",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "NamespaceItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "workspace",
+          "cluster",
+          "region"
+        ],
+        "type": "object"
+      },
+      "NamespaceUsageResponse": {
+        "properties": {
+          "cpuUsedCores": {
+            "description": "Used CPU.",
+            "example": 0.1,
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory.",
+            "example": 123456789,
+            "type": "number"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 9
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 10,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 9,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "storageUsedBytes": {
+            "description": "Used storage.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 5,
+            "type": "number"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "namespace",
+          "workspace",
+          "region"
+        ],
+        "type": "object"
+      },
+      "NodeSummaryResponse": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuAllocatableCores": {
+            "description": "Allocatable CPU.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryAllocatableBytes": {
+            "description": "Allocatable memory.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "nodeRole": {
+            "description": "Node role.",
+            "example": "worker",
+            "type": "string"
+          },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "ready": {
+            "description": "Node readiness.",
+            "example": true,
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "node"
+        ],
+        "type": "object"
+      },
+      "PodItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "phase": {
+            "description": "Current pod phase.",
+            "example": "Running",
+            "type": "string"
+          },
+          "pod": {
+            "description": "Pod name.",
+            "example": "kube-apiserver-i-bthds8e2",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "restartCount": {
+            "description": "Restart count.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod",
+          "namespace",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "RankingItem": {
+        "properties": {
+          "name": {
+            "description": "Ranked object name.",
+            "example": "host",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Metric unit.",
+            "example": "cores",
+            "type": "string"
+          },
+          "value": {
+            "description": "Metric value.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "zone": {
+            "description": "Zone name when available.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "RankingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingItem"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "description": "Ranking metric.",
+            "example": "cpu",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Ranking scope.",
+            "example": "cluster",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "scope",
+          "metric",
+          "items"
+        ],
+        "type": "object"
+      },
+      "RegionItem": {
+        "properties": {
+          "adapterUp": {
+            "description": "Whether the Region adapter is currently healthy.",
+            "example": true,
+            "type": "boolean"
+          },
+          "connected": {
+            "description": "Whether the Region is connected.",
+            "example": true,
+            "type": "boolean"
+          },
+          "displayName": {
+            "description": "Display name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "freshnessSeconds": {
+            "description": "Age of the latest successful collect result in seconds.",
+            "example": 45,
+            "type": "integer"
+          },
+          "lastDataTimestamp": {
+            "description": "Last successful collect timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "monitoringEnabled": {
+            "description": "Whether monitoring is enabled.",
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical Region monitoring status.",
+            "example": "healthy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "displayName",
+          "connected",
+          "monitoringEnabled",
+          "adapterUp",
+          "status"
+        ],
+        "type": "object"
+      },
+      "RegionOverviewResponse": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
+            "type": "number"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Current pod phase distribution.",
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcTotal": {
+            "description": "PersistentVolumeClaim count.",
+            "example": 73,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "nodeTotal",
+          "nodeReadyTotal",
+          "clusterTotal",
+          "podTotal",
+          "runningPodTotal",
+          "podPhases"
+        ],
+        "type": "object"
+      },
+      "StatefulSetItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kubesphere-logging-system",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "statefulset": {
+            "description": "StatefulSet name.",
+            "example": "vector-aggregator",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statefulset",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "WorkloadItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Workload kind.",
+            "example": "Deployment",
+            "type": "string"
+          },
+          "name": {
+            "description": "Workload name.",
+            "example": "coredns",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceClusterItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuUsedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "region-28",
+            "type": "string"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "storageUsedBytes": {
+            "description": "Used storage in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "cluster"
+        ],
+        "type": "object"
+      },
+      "WorkspaceClusterUsageResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceClusterItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "workspace",
+          "items"
+        ],
+        "type": "object"
+      },
+      "WorkspaceUsageResponse": {
+        "properties": {
+          "cpuUsedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "storageUsedBytes": {
+            "description": "Used storage in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "ZoneItem": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity.",
+            "example": 0,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "Zone name.",
+            "example": "host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zone"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

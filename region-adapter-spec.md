@@ -666,9 +666,11 @@ Do not expose:
 
 The resource listing group (`global_namespace_info`, `global_pod_info`, `global_pod_phase`,
 `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`,
-`global_daemonset_info`) is permitted. These are info-metrics (value=1 or status-value)
-carrying identity and status labels, not raw resource time series. They enable Global
-namespace, pod, and workload list views without exposing per-pod resource consumption.
+`global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`,
+`global_service_info`, `global_ingress_info`) is permitted. These are info-metrics
+(value=1 or status-value) carrying identity and status labels, not raw resource time
+series. They enable Global namespace, pod, workload, and object-count views without
+exposing per-pod resource consumption.
 
 ## 19. Phase-1 Implementation Sequence
 
@@ -702,7 +704,7 @@ All of the following must work in a running adapter instance:
 - [ ] Collector executes all configured phase-1 metric groups in each collection cycle
 - [ ] Transformer normalizes labels correctly: injects `region` from config, maps `zone` from `cluster`, and drops high-cardinality labels
 - [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
-- [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, and `global_daemonset_info` metrics with correct identity labels
+- [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
 - [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)
 - [ ] Self-metrics are present and semantically correct on `/metrics`
 - [ ] `/healthz` and `/readyz` endpoints respond with the correct HTTP status and body

@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/auth"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/config"
@@ -13,6 +15,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type instantFuncClient struct {
+	instant func(ctx context.Context, expr string) ([]prometheus.Sample, error)
+}
+
+func (c *instantFuncClient) InstantQuery(ctx context.Context, expr string) ([]prometheus.Sample, error) {
+	return c.instant(ctx, expr)
+}
+
+func (c *instantFuncClient) RangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]prometheus.Series, error) {
+	return nil, nil
+}
 
 func testConfig() *config.Config {
 	return &config.Config{
@@ -89,8 +103,17 @@ func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 			"sum(global_region_node_total{region=\"region-a\"})":             {{Value: 7}},
 			"sum(global_region_node_ready_total{region=\"region-a\"})":       {{Value: 8}},
 			"sum(global_region_cluster_total{region=\"region-a\"})":          {{Value: 9}},
+			"count(global_namespace_info{region=\"region-a\"})":              {{Value: 12}},
 			"sum(global_cluster_pod_total{region=\"region-a\"})":             {{Value: 10}},
 			"sum(global_cluster_running_pod_total{region=\"region-a\"})":     {{Value: 11}},
+			"count(global_deployment_info{region=\"region-a\"})":             {{Value: 13}},
+			"count(global_statefulset_info{region=\"region-a\"})":            {{Value: 14}},
+			"count(global_daemonset_info{region=\"region-a\"})":              {{Value: 15}},
+			"count(global_job_info{region=\"region-a\"})":                    {{Value: 16}},
+			"count(global_cronjob_info{region=\"region-a\"})":                {{Value: 17}},
+			"count(global_pvc_info{region=\"region-a\"})":                    {{Value: 18}},
+			"count(global_service_info{region=\"region-a\"})":                {{Value: 19}},
+			"count(global_ingress_info{region=\"region-a\"})":                {{Value: 20}},
 			"sum(global_pod_phase{region=\"region-a\"}) by (phase)": {
 				{Metric: map[string]string{"phase": "Running"}, Value: 8},
 				{Metric: map[string]string{"phase": "Pending"}, Value: 2},
@@ -110,7 +133,16 @@ func TestRegionOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	var resp RegionOverviewResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 1.0, resp.CPUUsageCores)
+	assert.Equal(t, 12.0, resp.NamespaceTotal)
 	assert.Equal(t, 11.0, resp.RunningPodTotal)
+	assert.Equal(t, 13.0, resp.DeploymentTotal)
+	assert.Equal(t, 14.0, resp.StatefulSetTotal)
+	assert.Equal(t, 15.0, resp.DaemonSetTotal)
+	assert.Equal(t, 16.0, resp.JobTotal)
+	assert.Equal(t, 17.0, resp.CronJobTotal)
+	assert.Equal(t, 18.0, resp.PVCTotal)
+	assert.Equal(t, 19.0, resp.ServiceTotal)
+	assert.Equal(t, 20.0, resp.RouteTotal)
 	assert.Equal(t, 8.0, resp.PodPhases["Running"])
 	assert.Equal(t, 2.0, resp.PodPhases["Pending"])
 	assert.Equal(t, 1.0, resp.PodPhases["Failed"])
@@ -320,6 +352,87 @@ func TestControlPlaneOverview_ReturnsDataForVisibleRegion(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 1.0, resp.Etcd.Up)
 	assert.Equal(t, 100.0, resp.APIServer.RequestQPS)
+}
+
+func TestNodeSummary_PreservesClusterAndZoneMetadata(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (cluster,zone,node_role) (global_node_ready{cluster="c1",node="n1",region="region-a"})`: {
+				{Metric: map[string]string{"cluster": "c1", "zone": "z1", "node_role": "worker"}, Value: 1},
+			},
+			`sum(global_node_cpu_usage_cores{cluster="c1",node="n1",region="region-a"})`:          {{Value: 1.5}},
+			`sum(global_node_cpu_allocatable_cores{cluster="c1",node="n1",region="region-a"})`:    {{Value: 4}},
+			`sum(global_node_memory_usage_bytes{cluster="c1",node="n1",region="region-a"})`:       {{Value: 100}},
+			`sum(global_node_memory_allocatable_bytes{cluster="c1",node="n1",region="region-a"})`: {{Value: 200}},
+			`sum(global_node_pod_total{cluster="c1",node="n1",region="region-a"})`:                {{Value: 10}},
+			`sum(global_node_pod_capacity{cluster="c1",node="n1",region="region-a"})`:             {{Value: 110}},
+			`sum(global_node_ready{cluster="c1",node="n1",region="region-a"})`:                    {{Value: 1}},
+		},
+	}
+	h := New(testConfig(), mock)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-a/nodes/n1?cluster=c1", user)
+	req.SetPathValue("region", "region-a")
+	req.SetPathValue("node", "n1")
+	rec := httptest.NewRecorder()
+
+	h.NodeSummary(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp NodeSummaryResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, "c1", resp.Cluster)
+	assert.Equal(t, "z1", resp.Zone)
+	assert.Equal(t, "worker", resp.NodeRole)
+	assert.True(t, resp.Ready)
+	assert.Equal(t, 1.5, resp.CPUUsageCores)
+}
+
+func TestNodeSummary_DoesNotFailWhenMetadataFallbackSucceeds(t *testing.T) {
+	client := &instantFuncClient{
+		instant: func(ctx context.Context, expr string) ([]prometheus.Sample, error) {
+			switch expr {
+			case `sum by (cluster,zone,node_role) (global_node_ready{node="n1",region="region-a"})`:
+				return nil, assert.AnError
+			case `sum by (cluster,zone,node_role) (global_node_cpu_usage_cores{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"cluster": "c1", "zone": "z1", "node_role": "worker"}, Value: 1.5}}, nil
+			case `sum(global_node_cpu_usage_cores{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 1.5}}, nil
+			case `sum(global_node_cpu_allocatable_cores{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 4}}, nil
+			case `sum(global_node_memory_usage_bytes{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 100}}, nil
+			case `sum(global_node_memory_allocatable_bytes{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 200}}, nil
+			case `sum(global_node_pod_total{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 10}}, nil
+			case `sum(global_node_pod_capacity{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 110}}, nil
+			case `sum(global_node_ready{node="n1",region="region-a"})`:
+				return []prometheus.Sample{{Value: 1}}, nil
+			default:
+				return nil, fmt.Errorf("unexpected query: %s", expr)
+			}
+		},
+	}
+	h := New(testConfig(), client)
+	user := &auth.User{Name: "alice", VisibleRegions: []string{"region-a"}}
+	req := requestWithUser(http.MethodGet, "/regions/region-a/nodes/n1", user)
+	req.SetPathValue("region", "region-a")
+	req.SetPathValue("node", "n1")
+	rec := httptest.NewRecorder()
+
+	h.NodeSummary(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp NodeSummaryResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, "healthy", string(resp.Status))
+	assert.Equal(t, "c1", resp.Cluster)
+	assert.Equal(t, "z1", resp.Zone)
+	assert.Equal(t, "worker", resp.NodeRole)
+	assert.True(t, resp.Ready)
+	assert.Equal(t, 1.5, resp.CPUUsageCores)
 }
 
 func TestWorkspaceClusterUsage_ReturnsPerClusterBreakdown(t *testing.T) {

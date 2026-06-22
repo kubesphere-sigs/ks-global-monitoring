@@ -61,6 +61,78 @@ func TestTransformDropsHighCardinalityLabels(t *testing.T) {
 	}, samples[0].Labels)
 }
 
+func TestTransform_PreservesJobIdentityOnlyForJobMetrics(t *testing.T) {
+	xf := New("region-a")
+	samples, err := xf.Transform("global_job_info", []model.MetricSample{
+		{
+			Labels: map[string]string{
+				"cluster":   "c1",
+				"namespace": "ns1",
+				"job":       "job-a",
+			},
+			Value: 1,
+		},
+	}, []string{"region", "zone", "cluster", "namespace", "job"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, "job-a", samples[0].Labels["job"])
+}
+
+func TestTransform_GlobalJobInfoDropsRawJobNameAfterPromQLNormalization(t *testing.T) {
+	xf := New("region-a")
+	samples, err := xf.Transform("global_job_info", []model.MetricSample{
+		{
+			Labels: map[string]string{
+				"cluster":   "c1",
+				"namespace": "ns1",
+				"job_name":  "job-a",
+				"job":       "job-a",
+			},
+			Value: 1,
+		},
+	}, []string{"region", "zone", "cluster", "namespace", "job"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, "job-a", samples[0].Labels["job"])
+	require.NotContains(t, samples[0].Labels, "job_name")
+}
+
+func TestTransform_DropsServiceIdentityForNonServiceMetrics(t *testing.T) {
+	xf := New("region-a")
+	samples, err := xf.Transform("global_region_cpu_usage_cores", []model.MetricSample{
+		{
+			Labels: map[string]string{
+				"service": "prometheus-k8s",
+			},
+			Value: 1,
+		},
+	}, []string{"region"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.NotContains(t, samples[0].Labels, "service")
+}
+
+func TestTransform_PreservesServiceIdentityForServiceMetrics(t *testing.T) {
+	xf := New("region-a")
+	samples, err := xf.Transform("global_service_info", []model.MetricSample{
+		{
+			Labels: map[string]string{
+				"cluster":   "c1",
+				"namespace": "ns1",
+				"service":   "svc-a",
+			},
+			Value: 1,
+		},
+	}, []string{"region", "zone", "cluster", "namespace", "service"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, "svc-a", samples[0].Labels["service"])
+}
+
 func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
 	xf := New("region-a")
 	samples, err := xf.Transform("global_rank_candidate_cpu_usage", []model.MetricSample{

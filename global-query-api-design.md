@@ -144,8 +144,17 @@ Minimum response fields:
 - `nodeTotal`
 - `nodeReadyTotal`
 - `clusterTotal`
+- `namespaceTotal`
 - `podTotal`
 - `runningPodTotal`
+- `deploymentTotal`
+- `statefulSetTotal`
+- `daemonSetTotal`
+- `jobTotal`
+- `cronJobTotal`
+- `pvcTotal`
+- `serviceTotal`
+- `routeTotal` — phase-1 may back this with Kubernetes Ingress object counts until a different application-route source is defined
 - `podPhases` — map of current pod phase counts, e.g. `{"Running": 85, "Pending": 5, "Failed": 3}`
 - `updatedAt`
 

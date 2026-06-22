@@ -27,6 +27,35 @@ is reachable.
 
     cd global-apiserver && go build ./...
 
+## API Docs
+
+This module now ships generated API documentation for Postman-driven testing:
+
+- `docs/openapi.json` - OpenAPI 3 document
+- `docs/postman/global-apiserver.postman_collection.json` - import directly into Postman
+- `docs/test-cases.md` - recommended happy-path and negative-path test cases
+
+Regenerate the generated artifacts after every route, parameter, auth-header, or response change:
+
+```bash
+cd global-apiserver
+make generate-api-docs
+```
+
+Validate that the generated artifacts are still up to date:
+
+```bash
+cd global-apiserver
+make verify-api-docs
+```
+
+The `internal/apidoc` package also exposes a `go generate` entrypoint if you prefer:
+
+```bash
+cd global-apiserver
+go generate ./internal/apidoc
+```
+
 ## Run
 
     go run ./cmd/global-apiserver -config config.example.yaml
@@ -52,7 +81,14 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | `GET /regions/{region}/control-plane`             | implemented | etcd/API server/scheduler summary            |
 | `GET /rankings`                                   | implemented | CPU/memory top-N                             |
 | `GET /workspaces/{workspace}/usage`               | implemented | Workspace usage summary                      |
+| `GET /workspaces/{workspace}/clusters`            | implemented | Workspace per-cluster usage summary          |
 | `GET /namespaces/{namespace}/usage`               | implemented | Namespace usage summary                      |
+| `GET /regions/{region}/namespaces`                | implemented | Namespace list                               |
+| `GET /regions/{region}/namespaces/{namespace}/pods` | implemented | Pod list                                   |
+| `GET /regions/{region}/namespaces/{namespace}/deployments` | implemented | Deployment list                    |
+| `GET /regions/{region}/namespaces/{namespace}/statefulsets` | implemented | StatefulSet list                 |
+| `GET /regions/{region}/namespaces/{namespace}/daemonsets` | implemented | DaemonSet list                   |
+| `GET /regions/{region}/namespaces/{namespace}/workloads` | implemented | Combined workload list          |
 | `GET /status`                                     | implemented | Global dependency health                     |
 
 ## Implemented Components

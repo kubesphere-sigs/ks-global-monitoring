@@ -325,11 +325,29 @@ func TestDefaultMetricGroups_WorkloadInfoQueriesDropInstance(t *testing.T) {
 
 	for _, q := range groups[0].Queries {
 		switch q.Name {
-		case "global_deployment_info", "global_statefulset_info", "global_daemonset_info":
+		case "global_deployment_info", "global_statefulset_info", "global_daemonset_info", "global_job_info", "global_cronjob_info", "global_pvc_info", "global_service_info", "global_ingress_info":
 			assert.Contains(t, q.Expr, "max by", q.Name)
 			assert.NotContains(t, q.Expr, "instance", q.Name)
 		}
 	}
+}
+
+func TestDefaultMetricGroups_ResourceListingIncludesPhase2InfoQueries(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+	}
+
+	assert.Contains(t, exprs["global_job_info"], "kube_job_info")
+	assert.Contains(t, exprs["global_job_info"], "label_replace")
+	assert.Contains(t, exprs["global_job_info"], "job_name")
+	assert.Contains(t, exprs["global_cronjob_info"], "kube_cronjob_info")
+	assert.Contains(t, exprs["global_pvc_info"], "kube_persistentvolumeclaim_info")
+	assert.Contains(t, exprs["global_service_info"], "kube_service_info")
+	assert.Contains(t, exprs["global_ingress_info"], "kube_ingress_info")
 }
 
 func TestNewGroupCollector_DropsInstanceLabelFromWorkloadInfo(t *testing.T) {

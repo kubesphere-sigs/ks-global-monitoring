@@ -169,6 +169,11 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_daemonset_info", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_created) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
 				{Name: "global_daemonset_replicas_desired", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_desired_number_scheduled)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
 				{Name: "global_daemonset_replicas_ready", Expr: "max by (cluster,namespace,daemonset) (kube_daemonset_status_number_ready)", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "daemonset"}},
+				{Name: "global_job_info", Expr: "label_replace(max by (cluster,namespace,job_name) (kube_job_info) * 0 + 1, \"job\", \"$1\", \"job_name\", \"(.+)\")", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "job"}},
+				{Name: "global_cronjob_info", Expr: "max by (cluster,namespace,cronjob) (kube_cronjob_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "cronjob"}},
+				{Name: "global_pvc_info", Expr: "max by (cluster,namespace,persistentvolumeclaim) (kube_persistentvolumeclaim_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "persistentvolumeclaim"}},
+				{Name: "global_service_info", Expr: "max by (cluster,namespace,service) (kube_service_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "service"}},
+				{Name: "global_ingress_info", Expr: "max by (cluster,namespace,ingress) (kube_ingress_info) * 0 + 1", RequiredLabels: []string{"region", "zone", "cluster", "namespace", "ingress"}},
 			},
 		},
 	}
@@ -244,8 +249,9 @@ func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
 // label_kubesphere_io_workspace and is renamed to workspace; the raw label is
 // dropped. Records without a namespace are rejected for namespace_usage.
 // For resource_listing, all identity labels (namespace, pod, node,
-// deployment, statefulset, daemonset, phase) are preserved so that Global
-// list APIs can build namespace, pod, and workload views.
+// deployment, statefulset, daemonset, job, cronjob, persistentvolumeclaim,
+// service, ingress, phase) are preserved so that Global list APIs can build
+// namespace, pod, workload, and resource-count views.
 // global_namespace_info and global_pod_phase derive workspace from
 // kube_namespace_labels.
 func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group string) []model.MetricSample {

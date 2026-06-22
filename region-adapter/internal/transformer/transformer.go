@@ -28,21 +28,26 @@ func New(region string) *Transformer {
 
 // allowedLabels is the controlled label set per region-adapter-spec.md §14.
 var allowedLabels = map[string]bool{
-	"region":       true,
-	"zone":         true,
-	"cluster":      true,
-	"workspace":    true,
-	"namespace":    true,
-	"component":    true,
-	"node_role":    true,
-	"resource_type": true,
-	"rank_type":    true,
-	"node":         true,
-	"pod":          true,
-	"phase":        true,
-	"deployment":   true,
-	"statefulset":  true,
-	"daemonset":    true,
+	"region":                true,
+	"zone":                  true,
+	"cluster":               true,
+	"workspace":             true,
+	"namespace":             true,
+	"component":             true,
+	"node_role":             true,
+	"resource_type":         true,
+	"rank_type":             true,
+	"node":                  true,
+	"pod":                   true,
+	"phase":                 true,
+	"deployment":            true,
+	"statefulset":           true,
+	"daemonset":             true,
+	"job":                   true,
+	"cronjob":               true,
+	"persistentvolumeclaim": true,
+	"service":               true,
+	"ingress":               true,
 }
 
 // high-cardinality labels that must never be exposed.
@@ -52,12 +57,25 @@ var droppedLabels = map[string]bool{
 	"container":                     true,
 	"uid":                           true,
 	"endpoint":                      true,
-	"service":                       true,
-	"job":                           true,
 	"prometheus":                    true,
 	"metrics_path":                  true,
 	"cluster_id":                    true, // cluster_id duplicates cluster
 	"label_kubesphere_io_workspace": true, // renamed to workspace by collector
+}
+
+var metricIdentityLabels = []struct {
+	prefix string
+	labels map[string]bool
+}{
+	{prefix: "global_pod_", labels: map[string]bool{"pod": true, "phase": true}},
+	{prefix: "global_deployment_", labels: map[string]bool{"deployment": true}},
+	{prefix: "global_statefulset_", labels: map[string]bool{"statefulset": true}},
+	{prefix: "global_daemonset_", labels: map[string]bool{"daemonset": true}},
+	{prefix: "global_job_", labels: map[string]bool{"job": true}},
+	{prefix: "global_cronjob_", labels: map[string]bool{"cronjob": true}},
+	{prefix: "global_pvc_", labels: map[string]bool{"persistentvolumeclaim": true}},
+	{prefix: "global_service_", labels: map[string]bool{"service": true}},
+	{prefix: "global_ingress_", labels: map[string]bool{"ingress": true}},
 }
 
 // controlPlaneMetrics maps metric name prefixes to their component label values.
@@ -91,6 +109,20 @@ func detectComponent(name string) string {
 		}
 	}
 	return ""
+}
+
+func isIdentityLabelAllowed(metricName, label string) bool {
+	switch label {
+	case "pod", "phase", "deployment", "statefulset", "daemonset", "job", "cronjob", "persistentvolumeclaim", "service", "ingress":
+		for _, identity := range metricIdentityLabels {
+			if strings.HasPrefix(metricName, identity.prefix) {
+				return identity.labels[label]
+			}
+		}
+		return false
+	default:
+		return true
+	}
 }
 
 // Transform converts raw Prometheus samples into Global contract samples.
@@ -162,6 +194,9 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 				continue
 			}
 			if !allowedLabels[k] {
+				continue
+			}
+			if !isIdentityLabelAllowed(s.Name, k) {
 				continue
 			}
 			filtered[k] = v

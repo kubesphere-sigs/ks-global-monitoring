@@ -1,0 +1,1590 @@
+{
+  "info": {
+    "name": "global-apiserver",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "ControlPlane",
+      "item": [
+        {
+          "name": "Control Plane Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/control-plane?zone={{zone}}\u0026cluster={{cluster}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "control-plane"
+              ],
+              "query": [
+                {
+                  "key": "zone",
+                  "value": "{{zone}}"
+                },
+                {
+                  "key": "cluster",
+                  "value": "{{cluster}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Healthz",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/healthz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "healthz"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Readyz",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/readyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "readyz"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Namespaces",
+      "item": [
+        {
+          "name": "List Namespaces",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces?workspace={{workspace}}\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces"
+              ],
+              "query": [
+                {
+                  "key": "workspace",
+                  "value": "{{workspace}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Namespace Usage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/namespaces/{{namespace}}/usage?workspace={{workspace}}\u0026region={{region}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "namespaces",
+                "{{namespace}}",
+                "usage"
+              ],
+              "query": [
+                {
+                  "key": "workspace",
+                  "value": "{{workspace}}"
+                },
+                {
+                  "key": "region",
+                  "value": "{{region}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nodes",
+      "item": [
+        {
+          "name": "List Cluster Nodes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/clusters/{{cluster}}/nodes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "clusters",
+                "{{cluster}}",
+                "nodes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Node Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/nodes/{{node}}?cluster={{cluster}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "nodes",
+                "{{node}}"
+              ],
+              "query": [
+                {
+                  "key": "cluster",
+                  "value": "{{cluster}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Overview",
+      "item": [
+        {
+          "name": "Global Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Region Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rankings",
+      "item": [
+        {
+          "name": "Rankings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026region={{region}}\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "rankings"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "cluster"
+                },
+                {
+                  "key": "metric",
+                  "value": "cpu"
+                },
+                {
+                  "key": "region",
+                  "value": "{{region}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Regions",
+      "item": [
+        {
+          "name": "List Clusters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/clusters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "clusters"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Regions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Zones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/zones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "zones"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Resources",
+      "item": [
+        {
+          "name": "List DaemonSets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces/{{namespace}}/daemonsets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces",
+                "{{namespace}}",
+                "daemonsets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Deployments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces/{{namespace}}/deployments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces",
+                "{{namespace}}",
+                "deployments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Pods",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces/{{namespace}}/pods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces",
+                "{{namespace}}",
+                "pods"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List StatefulSets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces/{{namespace}}/statefulsets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces",
+                "{{namespace}}",
+                "statefulsets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Workloads",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/regions/{{region}}/namespaces/{{namespace}}/workloads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "regions",
+                "{{region}}",
+                "namespaces",
+                "{{namespace}}",
+                "workloads"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Status",
+      "item": [
+        {
+          "name": "Monitoring Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workspaces",
+      "item": [
+        {
+          "name": "Workspace Cluster Usage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces/{{workspace}}/clusters?region={{region}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "workspaces",
+                "{{workspace}}",
+                "clusters"
+              ],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "{{region}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace Usage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Global-User",
+                "value": "{{globalUser}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Regions",
+                "value": "{{visibleRegions}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Workspaces",
+                "value": "{{visibleWorkspaces}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Global-Namespaces",
+                "value": "{{visibleNamespaces}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces/{{workspace}}/usage?region={{region}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "workspaces",
+                "{{workspace}}",
+                "usage"
+              ],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "{{region}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:18080",
+      "type": "string"
+    },
+    {
+      "key": "region",
+      "value": "region-28",
+      "type": "string"
+    },
+    {
+      "key": "cluster",
+      "value": "host",
+      "type": "string"
+    },
+    {
+      "key": "node",
+      "value": "i-bthds8e2",
+      "type": "string"
+    },
+    {
+      "key": "workspace",
+      "value": "system-workspace",
+      "type": "string"
+    },
+    {
+      "key": "namespace",
+      "value": "kube-system",
+      "type": "string"
+    },
+    {
+      "key": "zone",
+      "value": "host",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "timeRange",
+      "value": "1h",
+      "type": "string"
+    },
+    {
+      "key": "step",
+      "value": "5m",
+      "type": "string"
+    },
+    {
+      "key": "globalUser",
+      "value": "postman",
+      "type": "string"
+    },
+    {
+      "key": "visibleRegions",
+      "value": "region-28,region-31",
+      "type": "string"
+    },
+    {
+      "key": "visibleWorkspaces",
+      "value": "system-workspace",
+      "type": "string"
+    },
+    {
+      "key": "visibleNamespaces",
+      "value": "system-workspace:default,extension-whizard-telemetry,kube-node-lease,kube-public,kube-system,kubekey-system,kubesphere-controls-system,kubesphere-logging-system,kubesphere-monitoring-system,kubesphere-system",
+      "type": "string"
+    }
+  ]
+}
