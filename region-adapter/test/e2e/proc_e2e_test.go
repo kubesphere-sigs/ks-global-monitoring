@@ -40,15 +40,15 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 
 	// 1. Start mock Region Prometheus.
 	mockProm := runCommand(t, binDir, "mock-prometheus", nil, "PORT="+promPort)
-	waitForURL(t, "http://localhost"+promPort+"/-/ready")
+	waitForURL(t, "http://"+promPort+"/-/ready")
 
 	// 2. Start Region Adapter.
 	raCfgPath := writeRegionAdapterConfig(t, binDir, promPort, raPort)
 	ra := runCommand(t, binDir, "region-adapter", []string{"-config", raCfgPath})
-	waitForURL(t, "http://localhost"+raPort+"/healthz")
+	waitForURL(t, "http://"+raPort+"/healthz")
 
 	// 3. Scrape adapter /metrics and verify workspace metrics are present.
-	metrics := scrapeMetrics(t, "http://localhost"+raPort+"/metrics")
+	metrics := scrapeMetrics(t, "http://"+raPort+"/metrics")
 	require.Contains(t, metrics, "global_workspace_cpu_used_cores")
 	require.Contains(t, metrics, `workspace="system-workspace"`)
 	t.Logf("adapter exposes %d bytes of metrics", len(metrics))
@@ -59,10 +59,10 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 	// 5. Start Global API Server.
 	apiCfgPath := writeGlobalAPIServerConfig(t, binDir, globalProm.URL, apiPort)
 	api := runCommand(t, binDir, "global-apiserver", []string{"-config", apiCfgPath})
-	waitForURL(t, "http://localhost"+apiPort+"/kapis/global-monitoring/v1alpha1/healthz")
+	waitForURL(t, "http://"+apiPort+"/kapis/global-monitoring/v1alpha1/healthz")
 
 	// 6. Call the new workspace cluster usage API.
-	url := "http://localhost" + apiPort + "/kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters"
+	url := "http://" + apiPort + "/kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters"
 	resp, err := http.Get(url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -168,8 +168,8 @@ func writeRegionAdapterConfig(t *testing.T, dir, promPort, listenPort string) st
 	t.Helper()
 	path := filepath.Join(dir, "region-adapter.yaml")
 	content := fmt.Sprintf(`region: "region-a"
-query_backend_type: "mock-prometheus"
-prometheus_base_url: "http://localhost%s"
+query_backend_type: "kubesphere-global-monitoring"
+prometheus_base_url: "http://%s"
 query_timeout: "10s"
 collect_interval: "2s"
 freshness_threshold: "30s"
