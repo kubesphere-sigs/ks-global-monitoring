@@ -1,4 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <rect width="100" height="100" rx="16" fill="#1e6fff"/>
-  <path d="M30 55 L45 70 L70 35" stroke="white" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
+  <title>Region Adapter</title>
+  <desc>Regional monitoring sources converging through an adapter into a normalized metrics stream.</desc>
+  <defs>
+    <linearGradient id="background" x1="24" y1="18" x2="177" y2="183" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0796A6"/>
+      <stop offset="1" stop-color="#0664C8"/>
+    </linearGradient>
+    <linearGradient id="adapter" x1="75" y1="71" x2="126" y2="130" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9F7FF"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="6" y="6" width="189" height="189" rx="42" fill="url(#background)"/>
+  <!-- Connectors extend beneath the adapter body so no exposed line caps meet its edge. -->
+  <path d="M36 56H60C68 56 74 62 74 70V84H79M36 101H79M36 145H60C68 145 74 139 74 131V117H79M125 101H147"
+        stroke="#BFF7FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="56" r="11" fill="#FFFFFF"/>
+  <circle cx="36" cy="101" r="11" fill="#FFFFFF"/>
+  <circle cx="36" cy="145" r="11" fill="#FFFFFF"/>
+
+  <!-- Slightly rounded corners preserve the soft geometry of the surrounding system. -->
+  <path d="M97 69Q101 66.5 105 69L127 81.5Q130 83.5 130 87V114Q130 117.5 127 119.5L105 132Q101 134.5 97 132L75 119.5Q72 117.5 72 114V87Q72 83.5 75 81.5L97 69Z"
+        fill="url(#adapter)"/>
+  <path d="M88 101H114M104 91L114 101L104 111"
+        stroke="#0877B7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <circle cx="162" cy="101" r="18" fill="#063F76"/>
+  <path d="M150 102H155L160 92L166 111L171 102H175"
+        stroke="#FF8A3D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

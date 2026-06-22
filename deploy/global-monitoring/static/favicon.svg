@@ -1,4 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <rect width="100" height="100" rx="16" fill="#1e6fff"/>
-  <path d="M30 55 L45 70 L70 35" stroke="white" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
+  <title>Global Monitoring</title>
+  <desc>A global monitoring plane receiving regional signals and presenting a unified health pulse.</desc>
+  <defs>
+    <linearGradient id="background" x1="24" y1="18" x2="177" y2="183" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#176B9D"/>
+      <stop offset="1" stop-color="#172C68"/>
+    </linearGradient>
+    <linearGradient id="globe" x1="51" y1="42" x2="150" y2="159" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#51D7E8"/>
+      <stop offset="1" stop-color="#2B78E4"/>
+    </linearGradient>
+    <clipPath id="globeBoundary">
+      <circle cx="101" cy="98" r="55"/>
+    </clipPath>
+  </defs>
+
+  <rect x="6" y="6" width="189" height="189" rx="42" fill="url(#background)"/>
+  <circle cx="101" cy="98" r="55" fill="url(#globe)"/>
+  <!-- Grid strokes are clipped to the globe so their antialiased edges never overshoot it. -->
+  <g clip-path="url(#globeBoundary)" stroke="#DFFBFF" stroke-opacity="0.58" stroke-width="4">
+    <ellipse cx="101" cy="98" rx="26" ry="57"/>
+    <path d="M44 98H158M101 41V155"/>
+  </g>
+  <path d="M39 113H73L86 96L102 126L119 82L134 113H163"
+        stroke="#FF8A3D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
