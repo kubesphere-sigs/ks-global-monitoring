@@ -23,8 +23,8 @@ This chart is designed as a no-gap replacement for the phase-1 region-adapter.
 It preserves:
 
 - All current `global_*` business metrics with matching names
-- Required labels (`fleet`, `zone`, `cluster`, `workspace`, `namespace`, etc.)
-- Label normalization: zone defaults to cluster, node derived from instance,
+- Required labels (`fleet`, `cluster`, `workspace`, `namespace`, etc.)
+- Label normalization: node derived from instance,
   component injected for control-plane metrics
 - Fleet adapter status signals (`global_fleet_adapter_up`,
   `global_fleet_adapter_last_collect_timestamp_seconds`,

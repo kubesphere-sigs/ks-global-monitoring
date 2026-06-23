@@ -12,7 +12,6 @@ import (
 type RankingItem struct {
 	Name  string  `json:"name"`
 	Fleet string  `json:"fleet"`
-	Zone  string  `json:"zone"`
 	Value float64 `json:"value"`
 	Unit  string  `json:"unit"`
 }
@@ -45,7 +44,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 
 	switch scope {
 	case "cluster":
-		groupLabels = "fleet,zone,cluster"
+		groupLabels = "fleet,cluster"
 		switch metric {
 		case "cpu":
 			promExpr = "global_cluster_cpu_usage_cores"
@@ -108,7 +107,6 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		item := RankingItem{
 			Name:  s.Metric[nameKey],
 			Fleet: s.Metric["fleet"],
-			Zone:  s.Metric["zone"],
 			Value: s.Value,
 			Unit:  unit,
 		}

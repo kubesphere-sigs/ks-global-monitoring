@@ -119,7 +119,6 @@ Responsibilities:
 Suggested metric groups:
 
 - `platform_overview`
-- `zone_resources`
 - `cluster_resources`
 - `node_summary`
 - `compute_node_summary`
@@ -149,7 +148,7 @@ Transformation rules:
 Phase-1 label normalization notes:
 
 - `region` must be injected by the adapter from configuration because Region unified monitoring query results do not provide a `region` label
-- `zone` defaults to the value of `cluster` in the current environment because no topology/zone labels exist on nodes; this fallback is validated for phase 1
+- `cluster` is preserved from the source query result as the only Region-internal topology dimension for phase 1
 
 ### 7.5 exporter
 
@@ -341,7 +340,6 @@ All metrics should use a controlled label set.
 Required common labels:
 
 - `region`
-- `zone`
 - `cluster`
 
 Optional labels depending on metric scope:
@@ -411,30 +409,7 @@ Minimum labels:
 
 - `region`
 
-### 16.2 Zone-Level Metrics
-
-Required for zone-based physical resource monitoring.
-
-- `global_zone_cpu_usage_cores`
-- `global_zone_cpu_requests_cores`
-- `global_zone_cpu_limits_cores`
-- `global_zone_cpu_capacity_cores`
-- `global_zone_memory_usage_bytes`
-- `global_zone_memory_requests_bytes`
-- `global_zone_memory_limits_bytes`
-- `global_zone_memory_capacity_bytes`
-- `global_zone_storage_usage_bytes`
-- `global_zone_storage_capacity_bytes`
-- `global_zone_node_total`
-- `global_zone_node_ready_total`
-- `global_zone_cluster_total`
-
-Minimum labels:
-
-- `region`
-- `zone`
-
-### 16.3 Cluster-Level Metrics
+### 16.2 Cluster-Level Metrics
 
 Required for cluster list, resource ranking, and cross-Region aggregation.
 
@@ -457,7 +432,6 @@ Required for cluster list, resource ranking, and cross-Region aggregation.
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 
 ### 16.4 Node-Level Metrics
@@ -475,7 +449,6 @@ Required for cluster node and compute node views.
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 - `node`
 
@@ -501,7 +474,6 @@ If "compute node" is later confirmed to refer to GPU or AI compute nodes, the ad
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 
 ### 16.6 Control Plane Metrics
@@ -518,7 +490,6 @@ Required by the phase-1 monitoring tabs.
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 - `component="etcd"`
 
@@ -531,7 +502,6 @@ Minimum labels:
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 - `component="apiserver"`
 
@@ -544,7 +514,6 @@ Minimum labels:
 Minimum labels:
 
 - `region`
-- `zone`
 - `cluster`
 - `component="scheduler"`
 
@@ -565,9 +534,8 @@ Minimum labels:
 - `region`
 - `workspace`
 
-Optional if workspace spans multiple zones or clusters:
+Optional if workspace spans multiple clusters:
 
-- `zone`
 - `cluster`
 
 ### 16.8 Namespace or Project-Level Metrics
@@ -589,7 +557,6 @@ Minimum labels:
 
 Optional labels:
 
-- `zone`
 - `cluster`
 
 ### 16.9 Ranking Metrics
@@ -617,7 +584,6 @@ If query performance becomes a problem, the adapter can also expose:
 Labels:
 
 - `region`
-- `zone`
 - `cluster`
 - `workspace`
 - `namespace`
@@ -634,7 +600,6 @@ If the team needs a strict minimum set to start implementation, the adapter must
 ### Platform Monitoring Minimum
 
 - Region CPU and memory usage/capacity
-- Zone CPU and memory usage/capacity
 - cluster CPU and memory usage/capacity
 - cluster node totals and ready totals
 - cluster pod totals and running pod totals
@@ -702,7 +667,7 @@ All of the following must work in a running adapter instance:
 - [ ] Config loading reads region identity, query backend URL, collection interval, and listen address from configuration file or environment
 - [ ] Prometheus client successfully queries the Region unified monitoring query layer using fixed PromQL expressions
 - [ ] Collector executes all configured phase-1 metric groups in each collection cycle
-- [ ] Transformer normalizes labels correctly: injects `region` from config, maps `zone` from `cluster`, and drops high-cardinality labels
+- [ ] Transformer normalizes labels correctly: injects `region` from config and drops high-cardinality labels
 - [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
 - [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
 - [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)

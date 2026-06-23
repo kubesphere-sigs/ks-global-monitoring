@@ -113,7 +113,7 @@ func TestRewriteWorkspaceNamespace_AllowsWorkspaceWithoutNamespace(t *testing.T)
 	assert.NotContains(t, converted[0].Labels, "namespace")
 }
 
-func TestRewriteWorkspaceNamespace_ZoneFallbackPreservesClusterDimension(t *testing.T) {
+func TestRewriteWorkspaceNamespace_PreservesClusterDimension(t *testing.T) {
 	raw := []model.MetricSample{
 		{
 			Name:   "global_cluster_cpu_usage_cores",
@@ -125,7 +125,6 @@ func TestRewriteWorkspaceNamespace_ZoneFallbackPreservesClusterDimension(t *test
 	out := rewriteWorkspaceNamespace(raw, "global_cluster_cpu_usage_cores", "cluster_resources")
 	assert.Len(t, out, 1)
 	assert.Equal(t, "c1", out[0].Labels["cluster"])
-	assert.Empty(t, out[0].Labels["zone"])
 }
 
 func TestSelectGroups_ReturnsAllWhenNamesEmpty(t *testing.T) {
@@ -177,8 +176,8 @@ func TestDefaultMetricGroups_DeduplicatesNamespaceWorkspaceLabels(t *testing.T) 
 }
 
 func TestDefaultMetricGroups_UsesContainerResourceMetrics(t *testing.T) {
-	groups := SelectGroups(DefaultMetricGroups(), []string{"platform_overview", "zone_resources", "cluster_resources"})
-	require.Len(t, groups, 3)
+	groups := SelectGroups(DefaultMetricGroups(), []string{"platform_overview", "cluster_resources"})
+	require.Len(t, groups, 2)
 
 	for _, group := range groups {
 		for _, query := range group.Queries {
@@ -245,11 +244,10 @@ func TestRewriteWorkspaceNamespace_MapsNamespaceInfoWorkspace(t *testing.T) {
 
 	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_namespace_info", "resource_listing")
-	converted, err := xf.Transform("global_namespace_info", rewritten, []string{"fleet", "zone", "cluster", "workspace", "namespace"})
+	converted, err := xf.Transform("global_namespace_info", rewritten, []string{"fleet", "cluster", "workspace", "namespace"})
 	require.NoError(t, err)
 	require.Len(t, converted, 1)
 	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
-	assert.Equal(t, "c1", converted[0].Labels["zone"])
 	assert.Equal(t, "c1", converted[0].Labels["cluster"])
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
 	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
@@ -283,11 +281,10 @@ func TestRewriteWorkspaceNamespace_MapsPodPhaseWorkspace(t *testing.T) {
 
 	xf := transformer.New("fleet-a")
 	rewritten := rewriteWorkspaceNamespace(raw, "global_pod_phase", "resource_listing")
-	converted, err := xf.Transform("global_pod_phase", rewritten, []string{"fleet", "zone", "cluster", "workspace", "namespace", "pod", "phase"})
+	converted, err := xf.Transform("global_pod_phase", rewritten, []string{"fleet", "cluster", "workspace", "namespace", "pod", "phase"})
 	require.NoError(t, err)
 	require.Len(t, converted, 1)
 	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
-	assert.Equal(t, "c1", converted[0].Labels["zone"])
 	assert.Equal(t, "c1", converted[0].Labels["cluster"])
 	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
 	assert.Equal(t, "ns1", converted[0].Labels["namespace"])

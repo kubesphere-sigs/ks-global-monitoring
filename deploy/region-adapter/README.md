@@ -66,7 +66,7 @@ Region Adapter 扩展通过 `values.yaml` 中的 `region-adapter` 键配置。�
 **`config.metricGroups` 可选项：**
 
 - `platform_overview`：平台总览 CPU / 内存 / 集群数量
-- `zone_resources`：Zone 资源分布
+- `cluster_resources`：Cluster 资源分布
 - `cluster_resources`：Cluster 资源摘要
 - `node_summary`：节点资源摘要
 - `control_plane`：etcd / API server / scheduler 控制面板
@@ -129,7 +129,6 @@ region-adapter:
     collectInterval: 30s
     metricGroups:
       - platform_overview
-      - zone_resources
       - cluster_resources
       - node_summary
       - control_plane

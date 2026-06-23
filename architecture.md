@@ -53,7 +53,7 @@ It covers how components interact, where data moves, and what each component own
 A thin Go service running in each Region.
 
 - queries pre-aggregated metrics from the Region unified monitoring query layer using fixed PromQL expressions
-- transforms query results into the Global metric contract (injects `region`, maps `zone` from `cluster`)
+- transforms query results into the Global metric contract (injects `region`)
 - exposes transformed metrics in Prometheus exposition format on `/metrics`
 - reports its own health and collection status
 - depends on KubeSphere global monitoring being enabled for multi-cluster Regions
@@ -83,7 +83,7 @@ The only metrics receiver in phase 1.
 A query-only layer that does not accept custom metric ingest.
 
 - provides page-oriented product APIs for the frontend
-- exposes query-only routes; scope is expressed with selectors such as `fleets`, `workspaces`, `namespaces`, `clusters`, `zones`, and `nodes`
+- exposes query-only routes; scope is expressed with selectors such as `fleets`, `workspaces`, `namespaces`, `clusters`, and `nodes`
 - executes PromQL queries against Global Prometheus
 - performs lightweight secondary aggregation for response shaping
 - does **not** expose Prometheus directly to the frontend
@@ -109,7 +109,6 @@ See [global-query-api-design.md](global-query-api-design.md) for endpoint defini
 ### Region Adapter Computes
 
 - Region-level summary extraction from Region global monitoring query results
-- Zone and cluster resource summaries
 - Node summary extraction
 - Control plane metric extraction (etcd, API server, scheduler)
 - Workspace and namespace usage extraction
@@ -129,7 +128,6 @@ See [global-query-api-design.md](global-query-api-design.md) for endpoint defini
 Stored in Global:
 
 - Region summary metrics
-- Zone summary metrics
 - Cluster summary metrics
 - Node summary metrics
 - Control plane summary metrics (etcd, API server, scheduler)
@@ -161,7 +159,6 @@ This avoids modifying existing monitoring infrastructure while establishing a cl
 ## 7. Topology Label Rules
 
 - `region`: injected by the adapter from its own configuration (Region unified monitoring query results do not provide this label)
-- `zone`: defaults to the value of `cluster` in the current environment for phase 1 (no topology/zone labels exist on nodes)
 - `cluster`: preserved from the source query result
 - `workspace`, `namespace`, `component`: preserved where applicable
 - high-cardinality labels (pod UID, container ID, request ID) are never exposed in Global metrics

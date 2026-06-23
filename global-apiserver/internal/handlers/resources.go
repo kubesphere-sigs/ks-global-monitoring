@@ -16,7 +16,6 @@ type namespaceMeta struct {
 	Workspace string
 	Namespace string
 	Cluster   string
-	Zone      string
 }
 
 func (h *Handlers) loadNamespaceMeta(ctx context.Context, selector map[string][]string) (map[string]namespaceMeta, error) {
@@ -36,7 +35,6 @@ func (h *Handlers) loadNamespaceMeta(ctx context.Context, selector map[string][]
 			Workspace: fallbackLabel(s.Metric["workspace"]),
 			Namespace: namespace,
 			Cluster:   cluster,
-			Zone:      fallbackLabel(s.Metric["zone"]),
 		}
 	}
 	return items, nil
@@ -51,7 +49,6 @@ type PodItem struct {
 	Phase        string  `json:"phase"`
 	RestartCount float64 `json:"restartCount"`
 	Cluster      string  `json:"cluster"`
-	Zone         string  `json:"zone"`
 	Fleet        string  `json:"fleet"`
 	UpdatedAt    int64   `json:"updatedAt"`
 }
@@ -70,7 +67,6 @@ type DeploymentItem struct {
 	ReplicasAvailable float64 `json:"replicasAvailable"`
 	ReplicasReady     float64 `json:"replicasReady"`
 	Cluster           string  `json:"cluster"`
-	Zone              string  `json:"zone"`
 	Fleet             string  `json:"fleet"`
 	UpdatedAt         int64   `json:"updatedAt"`
 }
@@ -88,7 +84,6 @@ type StatefulSetItem struct {
 	ReplicasDesired float64 `json:"replicasDesired"`
 	ReplicasReady   float64 `json:"replicasReady"`
 	Cluster         string  `json:"cluster"`
-	Zone            string  `json:"zone"`
 	Fleet           string  `json:"fleet"`
 	UpdatedAt       int64   `json:"updatedAt"`
 }
@@ -106,7 +101,6 @@ type DaemonSetItem struct {
 	ReplicasDesired float64 `json:"replicasDesired"`
 	ReplicasReady   float64 `json:"replicasReady"`
 	Cluster         string  `json:"cluster"`
-	Zone            string  `json:"zone"`
 	Fleet           string  `json:"fleet"`
 	UpdatedAt       int64   `json:"updatedAt"`
 }
@@ -123,7 +117,6 @@ type WorkloadItem struct {
 	Namespace string `json:"namespace"`
 	Workspace string `json:"workspace"`
 	Cluster   string `json:"cluster"`
-	Zone      string `json:"zone"`
 	Fleet     string `json:"fleet"`
 	UpdatedAt int64  `json:"updatedAt"`
 }
@@ -191,7 +184,6 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 			Phase:        defaultString(phaseMap[key], "Unknown"),
 			RestartCount: restartMap[key],
 			Cluster:      meta.Cluster,
-			Zone:         meta.Zone,
 			Fleet:        meta.Fleet,
 			UpdatedAt:    base.UpdatedAt,
 		})
@@ -241,7 +233,6 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 			Namespace:  meta.Namespace,
 			Workspace:  meta.Workspace,
 			Cluster:    meta.Cluster,
-			Zone:       meta.Zone,
 			Fleet:      meta.Fleet,
 			UpdatedAt:  base.UpdatedAt,
 		}
@@ -294,7 +285,6 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 			Namespace:   meta.Namespace,
 			Workspace:   meta.Workspace,
 			Cluster:     meta.Cluster,
-			Zone:        meta.Zone,
 			Fleet:       meta.Fleet,
 			UpdatedAt:   base.UpdatedAt,
 		}
@@ -342,7 +332,6 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 			Namespace: meta.Namespace,
 			Workspace: meta.Workspace,
 			Cluster:   meta.Cluster,
-			Zone:      meta.Zone,
 			Fleet:     meta.Fleet,
 			UpdatedAt: base.UpdatedAt,
 		}
@@ -370,7 +359,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	var deployments ListDeploymentsResponse
 	_ = json.Unmarshal(addDeployments.Body.Bytes(), &deployments)
 	for _, item := range deployments.Items {
-		items = append(items, WorkloadItem{Name: item.Deployment, Kind: "Deployment", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Zone: item.Zone, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
+		items = append(items, WorkloadItem{Name: item.Deployment, Kind: "Deployment", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
 
 	addStatefulsets := httptest.NewRecorder()
@@ -378,7 +367,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	var statefulsets ListStatefulSetsResponse
 	_ = json.Unmarshal(addStatefulsets.Body.Bytes(), &statefulsets)
 	for _, item := range statefulsets.Items {
-		items = append(items, WorkloadItem{Name: item.StatefulSet, Kind: "StatefulSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Zone: item.Zone, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
+		items = append(items, WorkloadItem{Name: item.StatefulSet, Kind: "StatefulSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
 
 	addDaemonsets := httptest.NewRecorder()
@@ -386,7 +375,7 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	var daemonsets ListDaemonSetsResponse
 	_ = json.Unmarshal(addDaemonsets.Body.Bytes(), &daemonsets)
 	for _, item := range daemonsets.Items {
-		items = append(items, WorkloadItem{Name: item.DaemonSet, Kind: "DaemonSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Zone: item.Zone, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
+		items = append(items, WorkloadItem{Name: item.DaemonSet, Kind: "DaemonSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
 
 	sort.Slice(items, func(i, j int) bool {

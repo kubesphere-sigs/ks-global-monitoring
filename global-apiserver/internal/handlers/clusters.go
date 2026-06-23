@@ -12,7 +12,6 @@ import (
 type ClusterItem struct {
 	Fleet                string             `json:"fleet"`
 	Cluster              string             `json:"cluster"`
-	Zone                 string             `json:"zone"`
 	Status               response.Status    `json:"status"`
 	CPUUsageCores        float64            `json:"cpuUsageCores"`
 	CPURequestsCores     float64            `json:"cpuRequestsCores"`
@@ -74,7 +73,7 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*ClusterItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (fleet, cluster, zone) (%s%s)", metric, matchers(selector))
+		expr := fmt.Sprintf("sum by (fleet, cluster) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -94,7 +93,6 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 				items[key] = &ClusterItem{
 					Fleet:     fleet,
 					Cluster:   cluster,
-					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
 					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
@@ -105,7 +103,7 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Aggregate pod phases per cluster.
-	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, zone, phase) (global_pod_phase%s)", matchers(selector))
+	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, phase) (global_pod_phase%s)", matchers(selector))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {
@@ -123,7 +121,6 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 				items[key] = &ClusterItem{
 					Fleet:     fleet,
 					Cluster:   cluster,
-					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
 					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,

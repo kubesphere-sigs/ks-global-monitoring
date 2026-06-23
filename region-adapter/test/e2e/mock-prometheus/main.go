@@ -15,10 +15,10 @@ import (
 )
 
 type promResponse struct {
-	Status    string      `json:"status"`
-	Data      promData    `json:"data"`
-	Error     string      `json:"error,omitempty"`
-	ErrorType string      `json:"errorType,omitempty"`
+	Status    string   `json:"status"`
+	Data      promData `json:"data"`
+	Error     string   `json:"error,omitempty"`
+	ErrorType string   `json:"errorType,omitempty"`
 }
 
 type promData struct {

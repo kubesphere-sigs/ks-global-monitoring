@@ -44,7 +44,6 @@ The new Ruler mode must preserve the full current phase-1 metric families
 defined by the existing adapter query set:
 
 - `global_region_*`
-- `global_zone_*`
 - `global_cluster_*`
 - `global_node_*`
 - `global_etcd_*`
@@ -78,7 +77,7 @@ Required rules:
 - `region` is injected by recording-rule `labels` using a per-Region rendered
   rule file
 - `cluster` is preserved from the source data
-- `zone` defaults to `cluster` for phase 1
+- `cluster` is the only Region-internal topology label kept for phase 1
 - `node` normalization continues to use `label_replace()` where current queries
   derive node from instance
 - workspace joins continue to use `kube_namespace_labels`
@@ -154,7 +153,7 @@ Required validation:
 - metric presence validation for all current phase-1 `global_*` metrics
 - label equality validation against the current adapter output
 - value tolerance checks for rate-based and histogram-derived metrics
-- end-to-end API validation for Region overview, zones, clusters, nodes,
+- end-to-end API validation for Region overview, clusters, nodes,
   control-plane views, rankings, workspace usage, namespace usage, and resource
   list APIs
 

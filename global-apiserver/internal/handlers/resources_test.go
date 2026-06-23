@@ -15,15 +15,15 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			"global_namespace_info": {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws2", "namespace": "ns3"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws2", "namespace": "ns3"}, Value: 1},
 			},
 			`global_namespace_info{workspace="ws1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 			},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores)":        {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores)":    {},
@@ -68,12 +68,12 @@ func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			"global_namespace_info": {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
 			},
 			`global_namespace_info{namespace="default",workspace="ws1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
 			},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores)`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
@@ -126,15 +126,15 @@ func TestListPods_ReturnsPodList(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			`global_namespace_info{namespace="ns1",workspace="ws1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 			},
 			`global_pod_info{namespace="ns1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2", "node": "node-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-2", "node": "node-1"}, Value: 1},
 			},
 			`global_pod_phase{namespace="ns1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-2"}, Value: 1},
 			},
 			`global_pod_restart_count{namespace="ns1"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "pod": "pod-1"}, Value: 2},
@@ -162,10 +162,10 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			`global_namespace_info{namespace="ns1",workspace="ws1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 			},
 			`global_deployment_info{namespace="ns1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
 			},
 			`global_deployment_replicas_desired{namespace="ns1"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
@@ -177,7 +177,7 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
 			},
 			`global_statefulset_info{namespace="ns1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
 			},
 			`global_statefulset_replicas_desired{namespace="ns1"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
@@ -186,7 +186,7 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
 			},
 			`global_daemonset_info{namespace="ns1"}`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
 			},
 			`global_daemonset_replicas_desired{namespace="ns1"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},

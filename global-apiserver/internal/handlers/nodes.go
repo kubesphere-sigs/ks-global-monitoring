@@ -13,7 +13,6 @@ type NodeItem struct {
 	Fleet                  string  `json:"fleet"`
 	Node                   string  `json:"node"`
 	Cluster                string  `json:"cluster"`
-	Zone                   string  `json:"zone"`
 	NodeRole               string  `json:"nodeRole"`
 	Ready                  bool    `json:"ready"`
 	CPUUsageCores          float64 `json:"cpuUsageCores"`
@@ -32,7 +31,7 @@ type ListNodesResponse struct {
 	Total int        `json:"total"`
 }
 
-// ListNodes returns node summaries filtered by fleet/zone/cluster/node.
+// ListNodes returns node summaries filtered by fleet/cluster/node.
 func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
@@ -51,7 +50,7 @@ func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*NodeItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (fleet, zone, cluster, node, node_role) (%s%s)", metric, matchers(selector))
+		expr := fmt.Sprintf("sum by (fleet, cluster, node, node_role) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -76,7 +75,6 @@ func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 					Fleet:     fleet,
 					Node:      node,
 					Cluster:   cluster,
-					Zone:      s.Metric["zone"],
 					NodeRole:  s.Metric["node_role"],
 					UpdatedAt: base.UpdatedAt,
 				}

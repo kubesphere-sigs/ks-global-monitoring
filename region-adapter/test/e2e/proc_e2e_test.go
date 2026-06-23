@@ -175,7 +175,6 @@ listen_address: "%s"
 metrics_path: "/metrics"
 metric_groups:
   - platform_overview
-  - zone_resources
   - cluster_resources
   - node_summary
   - control_plane
@@ -236,7 +235,7 @@ func mockPromResponse(query string) map[string]any {
 		strings.Contains(query, "global_workspace_namespace_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": "fleet-a", "workspace": "system-workspace", "zone": "z1", "cluster": "cluster-a"},
+				"metric": map[string]string{"fleet": "fleet-a", "workspace": "system-workspace", "cluster": "cluster-a"},
 				"value":  []any{time.Now().Unix(), "1.5"},
 			},
 		}

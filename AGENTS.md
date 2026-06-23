@@ -41,7 +41,7 @@ Do not re-open these decisions unless the user explicitly changes requirements:
 Included in phase 1:
 
 - Region overview
-- Zone resource monitoring
+- cluster resource monitoring
 - cluster and node summaries
 - etcd, API server, scheduler views
 - CPU and memory rankings
@@ -186,7 +186,7 @@ Any implementation or change should preserve these operational checks:
 - adapter health must be observable
 - data freshness must be observable
 - Remote Write delivery health must be observable
-- required labels such as `region`, `zone`, and `cluster` must remain stable
+- required labels such as `region` and `cluster` must remain stable
 - Global query results should be explainable from Region-side source data
 
 ## Open Questions Handling

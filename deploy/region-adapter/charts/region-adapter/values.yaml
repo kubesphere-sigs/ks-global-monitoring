@@ -49,7 +49,6 @@ config:
   # if the fleet does not need to expose resource inventory metrics.
   metricGroups:
     - platform_overview
-    - zone_resources
     - cluster_resources
     - node_summary
     - control_plane

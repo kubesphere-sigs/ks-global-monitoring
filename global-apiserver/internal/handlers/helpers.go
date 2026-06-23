@@ -17,7 +17,6 @@ import (
 // queryParams holds commonly parsed request parameters.
 type queryParams struct {
 	fleets     []string
-	zones      []string
 	clusters   []string
 	workspaces []string
 	namespaces []string
@@ -33,7 +32,6 @@ func parseParams(r *http.Request) queryParams {
 	q := r.URL.Query()
 	p := queryParams{
 		fleets:     parseCSV(q.Get("fleets")),
-		zones:      parseCSV(q.Get("zones")),
 		clusters:   parseCSV(q.Get("clusters")),
 		workspaces: parseCSV(q.Get("workspaces")),
 		namespaces: parseCSV(q.Get("namespaces")),
@@ -108,9 +106,6 @@ func selectorFromParams(p queryParams) map[string][]string {
 	m := make(map[string][]string)
 	if len(p.fleets) > 0 {
 		m["fleet"] = p.fleets
-	}
-	if len(p.zones) > 0 {
-		m["zone"] = p.zones
 	}
 	if len(p.clusters) > 0 {
 		m["cluster"] = p.clusters

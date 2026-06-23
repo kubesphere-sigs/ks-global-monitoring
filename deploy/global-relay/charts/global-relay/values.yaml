@@ -53,7 +53,6 @@ config:
   # Rule group names to enable.
   ruleGroups:
     - platform_overview
-    - zone_resources
     - cluster_resources
     - node_summary
     - control_plane

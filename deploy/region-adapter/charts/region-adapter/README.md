@@ -86,7 +86,6 @@ make docker-push
 **`config.metricGroups` 可选值：**
 
 - `platform_overview`
-- `zone_resources`
 - `cluster_resources`
 - `node_summary`
 - `control_plane`

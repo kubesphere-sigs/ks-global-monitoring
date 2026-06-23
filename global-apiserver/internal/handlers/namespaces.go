@@ -14,7 +14,6 @@ type NamespaceItem struct {
 	Workspace           string             `json:"workspace"`
 	Namespace           string             `json:"namespace"`
 	Cluster             string             `json:"cluster"`
-	Zone                string             `json:"zone"`
 	CPUUsedCores        float64            `json:"cpuUsedCores"`
 	CPURequestsCores    float64            `json:"cpuRequestsCores"`
 	CPULimitsCores      float64            `json:"cpuLimitsCores"`
@@ -63,7 +62,6 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 					Workspace: fallbackLabel(s.Metric["workspace"]),
 					Namespace: fallbackLabel(s.Metric["namespace"]),
 					Cluster:   fallbackLabel(s.Metric["cluster"]),
-					Zone:      fallbackLabel(s.Metric["zone"]),
 					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
 				}

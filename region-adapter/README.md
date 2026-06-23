@@ -12,7 +12,6 @@ Concrete implementation is in place for the core pipeline: Region query client, 
 Implemented metric groups for phase 1:
 
 - `platform_overview`
-- `zone_resources`
 - `cluster_resources`
 - `node_summary`
 - `control_plane`

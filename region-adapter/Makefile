@@ -40,13 +40,12 @@ helm-template:
 	  --set config.fleet=fleet-a \
 	  --set config.prometheusBaseURL=http://thanos-query.kubesphere-monitoring-system.svc:9090 \
 	  --set 'config.metricGroups[0]=platform_overview' \
-	  --set 'config.metricGroups[1]=zone_resources' \
-	  --set 'config.metricGroups[2]=cluster_resources' \
-	  --set 'config.metricGroups[3]=node_summary' \
-	  --set 'config.metricGroups[4]=control_plane' \
-	  --set 'config.metricGroups[5]=workspace_usage' \
-	  --set 'config.metricGroups[6]=namespace_usage' \
-	  --set 'config.metricGroups[7]='
+	  --set 'config.metricGroups[1]=cluster_resources' \
+	  --set 'config.metricGroups[2]=node_summary' \
+	  --set 'config.metricGroups[3]=control_plane' \
+	  --set 'config.metricGroups[4]=workspace_usage' \
+	  --set 'config.metricGroups[5]=namespace_usage' \
+	  --set 'config.metricGroups[6]='
 
 helm-test:
 	helm test test-release $(CHART_DIR)

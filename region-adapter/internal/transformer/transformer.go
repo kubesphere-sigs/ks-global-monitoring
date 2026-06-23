@@ -4,7 +4,7 @@
 //   - keep metric names stable
 //   - ensure required labels are present
 //   - inject static fleet metadata if missing
-//   - apply label normalization (zone←cluster, node←instance, component injection)
+//   - apply label normalization (node←instance, component injection)
 //   - filter unexpected or high-cardinality labels
 //   - reject malformed records rather than exposing ambiguous data
 package transformer
@@ -29,7 +29,6 @@ func New(fleet string) *Transformer {
 // allowedLabels is the controlled label set per region-adapter-spec.md §14.
 var allowedLabels = map[string]bool{
 	"fleet":                 true,
-	"zone":                  true,
 	"cluster":               true,
 	"workspace":             true,
 	"namespace":             true,
@@ -130,15 +129,14 @@ func isIdentityLabelAllowed(metricName, label string) bool {
 //
 //  1. Sets metric name
 //  2. Injects fleet from config if missing
-//  3. Zone fallback: zone defaults to cluster when zone is empty
-//  4. Node mapping: node defaults to instance when node is empty
-//  5. Component injection: injects component label for control-plane metrics
-//  6. Namespace cleanup: removes namespace from node and control-plane metrics
-//  7. Validates required labels — rejects records with missing required labels
-//  8. Drops high-cardinality labels
-//  9. Filters to allowed labels only
+//  3. Node mapping: node defaults to instance when node is empty
+//  4. Component injection: injects component label for control-plane metrics
+//  5. Namespace cleanup: removes namespace from node and control-plane metrics
+//  6. Validates required labels — rejects records with missing required labels
+//  7. Drops high-cardinality labels
+//  8. Filters to allowed labels only
 //
-// Zone fallback, node mapping, and component injection are applied before
+// Node mapping and component injection are applied before
 // required-label validation so that these computed labels satisfy the contract.
 func (t *Transformer) Transform(name string, samples []model.MetricSample, required []string) ([]model.MetricSample, error) {
 	out := make([]model.MetricSample, 0, len(samples))
@@ -154,28 +152,23 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 			s.Labels["fleet"] = t.fleet
 		}
 
-		// 2. Zone fallback: zone defaults to cluster.
-		if s.Labels["zone"] == "" && s.Labels["cluster"] != "" {
-			s.Labels["zone"] = s.Labels["cluster"]
-		}
-
-		// 3. Node mapping: node defaults to instance.
+		// 2. Node mapping: node defaults to instance.
 		if s.Labels["node"] == "" && s.Labels["instance"] != "" {
 			s.Labels["node"] = s.Labels["instance"]
 		}
 
-		// 4. Component injection for control-plane metrics.
+		// 3. Component injection for control-plane metrics.
 		if component := detectComponent(s.Name); component != "" {
 			s.Labels["component"] = component
 		}
 
-		// 5. Namespace cleanup: node and control-plane metrics should never
+		// 4. Namespace cleanup: node and control-plane metrics should never
 		// carry a namespace label (namespace is irrelevant at those scopes).
 		if isNodeMetric(s.Name) || isControlPlaneMetric(s.Name) {
 			delete(s.Labels, "namespace")
 		}
 
-		// 6. Validate required labels after normalization.
+		// 5. Validate required labels after normalization.
 		missing := []string{}
 		for _, label := range required {
 			if s.Labels[label] == "" {
@@ -187,7 +180,7 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 			continue
 		}
 
-		// 7. Drop high-cardinality and unsupported labels.
+		// 6. Drop high-cardinality and unsupported labels.
 		filtered := make(map[string]string, len(s.Labels))
 		for k, v := range s.Labels {
 			if droppedLabels[k] {

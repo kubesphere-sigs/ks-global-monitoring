@@ -62,7 +62,6 @@ global-relay:
     # specific Region to reduce query load.
     ruleGroups:
       - platform_overview
-      - zone_resources
       - cluster_resources
       - node_summary
       - control_plane

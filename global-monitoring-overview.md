@@ -27,13 +27,12 @@ Terminology used in this design:
 
 - `Global`: the unified management plane above multiple Region KubeSphere instances
 - `Region`: one KubeSphere deployment
-- `Zone`: the member Kubernetes clusters managed inside a Region KubeSphere
+- `Cluster`: the member Kubernetes clusters managed inside a Region KubeSphere
 
 Phase-1 implementation rule for topology labels:
 
 - `region` is injected by the Region Adapter from its own configuration because Region unified monitoring query results do not provide a `region` label
-- `zone` defaults to the value of `cluster` in the current environment because no topology/zone labels exist on nodes
-- this fallback has been validated in the test environment and is the phase-1 default
+- `cluster` is the only Region-internal topology dimension kept in phase 1
 
 ## 3. What Needs To Be Built
 
@@ -53,7 +52,7 @@ Phase 1 is limited to monitoring panels and summary views.
 Included:
 
 - Region overview
-- Zone resource monitoring
+- cluster resource monitoring
 - cluster and node summaries
 - etcd monitoring
 - API server monitoring
@@ -169,7 +168,7 @@ Phase-1 must support at least:
 - Region overview
 - CPU top 10
 - memory top 10
-- Zone physical resource monitoring
+- cluster physical resource monitoring
 - etcd monitoring
 - API server monitoring
 - scheduler monitoring

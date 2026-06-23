@@ -50,4 +50,3 @@ func TestGeneratedArtifactsAreUpToDate(t *testing.T) {
 	assert.True(t, bytes.Equal(append(openapiBytes, '\n'), openapiOnDisk), "openapi doc is stale; run `make generate-api-docs`")
 	assert.True(t, bytes.Equal(append(postmanBytes, '\n'), postmanOnDisk), "postman collection is stale; run `make generate-api-docs`")
 }
-

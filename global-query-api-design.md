@@ -26,7 +26,6 @@ Supported selectors:
 - `workspaces=ws1,ws2`
 - `namespaces=ns1,ns2`
 - `clusters=c1,c2`
-- `zones=z1,z2`
 - `nodes=n1,n2`
 
 Other common parameters:
@@ -48,7 +47,6 @@ Implemented routes:
 
 - `GET /overview`
 - `GET /fleets`
-- `GET /zones`
 - `GET /clusters`
 - `GET /nodes`
 - `GET /control-plane`
@@ -94,29 +92,21 @@ Typical use:
 
 Returns discovered fleets and their freshness or adapter status.
 
-### 5.3 Zones
-
-`GET /zones`
-
-Returns zone summaries grouped by:
-
-- `fleet + zone`
-
-### 5.4 Clusters
+### 5.3 Clusters
 
 `GET /clusters`
 
 Returns cluster summaries grouped by:
 
-- `fleet + zone + cluster`
+- `fleet + cluster`
 
-### 5.5 Nodes
+### 5.4 Nodes
 
 `GET /nodes`
 
 Returns node summaries grouped by:
 
-- `fleet + zone + cluster + node`
+- `fleet + cluster + node`
 
 This is a list endpoint, not a detail endpoint. Single-node views are done through exact query filters.
 
@@ -189,7 +179,7 @@ List endpoints:
 - `GET /daemonsets`
 - `GET /workloads`
 
-These endpoints support multi-fleet queries but do not merge different source objects into one. Each returned item preserves its source labels such as `fleet`, `workspace`, `namespace`, `cluster`, and `zone`.
+These endpoints support multi-fleet queries but do not merge different source objects into one. Each returned item preserves its source labels such as `fleet`, `workspace`, `namespace`, and `cluster`.
 
 ## 6. Response Shape Rules
 
@@ -205,26 +195,23 @@ Required source dimensions in responses:
 - `workspace` where applicable
 - `namespace` where applicable
 - `cluster`
-- `zone`
-
 ## 7. PromQL Expectations
 
 The API relies on `global_*` summary metrics already stored in Global Prometheus.
 
 Expected group keys:
 
-- zones: `fleet,zone`
-- clusters: `fleet,zone,cluster`
+- clusters: `fleet,cluster`
 - workspaces: `fleet,workspace`
 - namespaces: `fleet,workspace,namespace`
-- nodes: `fleet,zone,cluster,node`
+- nodes: `fleet,cluster,node`
 
 For resource list APIs, `global_namespace_info` is used as the namespace-to-workspace mapping source when resource identity metrics do not themselves carry `workspace`.
 
 ## 8. Completion Criteria
 
 - [ ] query-only routes are registered and old path-scoped routes are removed
-- [ ] multi-value selector parsing is implemented for fleet/workspace/namespace/cluster/zone/node
+- [ ] multi-value selector parsing is implemented for fleet/workspace/namespace/cluster/node
 - [ ] `/overview?fleets=f1,f2` returns correct aggregated data
 - [ ] `/workspaces` returns summaries grouped by `fleet+workspace`
 - [ ] `/namespaces` returns summaries grouped by `fleet+workspace+namespace`

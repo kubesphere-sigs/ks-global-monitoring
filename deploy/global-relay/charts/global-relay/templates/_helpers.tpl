@@ -137,27 +137,6 @@ The fleet label is injected statically for all emitted summary metrics.
   )
 ) }}
 {{- end }}
-{{- if or (not $enabledGroups) (has "zone_resources" $enabledGroups) }}
-{{- $groups = append $groups (dict
-  "name" "zone_resources"
-  "interval" .Values.config.evaluationInterval
-  "rules" (list
-    (dict "record" "global_zone_cpu_usage_cores" "expr" "sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_cpu_requests_cores" "expr" "sum(kube_pod_container_resource_requests{resource=\"cpu\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_cpu_limits_cores" "expr" "sum(kube_pod_container_resource_limits{resource=\"cpu\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_cpu_capacity_cores" "expr" "count(node_cpu_seconds_total{mode=\"idle\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_memory_usage_bytes" "expr" "sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_memory_requests_bytes" "expr" "sum(kube_pod_container_resource_requests{resource=\"memory\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_memory_limits_bytes" "expr" "sum(kube_pod_container_resource_limits{resource=\"memory\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_memory_capacity_bytes" "expr" "sum(node_memory_MemTotal_bytes) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_storage_usage_bytes" "expr" "sum(node:node_filesystem_used_bytes:sum) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_storage_capacity_bytes" "expr" "sum(node:node_filesystem_bytes_total:sum) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_node_total" "expr" "count(kube_node_info) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_node_ready_total" "expr" "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"}) by (cluster)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_zone_cluster_total" "expr" "count(count(kube_node_info) by (cluster)) by (cluster)" "labels" (dict "fleet" $fleet))
-  )
-) }}
-{{- end }}
 {{- if or (not $enabledGroups) (has "cluster_resources" $enabledGroups) }}
 {{- $groups = append $groups (dict
   "name" "cluster_resources"

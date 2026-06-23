@@ -72,8 +72,7 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | `GET /readyz`                                     | implemented | Readiness probe (queries Global Prometheus)  |
 | `GET /overview` | implemented | Query-only aggregated overview |
 | `GET /fleets` | implemented | List discovered Fleets |
-| `GET /zones` | implemented | Zone summaries grouped by `fleet+zone` |
-| `GET /clusters` | implemented | Cluster summaries grouped by `fleet+zone+cluster` |
+| `GET /clusters` | implemented | Cluster summaries grouped by `fleet+cluster` |
 | `GET /nodes` | implemented | Node summaries filtered by query selectors |
 | `GET /control-plane` | implemented | etcd/API server/scheduler summary |
 | `GET /rankings` | implemented | CPU/memory top-N |
@@ -92,7 +91,6 @@ All business endpoints are query-only. Scope is expressed with comma-separated s
 - `workspaces=ws1,ws2`
 - `namespaces=ns1,ns2`
 - `clusters=c1,c2`
-- `zones=z1,z2`
 - `nodes=n1,n2`
 
 ## Implemented Components
@@ -106,7 +104,6 @@ All business endpoints are query-only. Scope is expressed with comma-separated s
 | Prometheus client interface   | implemented | Interface + mock                                             |
 | Prometheus client impl        | implemented | `InstantQuery`/`RangeQuery` with HTTP + JSON parsing         |
 | Fleet handlers                | implemented | ListFleets                                                   |
-| Zone handlers                 | implemented | ListZones                                                    |
 | Cluster handlers              | implemented | ListClusters                                                 |
 | Node handlers                 | implemented | ListNodes                                                    |
 | Control plane handlers        | implemented | ControlPlaneOverview (etcd/apiserver/scheduler)              |

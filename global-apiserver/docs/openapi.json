@@ -60,7 +60,7 @@
           "Fleets"
         ],
         "summary": "List Clusters",
-        "description": "Lists per-cluster resource summaries grouped by fleet, zone, and cluster.",
+        "description": "Lists per-cluster resource summaries grouped by fleet and cluster.",
         "operationId": "listClusters",
         "parameters": [
           {
@@ -71,15 +71,6 @@
               "type": "string"
             },
             "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
           },
           {
             "name": "clusters",
@@ -118,8 +109,7 @@
                       "podCapacity": 110,
                       "podTotal": 50,
                       "podUsagePercent": 45.45,
-                      "status": "healthy",
-                      "zone": "host"
+                      "status": "healthy"
                     }
                   ],
                   "status": "healthy"
@@ -151,7 +141,7 @@
           "ControlPlane"
         ],
         "summary": "Control Plane Overview",
-        "description": "Returns etcd, kube-apiserver, and scheduler summary metrics filtered by fleet, zone, and cluster selectors.",
+        "description": "Returns etcd, kube-apiserver, and scheduler summary metrics filtered by fleet and cluster selectors.",
         "operationId": "controlPlaneOverview",
         "parameters": [
           {
@@ -162,15 +152,6 @@
               "type": "string"
             },
             "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
           },
           {
             "name": "clusters",
@@ -237,7 +218,7 @@
           "Resources"
         ],
         "summary": "List DaemonSets",
-        "description": "Lists DaemonSets filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+        "description": "Lists DaemonSets filtered by fleet, workspace, namespace, and cluster selectors.",
         "operationId": "listDaemonSets",
         "parameters": [
           {
@@ -277,15 +258,6 @@
             "example": "host,c1"
           },
           {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          },
-          {
             "name": "limit",
             "in": "query",
             "description": "Maximum number of items to return. Defaults to 10.",
@@ -312,8 +284,7 @@
                       "namespace": "kube-system",
                       "replicasDesired": 1,
                       "replicasReady": 1,
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -346,7 +317,7 @@
           "Resources"
         ],
         "summary": "List Deployments",
-        "description": "Lists deployments filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+        "description": "Lists deployments filtered by fleet, workspace, namespace, and cluster selectors.",
         "operationId": "listDeployments",
         "parameters": [
           {
@@ -386,15 +357,6 @@
             "example": "host,c1"
           },
           {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          },
-          {
             "name": "limit",
             "in": "query",
             "description": "Maximum number of items to return. Defaults to 10.",
@@ -422,8 +384,7 @@
                       "replicasAvailable": 2,
                       "replicasDesired": 2,
                       "replicasReady": 2,
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -607,8 +568,7 @@
                       "podTotal": 10,
                       "pvcRequestedBytes": 4294967296,
                       "pvcUsedBytes": 2147483648,
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -641,7 +601,7 @@
           "Nodes"
         ],
         "summary": "List Nodes",
-        "description": "Lists node summaries filtered by fleet, zone, cluster, and node selectors.",
+        "description": "Lists node summaries filtered by fleet, cluster, and node selectors.",
         "operationId": "listNodes",
         "parameters": [
           {
@@ -652,15 +612,6 @@
               "type": "string"
             },
             "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
           },
           {
             "name": "clusters",
@@ -696,8 +647,7 @@
                       "fleet": "fleet-28",
                       "node": "i-bthds8e2",
                       "nodeRole": "worker",
-                      "ready": true,
-                      "zone": "host"
+                      "ready": true
                     }
                   ],
                   "status": "healthy",
@@ -796,7 +746,7 @@
           "Resources"
         ],
         "summary": "List Pods",
-        "description": "Lists pods filtered by fleet, workspace, namespace, cluster, zone, and node selectors.",
+        "description": "Lists pods filtered by fleet, workspace, namespace, cluster, and node selectors.",
         "operationId": "listPods",
         "parameters": [
           {
@@ -836,15 +786,6 @@
             "example": "host,c1"
           },
           {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          },
-          {
             "name": "nodes",
             "in": "query",
             "description": "Comma-separated node selector.",
@@ -881,8 +822,7 @@
                       "phase": "Running",
                       "pod": "kube-apiserver-i-bthds8e2",
                       "restartCount": 0,
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -971,15 +911,13 @@
                       "fleet": "fleet-28",
                       "name": "host",
                       "unit": "cores",
-                      "value": 0.4323,
-                      "zone": "host"
+                      "value": 0.4323
                     },
                     {
                       "fleet": "fleet-31",
                       "name": "host",
                       "unit": "cores",
-                      "value": 0.4533,
-                      "zone": "host"
+                      "value": 0.4533
                     }
                   ],
                   "metric": "cpu",
@@ -1041,7 +979,7 @@
           "Resources"
         ],
         "summary": "List StatefulSets",
-        "description": "Lists StatefulSets filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+        "description": "Lists StatefulSets filtered by fleet, workspace, namespace, and cluster selectors.",
         "operationId": "listStatefulSets",
         "parameters": [
           {
@@ -1081,15 +1019,6 @@
             "example": "host,c1"
           },
           {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          },
-          {
             "name": "limit",
             "in": "query",
             "description": "Maximum number of items to return. Defaults to 10.",
@@ -1116,8 +1045,7 @@
                       "replicasDesired": 1,
                       "replicasReady": 1,
                       "statefulset": "vector-aggregator",
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -1256,15 +1184,6 @@
             "example": "host,c1"
           },
           {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          },
-          {
             "name": "limit",
             "in": "query",
             "description": "Maximum number of items to return. Defaults to 10.",
@@ -1290,8 +1209,7 @@
                       "kind": "Deployment",
                       "name": "coredns",
                       "namespace": "kube-system",
-                      "workspace": "system-workspace",
-                      "zone": "host"
+                      "workspace": "system-workspace"
                     }
                   ],
                   "status": "healthy",
@@ -1391,74 +1309,6 @@
                   ],
                   "status": "healthy",
                   "total": 1
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "workspace query parameter is required",
-                  "status": "healthy",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/kapis/global-monitoring/v1alpha1/zones": {
-      "get": {
-        "tags": [
-          "Fleets"
-        ],
-        "summary": "List Zones",
-        "description": "Lists per-zone resource summaries grouped by fleet and zone.",
-        "operationId": "listZones",
-        "parameters": [
-          {
-            "name": "fleets",
-            "in": "query",
-            "description": "Comma-separated fleet selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "zones",
-            "in": "query",
-            "description": "Comma-separated zone selector.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "host,z1"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Zone summary list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListZonesResponse"
-                },
-                "example": {
-                  "items": [
-                    {
-                      "cpuUsageCores": 0.4323,
-                      "fleet": "fleet-28",
-                      "nodeTotal": 1,
-                      "zone": "host"
-                    }
-                  ],
-                  "status": "healthy"
                 }
               }
             }
@@ -1654,17 +1504,11 @@
             "description": "Workload count.",
             "example": 28,
             "type": "number"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
           "fleet",
           "cluster",
-          "zone",
           "status"
         ],
         "type": "object"
@@ -1810,11 +1654,6 @@
             "description": "Workspace name.",
             "example": "system-workspace",
             "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -1868,11 +1707,6 @@
           "workspace": {
             "description": "Workspace name.",
             "example": "system-workspace",
-            "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
             "type": "string"
           }
         },
@@ -2377,31 +2211,6 @@
         ],
         "type": "object"
       },
-      "ListZonesResponse": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ZoneItem"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Logical response status.",
-            "example": "healthy",
-            "type": "string"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "items"
-        ],
-        "type": "object"
-      },
       "MonitoringStatusResponse": {
         "properties": {
           "failingFleets": {
@@ -2547,11 +2356,6 @@
             "description": "Workspace name.",
             "example": "system-workspace",
             "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -2622,11 +2426,6 @@
             "description": "Response timestamp.",
             "example": 1782098089,
             "type": "integer"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -2682,11 +2481,6 @@
             "description": "Workspace name.",
             "example": "system-workspace",
             "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -2717,11 +2511,6 @@
             "description": "Metric value.",
             "example": 0.4323,
             "type": "number"
-          },
-          "zone": {
-            "description": "Zone name when available.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -2809,11 +2598,6 @@
             "description": "Workspace name.",
             "example": "system-workspace",
             "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
           }
         },
         "required": [
@@ -2857,11 +2641,6 @@
           "workspace": {
             "description": "Workspace name.",
             "example": "system-workspace",
-            "type": "string"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
             "type": "string"
           }
         },
@@ -3003,75 +2782,6 @@
         "required": [
           "fleet",
           "workspace"
-        ],
-        "type": "object"
-      },
-      "ZoneItem": {
-        "properties": {
-          "clusterTotal": {
-            "description": "Cluster count.",
-            "example": 1,
-            "type": "number"
-          },
-          "cpuCapacityCores": {
-            "description": "CPU capacity.",
-            "example": 7.6,
-            "type": "number"
-          },
-          "cpuUsageCores": {
-            "description": "CPU usage.",
-            "example": 0.4323,
-            "type": "number"
-          },
-          "fleet": {
-            "description": "Fleet name.",
-            "example": "fleet-28",
-            "type": "string"
-          },
-          "memoryCapacityBytes": {
-            "description": "Memory capacity.",
-            "example": 15400210625,
-            "type": "number"
-          },
-          "memoryUsageBytes": {
-            "description": "Memory usage.",
-            "example": 4252766208,
-            "type": "number"
-          },
-          "nodeReadyTotal": {
-            "description": "Ready node count.",
-            "example": 1,
-            "type": "number"
-          },
-          "nodeTotal": {
-            "description": "Node count.",
-            "example": 1,
-            "type": "number"
-          },
-          "storageCapacityBytes": {
-            "description": "Storage capacity.",
-            "example": 0,
-            "type": "number"
-          },
-          "storageUsageBytes": {
-            "description": "Storage usage.",
-            "example": 0,
-            "type": "number"
-          },
-          "updatedAt": {
-            "description": "Response timestamp.",
-            "example": 1782098089,
-            "type": "integer"
-          },
-          "zone": {
-            "description": "Zone name.",
-            "example": "host",
-            "type": "string"
-          }
-        },
-        "required": [
-          "fleet",
-          "zone"
         ],
         "type": "object"
       }

@@ -8,7 +8,6 @@ listen_address: ":8080"
 metrics_path: "/metrics"
 metric_groups:
   - platform_overview
-  - zone_resources
   - cluster_resources
   - node_summary
   - control_plane

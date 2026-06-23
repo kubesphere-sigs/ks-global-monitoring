@@ -12,14 +12,14 @@
 |---|---|---|---|---|---|
 | M01 | Region 列表 + 连接状态绿灯 | TopBar 下拉 | `/regions` API 已设计，但 connected 语义未明确 | **D1** | P1 |
 | M02 | Region 概览 + CPU Top10 / 内存 Top10 | 集群概览 tab1 | `/regions/{region}/overview` + `/rankings` 已设计 | 无 | P1 |
-| M03 | 物理资源监控（按 Zone 切换） | 集群概览 tab2 | `/regions/{region}/zones` 已设计 | 无 | P1 |
+| M03 | 物理资源监控（按 Cluster 切换） | 集群概览 tab2 | `/clusters` 已实现 | 无 | P1 |
 | M04 | etcd 监控 | 集群概览 tab3 | `/regions/{region}/control-plane` 已设计 | 无 | P1 |
 | M05 | API Server 监控 | 集群概览 tab4 | `/regions/{region}/control-plane` 已设计 | 无 | P1 |
 | M06 | 调度器监控 | 集群概览 tab5 | `/regions/{region}/control-plane` 已设计 | 无 | P1 |
 | M07 | 资源用量排行 | 集群概览 tab6 | `/rankings` 已设计 | **D2** | P1 |
 | M08 | 集群列表 | 集群管理 | `/regions/{region}/clusters` 已设计，但 `status` 来源待确认 | **D3** | P1 |
-| M09 | 集群节点（按 Zone 切换） | 集群管理 | `/regions/{region}/clusters/{cluster}/nodes` 已设计 | 无 | P1 |
-| M10 | 算力节点（按 Zone 切换） | 集群管理 | 定义和检测规则 TBD | **D4** | P2 / 排除 |
+| M09 | 集群节点（按 Cluster 切换） | 集群管理 | `/clusters` + `/nodes` 已实现 | 无 | P1 |
+| M10 | 算力节点（按 Cluster 切换） | 集群管理 | 定义和检测规则 TBD | **D4** | P2 / 排除 |
 | M11 | 业务空间概览：资源用量/用量排行 | 业务空间管理 | `/workspaces/{workspace}/usage` 已设计 | 无 | P1 |
 | M12 | 业务空间按 Cluster 拆分展示 | 业务空间管理 | 当前缺少对应 API | **D5** | P1 |
 | M13 | 业务空间配额展示 | 业务空间管理 | 当前 hard quota 明确排除 | **D6** | P1/P2 |
@@ -72,7 +72,7 @@
 
 ### D4：算力节点是否纳入 Phase-1？
 
-背景：PDF 提到"集群算力节点：按 zone 切换"，但当前项目没有 GPU/AI 节点定义和检测规则。
+背景：原始 PDF 提到集群算力节点需要切换维度，但当前项目已统一收敛为按 cluster 维度查询，同时没有 GPU/AI 节点定义和检测规则。
 
 | 选项 | 说明 | 推荐 |
 |---|---|---|
@@ -120,11 +120,11 @@ Quota 数据可能来源：
 
 - M01 Region 列表 + 连接状态（基于心跳）
 - M02 Region 概览 + CPU/Memory Top10
-- M03 物理资源监控（按 Zone 切换）
+- M03 物理资源监控（按 Cluster 切换）
 - M04 ~ M06 etcd / API Server / 调度器监控
 - M07 资源用量排行（与 M02 区分：tab6 展示完整表格）
 - M08 集群列表（返回 monitoringStatus）
-- M09 集群节点（按 Zone 切换）
+- M09 集群节点（按 Cluster 切换）
 - M11 业务空间概览（资源用量/排行）
 - M12 业务空间按 Cluster 拆分用量 ✅ 已新增 `GET /workspaces/{workspace}/clusters`
 - M14 命名空间列表 + 用量
@@ -211,7 +211,7 @@ cd region-adapter/test/e2e && ./verify.sh
 
 ## 6. 下一步行动
 
-1. **Region Adapter**：确认 `global_workspace_*` metrics 已包含 `region`、`zone`、`cluster` label（当前已包含）
+1. **Region Adapter**：确认 `global_workspace_*` metrics 已包含 `region`、`cluster` label（当前已包含）
 2. **Global API Server**：继续实现/完善其余 P1 API 的 PromQL 映射和权限过滤
 3. **集成验证**：在测试环境验证 `/workspaces/{workspace}/clusters` 返回正确的 per-cluster 数据
 4. **V1.1 决策**：待 Global 平台元数据服务ready后，补充集群真实状态字段
