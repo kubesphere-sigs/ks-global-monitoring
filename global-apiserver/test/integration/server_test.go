@@ -51,12 +51,8 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_cpu_used_cores") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
-				"value":  []any{time.Now().Unix(), "1.5"},
-			},
-			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
-				"value":  []any{time.Now().Unix(), "2.5"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "4.0"},
 			},
 		}
 		return base
@@ -64,12 +60,8 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_memory_used_bytes") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
-				"value":  []any{time.Now().Unix(), "1000"},
-			},
-			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
-				"value":  []any{time.Now().Unix(), "2000"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "3000"},
 			},
 		}
 		return base
@@ -77,12 +69,8 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_workspace_pod_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
-				"value":  []any{time.Now().Unix(), "10"},
-			},
-			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
-				"value":  []any{time.Now().Unix(), "20"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "30"},
 			},
 		}
 		return base
@@ -92,12 +80,8 @@ func (p *promMock) responseFor(query string) map[string]any {
 		strings.Contains(query, "global_workspace_namespace_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1"},
-				"value":  []any{time.Now().Unix(), "1"},
-			},
-			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2"},
-				"value":  []any{time.Now().Unix(), "2"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "3"},
 			},
 		}
 		return base
@@ -105,19 +89,15 @@ func (p *promMock) responseFor(query string) map[string]any {
 	if strings.Contains(query, "global_pod_phase") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1", "phase": "Running"},
-				"value":  []any{time.Now().Unix(), "8"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1", "phase": "Running"},
+				"value":  []any{time.Now().Unix(), "23"},
 			},
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c1", "phase": "Pending"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1", "phase": "Pending"},
 				"value":  []any{time.Now().Unix(), "1"},
 			},
 			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2", "phase": "Running"},
-				"value":  []any{time.Now().Unix(), "15"},
-			},
-			{
-				"metric": map[string]string{"fleet": p.fleet, "zone": "z1", "cluster": "c2", "phase": "Failed"},
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1", "phase": "Failed"},
 				"value":  []any{time.Now().Unix(), "2"},
 			},
 		}
@@ -151,45 +131,40 @@ func startTestServer(t *testing.T) (*httptest.Server, string) {
 	return api, mock.URL
 }
 
-func TestWorkspaceClusterUsage_Integration(t *testing.T) {
+func TestListWorkspaces_Integration(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces/ws1/clusters", api.URL))
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces?workspaces=ws1", api.URL))
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
-	var result handlers.WorkspaceClusterUsageResponse
+	var result handlers.ListWorkspacesResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
-	require.Len(t, result.Items, 2)
-	assert.Equal(t, "ws1", result.Workspace)
+	require.Len(t, result.Items, 1)
 
-	clusters := make(map[string]float64)
-	clusterPhases := make(map[string]map[string]float64)
+	workspaces := make(map[string]float64)
+	workspacePhases := make(map[string]map[string]float64)
 	for _, item := range result.Items {
-		clusters[item.Cluster] = item.CPUUsedCores
-		clusterPhases[item.Cluster] = item.PodPhases
+		workspaces[item.Fleet] = item.CPUUsedCores
+		workspacePhases[item.Fleet] = item.PodPhases
 	}
-	assert.Equal(t, 1.5, clusters["c1"])
-	assert.Equal(t, 2.5, clusters["c2"])
-	assert.Equal(t, 8.0, clusterPhases["c1"]["Running"])
-	assert.Equal(t, 1.0, clusterPhases["c1"]["Pending"])
-	assert.Equal(t, 15.0, clusterPhases["c2"]["Running"])
-	assert.Equal(t, 2.0, clusterPhases["c2"]["Failed"])
+	assert.Equal(t, 4.0, workspaces["fleet-a"])
+	assert.Equal(t, 23.0, workspacePhases["fleet-a"]["Running"])
 }
 
-func TestWorkspaceClusterUsage_Integration_FiltersByFleet(t *testing.T) {
+func TestListWorkspaces_Integration_FiltersByFleet(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	url := fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces/ws1/clusters?fleet=fleet-a", api.URL)
+	url := fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces?workspaces=ws1&fleets=fleet-a", api.URL)
 	resp, err := http.Get(url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
-	var result handlers.WorkspaceClusterUsageResponse
+	var result handlers.ListWorkspacesResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
-	require.Len(t, result.Items, 2)
+	require.Len(t, result.Items, 1)
 	for _, item := range result.Items {
 		assert.Equal(t, "fleet-a", item.Fleet)
 	}

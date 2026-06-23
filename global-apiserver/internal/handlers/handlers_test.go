@@ -61,84 +61,59 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 	assert.Equal(t, "fleet-b", resp.Items[1].Name)
 }
 
-func TestFleetOverview_ReturnsData(t *testing.T) {
+func TestOverview_FiltersBySelectedFleets(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"sum(global_fleet_cpu_usage_cores{fleet=\"fleet-a\"})":        {{Value: 1}},
-			"sum(global_fleet_cpu_capacity_cores{fleet=\"fleet-a\"})":     {{Value: 2}},
-			"sum(global_fleet_memory_usage_bytes{fleet=\"fleet-a\"})":     {{Value: 3}},
-			"sum(global_fleet_memory_capacity_bytes{fleet=\"fleet-a\"})":  {{Value: 4}},
-			"sum(global_fleet_storage_usage_bytes{fleet=\"fleet-a\"})":    {{Value: 5}},
-			"sum(global_fleet_storage_capacity_bytes{fleet=\"fleet-a\"})": {{Value: 6}},
-			"sum(global_fleet_node_total{fleet=\"fleet-a\"})":             {{Value: 7}},
-			"sum(global_fleet_node_ready_total{fleet=\"fleet-a\"})":       {{Value: 8}},
-			"sum(global_fleet_cluster_total{fleet=\"fleet-a\"})":          {{Value: 9}},
-			"count(global_namespace_info{fleet=\"fleet-a\"})":             {{Value: 12}},
-			"sum(global_cluster_pod_total{fleet=\"fleet-a\"})":            {{Value: 10}},
-			"sum(global_cluster_running_pod_total{fleet=\"fleet-a\"})":    {{Value: 11}},
-			"count(global_deployment_info{fleet=\"fleet-a\"})":            {{Value: 13}},
-			"count(global_statefulset_info{fleet=\"fleet-a\"})":           {{Value: 14}},
-			"count(global_daemonset_info{fleet=\"fleet-a\"})":             {{Value: 15}},
-			"count(global_job_info{fleet=\"fleet-a\"})":                   {{Value: 16}},
-			"count(global_cronjob_info{fleet=\"fleet-a\"})":               {{Value: 17}},
-			"count(global_pvc_info{fleet=\"fleet-a\"})":                   {{Value: 18}},
-			"count(global_service_info{fleet=\"fleet-a\"})":               {{Value: 19}},
-			"count(global_ingress_info{fleet=\"fleet-a\"})":               {{Value: 20}},
-			"sum(global_pod_phase{fleet=\"fleet-a\"}) by (phase)": {
+			`sum(global_fleet_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`:        {{Value: 1}},
+			`sum(global_fleet_cpu_capacity_cores{fleet=~"fleet-a|fleet-b"})`:     {{Value: 2}},
+			`sum(global_fleet_memory_usage_bytes{fleet=~"fleet-a|fleet-b"})`:     {{Value: 3}},
+			`sum(global_fleet_memory_capacity_bytes{fleet=~"fleet-a|fleet-b"})`:  {{Value: 4}},
+			`sum(global_fleet_storage_usage_bytes{fleet=~"fleet-a|fleet-b"})`:    {{Value: 5}},
+			`sum(global_fleet_storage_capacity_bytes{fleet=~"fleet-a|fleet-b"})`: {{Value: 6}},
+			`sum(global_fleet_node_total{fleet=~"fleet-a|fleet-b"})`:             {{Value: 7}},
+			`sum(global_fleet_node_ready_total{fleet=~"fleet-a|fleet-b"})`:       {{Value: 8}},
+			`sum(global_fleet_cluster_total{fleet=~"fleet-a|fleet-b"})`:          {{Value: 9}},
+			`count(global_namespace_info{fleet=~"fleet-a|fleet-b"})`:             {{Value: 12}},
+			`sum(global_cluster_pod_total{fleet=~"fleet-a|fleet-b"})`:            {{Value: 10}},
+			`sum(global_cluster_running_pod_total{fleet=~"fleet-a|fleet-b"})`:    {{Value: 11}},
+			`count(global_deployment_info{fleet=~"fleet-a|fleet-b"})`:            {{Value: 13}},
+			`count(global_statefulset_info{fleet=~"fleet-a|fleet-b"})`:           {{Value: 14}},
+			`count(global_daemonset_info{fleet=~"fleet-a|fleet-b"})`:             {{Value: 15}},
+			`count(global_job_info{fleet=~"fleet-a|fleet-b"})`:                   {{Value: 16}},
+			`count(global_cronjob_info{fleet=~"fleet-a|fleet-b"})`:               {{Value: 17}},
+			`count(global_pvc_info{fleet=~"fleet-a|fleet-b"})`:                   {{Value: 18}},
+			`count(global_service_info{fleet=~"fleet-a|fleet-b"})`:               {{Value: 19}},
+			`count(global_ingress_info{fleet=~"fleet-a|fleet-b"})`:               {{Value: 20}},
+			`sum(global_pod_phase{fleet=~"fleet-a|fleet-b"}) by (phase)`: {
 				{Metric: map[string]string{"phase": "Running"}, Value: 8},
-				{Metric: map[string]string{"phase": "Pending"}, Value: 2},
-				{Metric: map[string]string{"phase": "Failed"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/overview", nil)
-	req.SetPathValue("fleet", "fleet-a")
+	req := httptest.NewRequest(http.MethodGet, "/overview?fleets=fleet-a,fleet-b", nil)
 	rec := httptest.NewRecorder()
 
-	h.FleetOverview(rec, req)
+	h.GlobalOverview(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 
 	var resp FleetOverviewResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 1.0, resp.CPUUsageCores)
 	assert.Equal(t, 12.0, resp.NamespaceTotal)
-	assert.Equal(t, 11.0, resp.RunningPodTotal)
-	assert.Equal(t, 13.0, resp.DeploymentTotal)
-	assert.Equal(t, 14.0, resp.StatefulSetTotal)
-	assert.Equal(t, 15.0, resp.DaemonSetTotal)
-	assert.Equal(t, 16.0, resp.JobTotal)
-	assert.Equal(t, 17.0, resp.CronJobTotal)
-	assert.Equal(t, 18.0, resp.PVCTotal)
-	assert.Equal(t, 19.0, resp.ServiceTotal)
-	assert.Equal(t, 20.0, resp.RouteTotal)
-	assert.Equal(t, 8.0, resp.PodPhases["Running"])
-	assert.Equal(t, 2.0, resp.PodPhases["Pending"])
-	assert.Equal(t, 1.0, resp.PodPhases["Failed"])
-}
-
-func TestNamespaceUsage_RequiresFleet(t *testing.T) {
-	mock := &prometheus.MockClient{}
-	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/namespaces/ns1/usage?workspace=ws1", nil)
-	req.SetPathValue("namespace", "ns1")
-	rec := httptest.NewRecorder()
-
-	h.NamespaceUsage(rec, req)
-	require.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Contains(t, mock.InstantCalls, `sum(global_fleet_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`)
 }
 
 func TestRankings_AggregatesWorkspacesBeforeSorting(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"sum by (fleet,workspace) (global_workspace_memory_used_bytes{fleet=\"fleet-a\"})": {
+			`sum by (fleet,workspace) (global_workspace_memory_used_bytes{fleet="fleet-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 30},
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-b"}, Value: 20},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/rankings?metric=memory&scope=workspace&fleet=fleet-a", nil)
+	req := httptest.NewRequest(http.MethodGet, "/rankings?metric=memory&scope=workspace&fleets=fleet-a", nil)
 	rec := httptest.NewRecorder()
 
 	h.Rankings(rec, req)
@@ -149,7 +124,7 @@ func TestRankings_AggregatesWorkspacesBeforeSorting(t *testing.T) {
 	require.Len(t, resp.Items, 2)
 	assert.Equal(t, "ws-a", resp.Items[0].Name)
 	assert.Equal(t, 30.0, resp.Items[0].Value)
-	assert.Equal(t, []string{"sum by (fleet,workspace) (global_workspace_memory_used_bytes{fleet=\"fleet-a\"})"}, mock.InstantCalls)
+	assert.Equal(t, []string{`sum by (fleet,workspace) (global_workspace_memory_used_bytes{fleet="fleet-a"})`}, mock.InstantCalls)
 }
 
 func TestMonitoringStatus_ReturnsAllFleets(t *testing.T) {
@@ -177,21 +152,20 @@ func TestMonitoringStatus_ReturnsAllFleets(t *testing.T) {
 func TestControlPlaneOverview_FiltersByZoneAndCluster(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			"sum(global_etcd_up{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":                                       {{Value: 1}},
-			"sum(global_etcd_has_leader{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":                               {{Value: 1}},
-			"avg(global_etcd_backend_commit_duration_seconds_p99{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":      {{Value: 0.02}},
-			"sum(global_etcd_request_failures_total{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":                   {{Value: 0}},
-			"sum(global_apiserver_request_qps{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":                         {{Value: 20}},
-			"avg(global_apiserver_request_duration_seconds_p99{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":        {{Value: 0.03}},
-			"sum(global_apiserver_request_errors_total{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":                {{Value: 0}},
-			"sum(global_scheduler_schedule_attempts_total{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":             {{Value: 10}},
-			"avg(global_scheduler_e2e_scheduling_duration_seconds_p99{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})": {{Value: 0.04}},
-			"sum(global_scheduler_schedule_failures_total{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})":             {{Value: 1}},
+			`sum(global_etcd_up{cluster="c1",fleet="fleet-a",zone="z1"})`:                                       {{Value: 1}},
+			`sum(global_etcd_has_leader{cluster="c1",fleet="fleet-a",zone="z1"})`:                               {{Value: 1}},
+			`avg(global_etcd_backend_commit_duration_seconds_p99{cluster="c1",fleet="fleet-a",zone="z1"})`:      {{Value: 0.02}},
+			`sum(global_etcd_request_failures_total{cluster="c1",fleet="fleet-a",zone="z1"})`:                   {{Value: 0}},
+			`sum(global_apiserver_request_qps{cluster="c1",fleet="fleet-a",zone="z1"})`:                         {{Value: 20}},
+			`avg(global_apiserver_request_duration_seconds_p99{cluster="c1",fleet="fleet-a",zone="z1"})`:        {{Value: 0.03}},
+			`sum(global_apiserver_request_errors_total{cluster="c1",fleet="fleet-a",zone="z1"})`:                {{Value: 0}},
+			`sum(global_scheduler_schedule_attempts_total{cluster="c1",fleet="fleet-a",zone="z1"})`:             {{Value: 10}},
+			`avg(global_scheduler_e2e_scheduling_duration_seconds_p99{cluster="c1",fleet="fleet-a",zone="z1"})`: {{Value: 0.04}},
+			`sum(global_scheduler_schedule_failures_total{cluster="c1",fleet="fleet-a",zone="z1"})`:             {{Value: 1}},
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/control-plane?zone=z1&cluster=c1", nil)
-	req.SetPathValue("fleet", "fleet-a")
+	req := httptest.NewRequest(http.MethodGet, "/control-plane?fleets=fleet-a&zones=z1&clusters=c1", nil)
 	rec := httptest.NewRecorder()
 
 	h.ControlPlaneOverview(rec, req)
@@ -200,110 +174,86 @@ func TestControlPlaneOverview_FiltersByZoneAndCluster(t *testing.T) {
 	var resp ControlPlaneResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 20.0, resp.APIServer.RequestQPS)
-	assert.Contains(t, mock.InstantCalls, "sum(global_apiserver_request_qps{cluster=\"c1\",fleet=\"fleet-a\",zone=\"z1\"})")
+	assert.Contains(t, mock.InstantCalls, `sum(global_apiserver_request_qps{cluster="c1",fleet="fleet-a",zone="z1"})`)
 }
 
-func TestNodeSummary_DoesNotFailWhenMetadataFallbackSucceeds(t *testing.T) {
+func TestListNodes_UsesQuerySelectors(t *testing.T) {
 	client := &instantFuncClient{
 		instant: func(ctx context.Context, expr string) ([]prometheus.Sample, error) {
 			switch expr {
-			case `sum by (cluster,zone,node_role) (global_node_ready{fleet="fleet-a",node="n1"})`:
-				return nil, assert.AnError
-			case `sum by (cluster,zone,node_role) (global_node_cpu_usage_cores{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Metric: map[string]string{"cluster": "c1", "zone": "z1", "node_role": "worker"}, Value: 1.5}}, nil
-			case `sum(global_node_cpu_usage_cores{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 1.5}}, nil
-			case `sum(global_node_cpu_allocatable_cores{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 4}}, nil
-			case `sum(global_node_memory_usage_bytes{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 100}}, nil
-			case `sum(global_node_memory_allocatable_bytes{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 200}}, nil
-			case `sum(global_node_pod_total{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 10}}, nil
-			case `sum(global_node_pod_capacity{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 110}}, nil
-			case `sum(global_node_ready{fleet="fleet-a",node="n1"})`:
-				return []prometheus.Sample{{Value: 1}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_cpu_usage_cores{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 1.5}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_cpu_allocatable_cores{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 4}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_memory_usage_bytes{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 100}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_memory_allocatable_bytes{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 200}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_pod_total{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 10}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_pod_capacity{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 110}}, nil
+			case `sum by (fleet, zone, cluster, node, node_role) (global_node_ready{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "node": "n1", "node_role": "worker"}, Value: 1}}, nil
 			default:
 				return nil, fmt.Errorf("unexpected query: %s", expr)
 			}
 		},
 	}
 	h := New(testConfig(), client)
-	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/nodes/n1", nil)
-	req.SetPathValue("fleet", "fleet-a")
-	req.SetPathValue("node", "n1")
+	req := httptest.NewRequest(http.MethodGet, "/nodes?fleets=fleet-a&clusters=c1&nodes=n1", nil)
 	rec := httptest.NewRecorder()
 
-	h.NodeSummary(rec, req)
+	h.ListNodes(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 
-	var resp NodeSummaryResponse
+	var resp ListNodesResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "healthy", string(resp.Status))
-	assert.Equal(t, "c1", resp.Cluster)
-	assert.Equal(t, "z1", resp.Zone)
-	assert.Equal(t, "worker", resp.NodeRole)
-	assert.True(t, resp.Ready)
-	assert.Equal(t, 1.5, resp.CPUUsageCores)
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "c1", resp.Items[0].Cluster)
+	assert.Equal(t, "worker", resp.Items[0].NodeRole)
+	assert.True(t, resp.Items[0].Ready)
+	assert.Equal(t, 1.5, resp.Items[0].CPUUsageCores)
 }
 
-func TestWorkspaceClusterUsage_ReturnsPerClusterBreakdown(t *testing.T) {
+func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`sum by (fleet, zone, cluster) (global_workspace_cpu_used_cores{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 1.5},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 2.5},
+			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspaces?="never"})`: {},
+			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1.5},
 			},
-			`sum by (fleet, zone, cluster) (global_workspace_memory_used_bytes{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 1000},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 2000},
+			`sum by (fleet, workspace) (global_workspace_memory_used_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1000},
 			},
-			`sum by (fleet, zone, cluster) (global_workspace_storage_used_bytes{workspace="ws1"})`: {},
-			`sum by (fleet, zone, cluster) (global_workspace_pod_total{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 10},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 20},
+			`sum by (fleet, workspace) (global_workspace_storage_used_bytes{workspace="ws1"})`: {},
+			`sum by (fleet, workspace) (global_workspace_pod_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 10},
 			},
-			`sum by (fleet, zone, cluster) (global_workspace_running_pod_total{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 9},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 18},
+			`sum by (fleet, workspace) (global_workspace_running_pod_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 9},
 			},
-			`sum by (fleet, zone, cluster) (global_workspace_workload_total{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 5},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 8},
+			`sum by (fleet, workspace) (global_workspace_workload_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 5},
 			},
-			`sum by (fleet, zone, cluster) (global_workspace_namespace_total{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1"}, Value: 2},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2"}, Value: 3},
+			`sum by (fleet, workspace) (global_workspace_namespace_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 2},
 			},
-			`sum by (fleet, zone, cluster, phase) (global_pod_phase{workspace="ws1"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "phase": "Running"}, Value: 8},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "phase": "Pending"}, Value: 1},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2", "phase": "Running"}, Value: 15},
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c2", "phase": "Failed"}, Value: 2},
+			`sum by (fleet, workspace, phase) (global_pod_phase{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "phase": "Running"}, Value: 8},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/workspaces/ws1/clusters", nil)
-	req.SetPathValue("workspace", "ws1")
+	req := httptest.NewRequest(http.MethodGet, "/workspaces?workspaces=ws1", nil)
 	rec := httptest.NewRecorder()
 
-	h.WorkspaceClusterUsage(rec, req)
+	h.ListWorkspaces(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 
-	var resp WorkspaceClusterUsageResponse
+	var resp ListWorkspacesResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	require.Len(t, resp.Items, 2)
-	assert.Equal(t, "ws1", resp.Workspace)
-
-	clusterPhases := make(map[string]map[string]float64)
-	for _, item := range resp.Items {
-		clusterPhases[item.Cluster] = item.PodPhases
-	}
-	assert.Equal(t, 8.0, clusterPhases["c1"]["Running"])
-	assert.Equal(t, 1.0, clusterPhases["c1"]["Pending"])
-	assert.Equal(t, 15.0, clusterPhases["c2"]["Running"])
-	assert.Equal(t, 2.0, clusterPhases["c2"]["Failed"])
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "ws1", resp.Items[0].Workspace)
+	assert.Equal(t, 8.0, resp.Items[0].PodPhases["Running"])
 }

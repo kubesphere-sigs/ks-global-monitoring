@@ -296,7 +296,7 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/overview", Tag: "Overview", Summary: "Global Overview", OperationID: "globalOverview",
-			Description:     "Aggregated overview across all Fleets currently represented in Global Prometheus.",
+			Description:     "Aggregated overview across the selected fleets/workspaces/namespaces represented in Global Prometheus.",
 			ResponseSchema:  "FleetOverviewResponse",
 			ResponseDesc:    "Cross-Fleet overview payload.",
 			ResponseExample: fleetOverviewExample("all-fleets"),
@@ -309,60 +309,33 @@ func routeDocs() []routeDoc {
 			ResponseExample: listFleetsExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/overview", Tag: "Overview", Summary: "Fleet Overview", OperationID: "fleetOverview",
-			Description:     "Returns one Fleet overview.",
-			Parameters:      []Parameter{pathParam("fleet", "Fleet name, for example `fleet-28`.", "fleet-28")},
-			ResponseSchema:  "FleetOverviewResponse",
-			ResponseDesc:    "Fleet overview payload.",
-			ResponseExample: fleetOverviewExample("fleet-28"),
-		},
-		{
-			Path: apiPrefix + "/fleets/{fleet}/zones", Tag: "Fleets", Summary: "List Zones", OperationID: "listZones",
-			Description:     "Lists per-zone resource summaries inside one Fleet.",
-			Parameters:      []Parameter{pathParam("fleet", "Fleet name.", "fleet-28")},
+			Path: apiPrefix + "/zones", Tag: "Fleets", Summary: "List Zones", OperationID: "listZones",
+			Description:     "Lists per-zone resource summaries grouped by fleet and zone.",
+			Parameters:      selectorParams("fleets", "zones"),
 			ResponseSchema:  "ListZonesResponse",
 			ResponseDesc:    "Zone summary list.",
 			ResponseExample: listZonesExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/clusters", Tag: "Fleets", Summary: "List Clusters", OperationID: "listClusters",
-			Description:     "Lists per-cluster resource summaries inside one Fleet.",
-			Parameters:      []Parameter{pathParam("fleet", "Fleet name.", "fleet-28")},
+			Path: apiPrefix + "/clusters", Tag: "Fleets", Summary: "List Clusters", OperationID: "listClusters",
+			Description:     "Lists per-cluster resource summaries grouped by fleet, zone, and cluster.",
+			Parameters:      selectorParams("fleets", "zones", "clusters"),
 			ResponseSchema:  "ListClustersResponse",
 			ResponseDesc:    "Cluster summary list.",
 			ResponseExample: listClustersExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/clusters/{cluster}/nodes", Tag: "Nodes", Summary: "List Cluster Nodes", OperationID: "listClusterNodes",
-			Description: "Lists node summaries for a specific cluster inside a Fleet.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("cluster", "Cluster name. In the current test environment this is usually `host`.", "host"),
-			},
-			ResponseSchema:  "ListClusterNodesResponse",
-			ResponseDesc:    "Cluster node summary list.",
-			ResponseExample: listClusterNodesExample(),
+			Path: apiPrefix + "/nodes", Tag: "Nodes", Summary: "List Nodes", OperationID: "listNodes",
+			Description:     "Lists node summaries filtered by fleet, zone, cluster, and node selectors.",
+			Parameters:      selectorParams("fleets", "zones", "clusters", "nodes"),
+			ResponseSchema:  "ListNodesResponse",
+			ResponseDesc:    "Node summary list.",
+			ResponseExample: listNodesExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/nodes/{node}", Tag: "Nodes", Summary: "Node Summary", OperationID: "nodeSummary",
-			Description: "Returns one node summary. Provide the optional `cluster` query parameter when the same node name could exist in multiple clusters.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("node", "Node name, for example `i-bthds8e2`.", "i-bthds8e2"),
-				queryParam("cluster", false, "Optional cluster filter. Strongly recommended in multi-cluster Fleets.", "string", "host"),
-			},
-			ResponseSchema:  "NodeSummaryResponse",
-			ResponseDesc:    "Single node summary.",
-			ResponseExample: nodeSummaryExample(),
-		},
-		{
-			Path: apiPrefix + "/fleets/{fleet}/control-plane", Tag: "ControlPlane", Summary: "Control Plane Overview", OperationID: "controlPlaneOverview",
-			Description: "Returns etcd, kube-apiserver, and scheduler summary metrics. Optional `zone` and `cluster` query parameters further narrow the selection.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				queryParam("zone", false, "Optional zone filter.", "string", "host"),
-				queryParam("cluster", false, "Optional cluster filter.", "string", "host"),
-			},
+			Path: apiPrefix + "/control-plane", Tag: "ControlPlane", Summary: "Control Plane Overview", OperationID: "controlPlaneOverview",
+			Description:     "Returns etcd, kube-apiserver, and scheduler summary metrics filtered by fleet, zone, and cluster selectors.",
+			Parameters:      selectorParams("fleets", "zones", "clusters"),
 			ResponseSchema:  "ControlPlaneResponse",
 			ResponseDesc:    "Control plane summary payload.",
 			ResponseExample: controlPlaneExample(),
@@ -373,7 +346,7 @@ func routeDocs() []routeDoc {
 			Parameters: []Parameter{
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
 				queryParam("metric", true, "Ranking metric: `cpu` or `memory`.", "string", "cpu"),
-				queryParam("fleet", false, "Optional Fleet filter. Required for namespace-only views when you want a single Fleet.", "string", "fleet-28"),
+				queryParam("fleets", false, "Optional Fleet selector list.", "string", "fleet-28,fleet-31"),
 				queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 5),
 			},
 			ResponseSchema:  "RankingsResponse",
@@ -381,102 +354,57 @@ func routeDocs() []routeDoc {
 			ResponseExample: rankingsExample(),
 		},
 		{
-			Path: apiPrefix + "/workspaces/{workspace}/usage", Tag: "Workspaces", Summary: "Workspace Usage", OperationID: "workspaceUsage",
-			Description: "Workspace aggregated usage summary. Optional `fleet` narrows the workspace view to a single Fleet.",
-			Parameters: []Parameter{
-				pathParam("workspace", "Workspace name.", "system-workspace"),
-				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
-			},
-			ResponseSchema:  "WorkspaceUsageResponse",
-			ResponseDesc:    "Workspace usage summary.",
-			ResponseExample: workspaceUsageExample(),
+			Path: apiPrefix + "/workspaces", Tag: "Workspaces", Summary: "List Workspaces", OperationID: "listWorkspaces",
+			Description:     "Lists workspace usage summaries grouped by fleet and workspace.",
+			Parameters:      selectorParams("fleets", "workspaces", "limit"),
+			ResponseSchema:  "ListWorkspacesResponse",
+			ResponseDesc:    "Workspace summary list.",
+			ResponseExample: listWorkspacesExample(),
 		},
 		{
-			Path: apiPrefix + "/workspaces/{workspace}/clusters", Tag: "Workspaces", Summary: "Workspace Cluster Usage", OperationID: "workspaceClusterUsage",
-			Description: "Workspace usage broken down by Fleet and cluster. This is the recommended API for workspace-level cluster comparison pages.",
-			Parameters: []Parameter{
-				pathParam("workspace", "Workspace name.", "system-workspace"),
-				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
-			},
-			ResponseSchema:  "WorkspaceClusterUsageResponse",
-			ResponseDesc:    "Per-cluster workspace usage breakdown.",
-			ResponseExample: workspaceClusterUsageExample(),
-		},
-		{
-			Path: apiPrefix + "/namespaces/{namespace}/usage", Tag: "Namespaces", Summary: "Namespace Usage", OperationID: "namespaceUsage",
-			Description: "Namespace aggregated usage summary. Both `workspace` and `fleet` query parameters are required because the same namespace name may appear in multiple workspaces or Fleets.",
-			Parameters: []Parameter{
-				pathParam("namespace", "Namespace name.", "kube-system"),
-				queryParam("workspace", true, "Workspace that owns the namespace.", "string", "system-workspace"),
-				queryParam("fleet", true, "Fleet that contains the namespace.", "string", "fleet-28"),
-			},
-			ResponseSchema:  "NamespaceUsageResponse",
-			ResponseDesc:    "Namespace usage summary.",
-			ResponseExample: namespaceUsageExample(),
-		},
-		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
-			Description: "Lists namespaces discovered from `global_namespace_info`. Optional `workspace` filters the result. Optional `limit` trims the response for UI previews.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				queryParam("workspace", false, "Optional workspace filter.", "string", "system-workspace"),
-				queryParam("limit", false, "Maximum items to return. Defaults to 10.", "integer", 20),
-			},
+			Path: apiPrefix + "/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
+			Description:     "Lists namespace usage summaries grouped by fleet, workspace, and namespace.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "limit"),
 			ResponseSchema:  "ListNamespacesResponse",
 			ResponseDesc:    "Namespace list.",
 			ResponseExample: listNamespacesExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/pods", Tag: "Resources", Summary: "List Pods", OperationID: "listPods",
-			Description: "Lists pods for one namespace inside one Fleet. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("namespace", "Namespace name.", "kube-system"),
-			},
+			Path: apiPrefix + "/pods", Tag: "Resources", Summary: "List Pods", OperationID: "listPods",
+			Description:     "Lists pods filtered by fleet, workspace, namespace, cluster, zone, and node selectors.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "clusters", "zones", "nodes", "limit"),
 			ResponseSchema:  "ListPodsResponse",
 			ResponseDesc:    "Pod list.",
 			ResponseExample: listPodsExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/deployments", Tag: "Resources", Summary: "List Deployments", OperationID: "listDeployments",
-			Description: "Lists deployments and their replica counts for a namespace.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("namespace", "Namespace name.", "kube-system"),
-			},
+			Path: apiPrefix + "/deployments", Tag: "Resources", Summary: "List Deployments", OperationID: "listDeployments",
+			Description:     "Lists deployments filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "clusters", "zones", "limit"),
 			ResponseSchema:  "ListDeploymentsResponse",
 			ResponseDesc:    "Deployment list.",
 			ResponseExample: listDeploymentsExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/statefulsets", Tag: "Resources", Summary: "List StatefulSets", OperationID: "listStatefulSets",
-			Description: "Lists StatefulSets and their desired/ready replica counts for a namespace.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("namespace", "Namespace name.", "kubesphere-monitoring-system"),
-			},
+			Path: apiPrefix + "/statefulsets", Tag: "Resources", Summary: "List StatefulSets", OperationID: "listStatefulSets",
+			Description:     "Lists StatefulSets filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "clusters", "zones", "limit"),
 			ResponseSchema:  "ListStatefulSetsResponse",
 			ResponseDesc:    "StatefulSet list.",
 			ResponseExample: listStatefulSetsExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/daemonsets", Tag: "Resources", Summary: "List DaemonSets", OperationID: "listDaemonSets",
-			Description: "Lists DaemonSets and their desired/ready replica counts for a namespace.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("namespace", "Namespace name.", "kube-system"),
-			},
+			Path: apiPrefix + "/daemonsets", Tag: "Resources", Summary: "List DaemonSets", OperationID: "listDaemonSets",
+			Description:     "Lists DaemonSets filtered by fleet, workspace, namespace, cluster, and zone selectors.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "clusters", "zones", "limit"),
 			ResponseSchema:  "ListDaemonSetsResponse",
 			ResponseDesc:    "DaemonSet list.",
 			ResponseExample: listDaemonSetsExample(),
 		},
 		{
-			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/workloads", Tag: "Resources", Summary: "List Workloads", OperationID: "listWorkloads",
-			Description: "Lists deployments, StatefulSets, and DaemonSets as a combined workload view.",
-			Parameters: []Parameter{
-				pathParam("fleet", "Fleet name.", "fleet-28"),
-				pathParam("namespace", "Namespace name.", "kube-system"),
-			},
+			Path: apiPrefix + "/workloads", Tag: "Resources", Summary: "List Workloads", OperationID: "listWorkloads",
+			Description:     "Lists deployments, StatefulSets, and DaemonSets as a combined workload view filtered by query selectors.",
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "clusters", "zones", "limit"),
 			ResponseSchema:  "ListWorkloadsResponse",
 			ResponseDesc:    "Combined workload list.",
 			ResponseExample: listWorkloadsExample(),
@@ -574,6 +502,7 @@ func schemaComponents() map[string]any {
 			},
 		}, "status", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal", "podPhases"),
 		"ZoneItem": obj(map[string]any{
+			"fleet":                strSchema("Fleet name.", "fleet-28"),
 			"zone":                 strSchema("Zone name.", "host"),
 			"cpuUsageCores":        numSchema("CPU usage.", 0.4323),
 			"cpuCapacityCores":     numSchema("CPU capacity.", 7.6),
@@ -585,9 +514,10 @@ func schemaComponents() map[string]any {
 			"nodeReadyTotal":       numSchema("Ready node count.", 1),
 			"clusterTotal":         numSchema("Cluster count.", 1),
 			"updatedAt":            intSchema("Response timestamp.", 1782098089),
-		}, "zone"),
+		}, "fleet", "zone"),
 		"ListZonesResponse": listResponse("ZoneItem"),
 		"ClusterItem": obj(map[string]any{
+			"fleet":               strSchema("Fleet name.", "fleet-28"),
 			"cluster":             strSchema("Cluster name.", "host"),
 			"zone":                strSchema("Zone name.", "host"),
 			"status":              strSchema("Logical cluster status.", "healthy"),
@@ -606,26 +536,10 @@ func schemaComponents() map[string]any {
 			},
 			"workloadTotal": numSchema("Workload count.", 28),
 			"updatedAt":     intSchema("Response timestamp.", 1782098089),
-		}, "cluster", "zone", "status"),
+		}, "fleet", "cluster", "zone", "status"),
 		"ListClustersResponse": listResponse("ClusterItem"),
-		"ClusterNodeItem": obj(map[string]any{
-			"node":                   strSchema("Node name.", "i-bthds8e2"),
-			"zone":                   strSchema("Zone name.", "host"),
-			"nodeRole":               strSchema("Node role.", "worker"),
-			"ready":                  boolSchema("Node readiness.", true),
-			"cpuUsageCores":          numSchema("CPU usage.", 0.4323),
-			"cpuAllocatableCores":    numSchema("Allocatable CPU.", 7.6),
-			"memoryUsageBytes":       numSchema("Memory usage.", 4252766208),
-			"memoryAllocatableBytes": numSchema("Allocatable memory.", 15400210625),
-			"podTotal":               numSchema("Pod count.", 52),
-			"podCapacity":            numSchema("Pod capacity.", 110),
-			"updatedAt":              intSchema("Response timestamp.", 1782098089),
-		}, "node"),
-		"ListClusterNodesResponse": listResponse("ClusterNodeItem"),
-		"NodeSummaryResponse": obj(map[string]any{
-			"status":                 strSchema("Logical response status.", "healthy"),
-			"message":                strSchema("Optional detail message.", ""),
-			"updatedAt":              intSchema("Response timestamp.", 1782098089),
+		"NodeItem": obj(map[string]any{
+			"fleet":                  strSchema("Fleet name.", "fleet-28"),
 			"node":                   strSchema("Node name.", "i-bthds8e2"),
 			"cluster":                strSchema("Cluster name.", "host"),
 			"zone":                   strSchema("Zone name.", "host"),
@@ -637,7 +551,9 @@ func schemaComponents() map[string]any {
 			"memoryAllocatableBytes": numSchema("Allocatable memory.", 15400210625),
 			"podTotal":               numSchema("Pod count.", 52),
 			"podCapacity":            numSchema("Pod capacity.", 110),
-		}, "status", "node"),
+			"updatedAt":              intSchema("Response timestamp.", 1782098089),
+		}, "fleet", "node", "cluster"),
+		"ListNodesResponse": listResponseWithTotal("NodeItem"),
 		"ControlPlaneResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
 			"message":   strSchema("Optional detail message.", ""),
@@ -673,28 +589,9 @@ func schemaComponents() map[string]any {
 			"metric":    strSchema("Ranking metric.", "cpu"),
 			"items":     arraySchema(ref("#/components/schemas/RankingItem")),
 		}, "status", "scope", "metric", "items"),
-		"WorkspaceUsageResponse": obj(map[string]any{
-			"status":           strSchema("Logical response status.", "healthy"),
-			"message":          strSchema("Optional detail message.", ""),
-			"updatedAt":        intSchema("Response timestamp.", 1782098089),
-			"workspace":        strSchema("Workspace name.", "system-workspace"),
-			"cpuUsedCores":     numSchema("Used CPU in cores.", 0.4323),
-			"memoryUsedBytes":  numSchema("Used memory in bytes.", 4252766208),
-			"storageUsedBytes": numSchema("Used storage in bytes.", 0),
-			"podTotal":         numSchema("Pod count.", 52),
-			"runningPodTotal":  numSchema("Running pod count.", 51),
-			"podPhases": map[string]any{
-				"type":                 "object",
-				"additionalProperties": map[string]any{"type": "number"},
-				"example":              map[string]any{"Running": 51, "Pending": 1},
-			},
-			"workloadTotal":  numSchema("Workload count.", 28),
-			"namespaceTotal": numSchema("Namespace count.", 10),
-		}, "status", "workspace"),
-		"WorkspaceClusterItem": obj(map[string]any{
+		"WorkspaceItem": obj(map[string]any{
 			"fleet":            strSchema("Fleet name.", "fleet-28"),
-			"zone":             strSchema("Zone name.", "host"),
-			"cluster":          strSchema("Cluster name.", "host"),
+			"workspace":        strSchema("Workspace name.", "system-workspace"),
 			"cpuUsedCores":     numSchema("Used CPU in cores.", 0.4323),
 			"memoryUsedBytes":  numSchema("Used memory in bytes.", 4252766208),
 			"storageUsedBytes": numSchema("Used storage in bytes.", 0),
@@ -708,19 +605,14 @@ func schemaComponents() map[string]any {
 			"workloadTotal":  numSchema("Workload count.", 28),
 			"namespaceTotal": numSchema("Namespace count.", 10),
 			"updatedAt":      intSchema("Response timestamp.", 1782098089),
-		}, "fleet", "cluster"),
-		"WorkspaceClusterUsageResponse": obj(map[string]any{
-			"status":    strSchema("Logical response status.", "healthy"),
-			"updatedAt": intSchema("Response timestamp.", 1782098089),
-			"workspace": strSchema("Workspace name.", "system-workspace"),
-			"items":     arraySchema(ref("#/components/schemas/WorkspaceClusterItem")),
-		}, "status", "workspace", "items"),
-		"NamespaceUsageResponse": obj(map[string]any{
-			"status":           strSchema("Logical response status.", "healthy"),
-			"updatedAt":        intSchema("Response timestamp.", 1782098089),
-			"namespace":        strSchema("Namespace name.", "kube-system"),
-			"workspace":        strSchema("Workspace name.", "system-workspace"),
+		}, "fleet", "workspace"),
+		"ListWorkspacesResponse": listResponseWithTotal("WorkspaceItem"),
+		"NamespaceItem": obj(map[string]any{
 			"fleet":            strSchema("Fleet name.", "fleet-28"),
+			"workspace":        strSchema("Workspace name.", "system-workspace"),
+			"namespace":        strSchema("Namespace name.", "kube-system"),
+			"cluster":          strSchema("Cluster name.", "host"),
+			"zone":             strSchema("Zone name.", "host"),
 			"cpuUsedCores":     numSchema("Used CPU.", 0.1),
 			"memoryUsedBytes":  numSchema("Used memory.", 123456789),
 			"storageUsedBytes": numSchema("Used storage.", 0),
@@ -732,24 +624,13 @@ func schemaComponents() map[string]any {
 				"example":              map[string]any{"Running": 9, "Pending": 1},
 			},
 			"workloadTotal": numSchema("Workload count.", 5),
-		}, "status", "namespace", "workspace", "fleet"),
-		"NamespaceItem": obj(map[string]any{
-			"namespace": strSchema("Namespace name.", "kube-system"),
-			"workspace": strSchema("Workspace name.", "system-workspace"),
-			"cluster":   strSchema("Cluster name.", "host"),
-			"zone":      strSchema("Zone name.", "host"),
-			"fleet":     strSchema("Fleet name.", "fleet-28"),
-			"updatedAt": intSchema("Response timestamp.", 1782098089),
-		}, "namespace", "workspace", "cluster", "fleet"),
-		"ListNamespacesResponse": obj(map[string]any{
-			"status":    strSchema("Logical response status.", "healthy"),
-			"updatedAt": intSchema("Response timestamp.", 1782098089),
-			"items":     arraySchema(ref("#/components/schemas/NamespaceItem")),
-			"total":     intSchema("Total matches before limit is applied.", 10),
-		}, "status", "items", "total"),
+			"updatedAt":     intSchema("Response timestamp.", 1782098089),
+		}, "fleet", "workspace", "namespace"),
+		"ListNamespacesResponse": listResponseWithTotal("NamespaceItem"),
 		"PodItem": obj(map[string]any{
 			"pod":          strSchema("Pod name.", "kube-apiserver-i-bthds8e2"),
 			"namespace":    strSchema("Namespace name.", "kube-system"),
+			"workspace":    strSchema("Workspace name.", "system-workspace"),
 			"node":         strSchema("Node name.", "i-bthds8e2"),
 			"phase":        strSchema("Current pod phase.", "Running"),
 			"restartCount": numSchema("Restart count.", 0),
@@ -762,6 +643,7 @@ func schemaComponents() map[string]any {
 		"DeploymentItem": obj(map[string]any{
 			"deployment":        strSchema("Deployment name.", "coredns"),
 			"namespace":         strSchema("Namespace name.", "kube-system"),
+			"workspace":         strSchema("Workspace name.", "system-workspace"),
 			"replicasDesired":   numSchema("Desired replicas.", 2),
 			"replicasAvailable": numSchema("Available replicas.", 2),
 			"replicasReady":     numSchema("Ready replicas.", 2),
@@ -774,6 +656,7 @@ func schemaComponents() map[string]any {
 		"StatefulSetItem": obj(map[string]any{
 			"statefulset":     strSchema("StatefulSet name.", "vector-aggregator"),
 			"namespace":       strSchema("Namespace name.", "kubesphere-logging-system"),
+			"workspace":       strSchema("Workspace name.", "system-workspace"),
 			"replicasDesired": numSchema("Desired replicas.", 1),
 			"replicasReady":   numSchema("Ready replicas.", 1),
 			"cluster":         strSchema("Cluster name.", "host"),
@@ -785,6 +668,7 @@ func schemaComponents() map[string]any {
 		"DaemonSetItem": obj(map[string]any{
 			"daemonset":       strSchema("DaemonSet name.", "kube-proxy"),
 			"namespace":       strSchema("Namespace name.", "kube-system"),
+			"workspace":       strSchema("Workspace name.", "system-workspace"),
 			"replicasDesired": numSchema("Desired replicas.", 1),
 			"replicasReady":   numSchema("Ready replicas.", 1),
 			"cluster":         strSchema("Cluster name.", "host"),
@@ -797,6 +681,7 @@ func schemaComponents() map[string]any {
 			"name":      strSchema("Workload name.", "coredns"),
 			"kind":      strSchema("Workload kind.", "Deployment"),
 			"namespace": strSchema("Namespace name.", "kube-system"),
+			"workspace": strSchema("Workspace name.", "system-workspace"),
 			"cluster":   strSchema("Cluster name.", "host"),
 			"zone":      strSchema("Zone name.", "host"),
 			"fleet":     strSchema("Fleet name.", "fleet-28"),
@@ -893,6 +778,29 @@ func pathParam(name, description string, example any) Parameter {
 
 func queryParam(name string, required bool, description, typ string, example any) Parameter {
 	return Parameter{Name: name, In: "query", Required: required, Description: description, Schema: map[string]any{"type": typ}, Example: example}
+}
+
+func selectorParams(names ...string) []Parameter {
+	params := make([]Parameter, 0, len(names))
+	for _, name := range names {
+		switch name {
+		case "fleets":
+			params = append(params, queryParam("fleets", false, "Comma-separated fleet selector.", "string", "fleet-28,fleet-31"))
+		case "workspaces":
+			params = append(params, queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"))
+		case "namespaces":
+			params = append(params, queryParam("namespaces", false, "Comma-separated namespace selector.", "string", "kube-system,ns-a"))
+		case "clusters":
+			params = append(params, queryParam("clusters", false, "Comma-separated cluster selector.", "string", "host,c1"))
+		case "zones":
+			params = append(params, queryParam("zones", false, "Comma-separated zone selector.", "string", "host,z1"))
+		case "nodes":
+			params = append(params, queryParam("nodes", false, "Comma-separated node selector.", "string", "i-bthds8e2,node-1"))
+		case "limit":
+			params = append(params, queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 10))
+		}
+	}
+	return params
 }
 
 func headerParam(name string, required bool, description string, example any) Parameter {
@@ -1060,15 +968,15 @@ func listFleetsExample() map[string]any {
 }
 
 func listZonesExample() map[string]any {
-	return map[string]any{"status": "healthy", "items": []map[string]any{{"zone": "host", "cpuUsageCores": 0.4323, "nodeTotal": 1}}}
+	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "zone": "host", "cpuUsageCores": 0.4323, "nodeTotal": 1}}}
 }
 
 func listClustersExample() map[string]any {
-	return map[string]any{"status": "healthy", "items": []map[string]any{{"cluster": "host", "zone": "host", "status": "healthy", "podTotal": 52}}}
+	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "cluster": "host", "zone": "host", "status": "healthy", "podTotal": 52}}}
 }
 
-func listClusterNodesExample() map[string]any {
-	return map[string]any{"status": "healthy", "items": []map[string]any{{"node": "i-bthds8e2", "zone": "host", "nodeRole": "worker", "ready": true}}}
+func listNodesExample() map[string]any {
+	return map[string]any{"status": "healthy", "total": 1, "items": []map[string]any{{"fleet": "fleet-28", "node": "i-bthds8e2", "cluster": "host", "zone": "host", "nodeRole": "worker", "ready": true}}}
 }
 
 func nodeSummaryExample() map[string]any {
@@ -1111,40 +1019,32 @@ func rankingsExample() map[string]any {
 	}
 }
 
-func workspaceUsageExample() map[string]any {
-	return map[string]any{"status": "healthy", "workspace": "system-workspace", "cpuUsedCores": 0.4323, "namespaceTotal": 10, "podPhases": map[string]any{"Running": 51, "Pending": 1}}
-}
-
-func workspaceClusterUsageExample() map[string]any {
-	return map[string]any{"status": "healthy", "workspace": "system-workspace", "items": []map[string]any{{"fleet": "fleet-28", "zone": "host", "cluster": "host", "cpuUsedCores": 0.4323}}}
-}
-
-func namespaceUsageExample() map[string]any {
-	return map[string]any{"status": "healthy", "namespace": "kube-system", "workspace": "system-workspace", "fleet": "fleet-28", "podTotal": 10, "podPhases": map[string]any{"Running": 9, "Pending": 1}}
+func listWorkspacesExample() map[string]any {
+	return map[string]any{"status": "healthy", "total": 1, "items": []map[string]any{{"fleet": "fleet-28", "workspace": "system-workspace", "cpuUsedCores": 0.4323, "namespaceTotal": 10, "podPhases": map[string]any{"Running": 51, "Pending": 1}}}}
 }
 
 func listNamespacesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28", "podTotal": 10}}}
 }
 
 func listPodsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"pod": "kube-apiserver-i-bthds8e2", "namespace": "kube-system", "node": "i-bthds8e2", "phase": "Running", "restartCount": 0, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"pod": "kube-apiserver-i-bthds8e2", "namespace": "kube-system", "workspace": "system-workspace", "node": "i-bthds8e2", "phase": "Running", "restartCount": 0, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listDeploymentsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"deployment": "coredns", "namespace": "kube-system", "replicasDesired": 2, "replicasAvailable": 2, "replicasReady": 2, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"deployment": "coredns", "namespace": "kube-system", "workspace": "system-workspace", "replicasDesired": 2, "replicasAvailable": 2, "replicasReady": 2, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listStatefulSetsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 4, "items": []map[string]any{{"statefulset": "vector-aggregator", "namespace": "kubesphere-logging-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 4, "items": []map[string]any{{"statefulset": "vector-aggregator", "namespace": "kubesphere-logging-system", "workspace": "system-workspace", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listDaemonSetsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"daemonset": "kube-proxy", "namespace": "kube-system", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 3, "items": []map[string]any{{"daemonset": "kube-proxy", "namespace": "kube-system", "workspace": "system-workspace", "replicasDesired": 1, "replicasReady": 1, "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func listWorkloadsExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 6, "items": []map[string]any{{"name": "coredns", "kind": "Deployment", "namespace": "kube-system", "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
+	return map[string]any{"status": "healthy", "total": 6, "items": []map[string]any{{"name": "coredns", "kind": "Deployment", "namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28"}}}
 }
 
 func monitoringStatusExample() map[string]any {

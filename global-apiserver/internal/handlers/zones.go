@@ -10,6 +10,7 @@ import (
 
 // ZoneItem describes a Zone in the ListZones response.
 type ZoneItem struct {
+	Fleet                string  `json:"fleet"`
 	Zone                 string  `json:"zone"`
 	CPUUsageCores        float64 `json:"cpuUsageCores"`
 	CPUCapacityCores     float64 `json:"cpuCapacityCores"`
@@ -29,13 +30,12 @@ type ListZonesResponse struct {
 	Items []ZoneItem `json:"items"`
 }
 
-// ListZones returns Zone summaries for a Fleet.
+// ListZones returns Zone summaries filtered by query parameters.
 func (h *Handlers) ListZones(w http.ResponseWriter, r *http.Request) {
-	fleet := h.fleetFromRequest(r)
 	ctx := r.Context()
 	base := response.OKBase()
+	selector := selectorFromParams(parseParams(r))
 
-	m := map[string]string{"fleet": fleet}
 	metricMap := map[string]func(item *ZoneItem, v float64){
 		"global_zone_cpu_usage_cores":        func(item *ZoneItem, v float64) { item.CPUUsageCores = v },
 		"global_zone_cpu_capacity_cores":     func(item *ZoneItem, v float64) { item.CPUCapacityCores = v },
@@ -51,21 +51,26 @@ func (h *Handlers) ListZones(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*ZoneItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (zone) (%s%s)", metric, matchers(m))
+		expr := fmt.Sprintf("sum by (fleet, zone) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
 			continue
 		}
 		for _, s := range samples {
+			fleet := s.Metric["fleet"]
 			zone := s.Metric["zone"]
 			if zone == "" {
 				zone = "unknown"
 			}
-			if items[zone] == nil {
-				items[zone] = &ZoneItem{Zone: zone, UpdatedAt: base.UpdatedAt}
+			if fleet == "" {
+				fleet = "unknown"
 			}
-			setter(items[zone], s.Value)
+			key := fleet + "/" + zone
+			if items[key] == nil {
+				items[key] = &ZoneItem{Fleet: fleet, Zone: zone, UpdatedAt: base.UpdatedAt}
+			}
+			setter(items[key], s.Value)
 		}
 	}
 

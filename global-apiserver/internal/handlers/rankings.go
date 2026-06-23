@@ -30,8 +30,8 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	metric := r.URL.Query().Get("metric")
 	scope := r.URL.Query().Get("scope")
-	fleet := r.URL.Query().Get("fleet")
-	limit := parseParams(r).limit
+	params := parseParams(r)
+	limit := params.limit
 
 	if metric == "" || scope == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "metric and scope query parameters are required")
@@ -94,10 +94,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	m := make(map[string]string)
-	if fleet != "" {
-		m["fleet"] = fleet
-	}
+	m := selectorFromParams(params)
 	expr := fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, promExpr, matchers(m))
 
 	samples, err := h.instant(ctx, expr)

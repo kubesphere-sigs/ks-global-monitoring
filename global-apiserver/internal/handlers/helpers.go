@@ -2,9 +2,9 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,26 +16,28 @@ import (
 
 // queryParams holds commonly parsed request parameters.
 type queryParams struct {
-	fleet     string
-	zone      string
-	cluster   string
-	workspace string
-	namespace string
-	limit     int
-	start     time.Time
-	end       time.Time
-	step      time.Duration
+	fleets     []string
+	zones      []string
+	clusters   []string
+	workspaces []string
+	namespaces []string
+	nodes      []string
+	limit      int
+	start      time.Time
+	end        time.Time
+	step       time.Duration
 }
 
 // parseParams extracts common query parameters with sensible defaults.
 func parseParams(r *http.Request) queryParams {
 	q := r.URL.Query()
 	p := queryParams{
-		fleet:     q.Get("fleet"),
-		zone:      q.Get("zone"),
-		cluster:   q.Get("cluster"),
-		workspace: q.Get("workspace"),
-		namespace: q.Get("namespace"),
+		fleets:     parseCSV(q.Get("fleets")),
+		zones:      parseCSV(q.Get("zones")),
+		clusters:   parseCSV(q.Get("clusters")),
+		workspaces: parseCSV(q.Get("workspaces")),
+		namespaces: parseCSV(q.Get("namespaces")),
+		nodes:      parseCSV(q.Get("nodes")),
 	}
 
 	tr := q.Get("time_range")
@@ -72,27 +74,61 @@ func parseParams(r *http.Request) queryParams {
 	return p
 }
 
-// fleetFromRequest returns the fleet path value or query parameter.
-// Returns empty string if neither is provided (cross-fleet query).
-func (h *Handlers) fleetFromRequest(r *http.Request) string {
-	if v := r.PathValue("fleet"); v != "" {
-		return v
+func parseCSV(raw string) []string {
+	if raw == "" {
+		return nil
 	}
-	return r.URL.Query().Get("fleet")
+	seen := make(map[string]struct{})
+	items := make([]string, 0)
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if _, ok := seen[part]; ok {
+			continue
+		}
+		seen[part] = struct{}{}
+		items = append(items, part)
+	}
+	sort.Strings(items)
+	return items
 }
 
-// requireFleet returns the fleet from the path value, or an error if missing.
-// Use for endpoints that always need a specific fleet (/fleets/{fleet}/...).
-func requireFleet(r *http.Request) (string, error) {
-	fleet := r.PathValue("fleet")
-	if fleet == "" {
-		return "", errors.New("fleet path parameter is required")
+func regexAlternation(values []string) string {
+	escaped := make([]string, 0, len(values))
+	for _, value := range values {
+		escaped = append(escaped, regexp.QuoteMeta(value))
 	}
-	return fleet, nil
+	sort.Strings(escaped)
+	return strings.Join(escaped, "|")
 }
 
-// matchers builds a PromQL label matcher string from the supplied key/value pairs.
-func matchers(m map[string]string) string {
+func selectorFromParams(p queryParams) map[string][]string {
+	m := make(map[string][]string)
+	if len(p.fleets) > 0 {
+		m["fleet"] = p.fleets
+	}
+	if len(p.zones) > 0 {
+		m["zone"] = p.zones
+	}
+	if len(p.clusters) > 0 {
+		m["cluster"] = p.clusters
+	}
+	if len(p.workspaces) > 0 {
+		m["workspace"] = p.workspaces
+	}
+	if len(p.namespaces) > 0 {
+		m["namespace"] = p.namespaces
+	}
+	if len(p.nodes) > 0 {
+		m["node"] = p.nodes
+	}
+	return m
+}
+
+// matchers builds a PromQL label matcher string from the supplied label/value sets.
+func matchers(m map[string][]string) string {
 	if len(m) == 0 {
 		return ""
 	}
@@ -104,10 +140,48 @@ func matchers(m map[string]string) string {
 
 	parts := make([]string, 0, len(keys))
 	for _, k := range keys {
-		v := m[k]
-		parts = append(parts, fmt.Sprintf("%s=%q", k, v))
+		values := m[k]
+		switch len(values) {
+		case 0:
+			continue
+		case 1:
+			parts = append(parts, fmt.Sprintf("%s=%q", k, values[0]))
+		default:
+			parts = append(parts, fmt.Sprintf("%s=~%q", k, regexAlternation(values)))
+		}
 	}
 	return "{" + strings.Join(parts, ",") + "}"
+}
+
+func appendSelector(base map[string][]string, key string, values []string) map[string][]string {
+	out := make(map[string][]string, len(base)+1)
+	for k, v := range base {
+		out[k] = append([]string(nil), v...)
+	}
+	if len(values) > 0 {
+		out[key] = append([]string(nil), values...)
+	}
+	return out
+}
+
+func sampleMatches(sample map[string]string, selector map[string][]string) bool {
+	for key, values := range selector {
+		if len(values) == 0 {
+			continue
+		}
+		value := sample[key]
+		matched := false
+		for _, candidate := range values {
+			if value == candidate {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
 }
 
 // instant runs an instant query through the Prometheus client.

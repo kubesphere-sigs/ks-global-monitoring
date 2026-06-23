@@ -2,638 +2,219 @@
 
 ## 1. Purpose
 
-This document defines the phase-1 Global monitoring API design.
+This document defines the phase-1 Global monitoring query API.
 
-In the selected architecture:
+The API is query-only:
 
-- Global does not provide a custom metrics ingest API for Region adapters.
-- Region adapters expose Prometheus metrics.
-- Existing Region Vector Aggregator scrapes adapter metrics and remote_writes them to Global Prometheus.
-- Global API Server provides only query-oriented product APIs for the frontend.
+- Global does not provide a custom metrics ingest API
+- Region-side summary metrics are still produced by Region Adapter or Global Relay and delivered through Remote Write
+- Global API Server queries Global Prometheus and shapes product responses
 
-## 2. Scope
+## 2. Design Rules
 
-This API layer is responsible for:
+- all business routes are under `/kapis/global-monitoring/v1alpha1`
+- business routes are query-only; no path-scoped `fleet`, `workspace`, or `namespace` identifiers
+- filters are expressed with comma-separated query parameters
+- responses stay page-oriented and do not expose PromQL directly
+- this phase does not implement API-layer auth/authz logic
 
-- frontend-facing monitoring APIs
-- PromQL execution through Global Prometheus
-- lightweight response aggregation and shaping
-- exposing freshness and status views
+## 3. Common Query Parameters
 
-This API layer is not responsible for:
+Supported selectors:
 
-- receiving custom Region metric payloads
-- writing arbitrary samples into Prometheus
-- replacing Prometheus query semantics for internal operations
+- `fleets=f1,f2`
+- `workspaces=ws1,ws2`
+- `namespaces=ns1,ns2`
+- `clusters=c1,c2`
+- `zones=z1,z2`
+- `nodes=n1,n2`
 
-## 3. Upstream Dependencies
+Other common parameters:
 
-The Global API Server depends on:
-
-- Global Prometheus as the summary metrics store
-- Region adapters producing `global_*` summary metrics
-- existing Region Vector Aggregator delivering those metrics through Remote Write
-
-For phase 1:
-
-- multi-cluster Regions must enable KubeSphere global monitoring
-- Region adapters must read from the Region unified monitoring query layer
-- Global API Server is assumed to run behind an upstream access-control boundary or on a trusted internal network, because phase 1 does not implement API-layer auth/authz inside the service
-
-## 4. Design Principles
-
-- frontend never queries Prometheus directly
-- APIs are page-oriented, not PromQL passthrough
-- keep response models stable even if PromQL changes later
-- surface freshness and dependency status explicitly
-
-## 5. API Groups
-
-Recommended route prefix:
-
-- `/kapis/global-monitoring/v1alpha1`
-
-Recommended API groups:
-
-- regions
-- overview
-- zones
-- clusters
-- nodes
-- control-plane
-- rankings
-- workspaces
-- namespaces
-- status
-
-## 6. Common Query Parameters
-
-Common parameters:
-
-- `region`
-- `zone`
-- `cluster`
-- `workspace`
-- `namespace`
+- `limit`
 - `time_range`
 - `step`
 
-Recommended time ranges for phase 1:
+Rules:
 
-- `1h`
-- `6h`
-- `24h`
+- omitting a selector means that dimension is not filtered
+- multi-value selectors are comma-separated
+- the server normalizes selectors by trimming blanks, de-duplicating, and sorting
+- namespace identity remains `fleet + workspace + namespace`; same namespace names in different fleets are not auto-merged
 
-Recommended default step:
+## 4. API Surface
 
-- `5m`
+Implemented routes:
 
-## 7. API Endpoints
+- `GET /overview`
+- `GET /fleets`
+- `GET /zones`
+- `GET /clusters`
+- `GET /nodes`
+- `GET /control-plane`
+- `GET /rankings`
+- `GET /workspaces`
+- `GET /namespaces`
+- `GET /pods`
+- `GET /deployments`
+- `GET /statefulsets`
+- `GET /daemonsets`
+- `GET /workloads`
+- `GET /status`
 
-### 7.1 List Visible Regions
+Health routes remain:
 
-`GET /kapis/global-monitoring/v1alpha1/regions`
+- `GET /healthz`
+- `GET /readyz`
 
-Purpose:
+Removed from the current design:
 
-- return Regions discovered from Global metrics
-- include monitoring freshness and health summary
+- `/fleets/{fleet}/...`
+- `/workspaces/{workspace}/...`
+- `/namespaces/{namespace}/...`
+- `/clusters/{cluster}/nodes`
+- `/nodes/{node}`
 
-Response fields:
+## 5. Endpoint Semantics
 
-- `name`
-- `displayName`
-- `connected`
-- `monitoringEnabled`
-- `adapterUp`
-- `lastDataTimestamp`
-- `freshnessSeconds`
-- `status`
+### 5.1 Overview
 
-### 7.2 Region Overview
+`GET /overview`
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/overview`
+Returns one aggregate summary for the current selector set.
 
-Purpose:
+Typical use:
 
-- power the Region overview cards and charts
+- `/overview?fleets=f1,f2`
+- `/overview?fleets=f1&workspaces=ws1`
 
-Minimum response fields:
+### 5.2 Fleets
 
-- `cpuUsageCores`
-- `cpuCapacityCores`
-- `memoryUsageBytes`
-- `memoryCapacityBytes`
-- `storageUsageBytes`
-- `storageCapacityBytes`
-- `nodeTotal`
-- `nodeReadyTotal`
-- `clusterTotal`
-- `namespaceTotal`
-- `podTotal`
-- `runningPodTotal`
-- `deploymentTotal`
-- `statefulSetTotal`
-- `daemonSetTotal`
-- `jobTotal`
-- `cronJobTotal`
-- `pvcTotal`
-- `serviceTotal`
-- `routeTotal` — phase-1 may back this with Kubernetes Ingress object counts until a different application-route source is defined
-- `podPhases` — map of current pod phase counts, e.g. `{"Running": 85, "Pending": 5, "Failed": 3}`
-- `updatedAt`
+`GET /fleets`
 
-Optional chart sections:
+Returns discovered fleets and their freshness or adapter status.
 
-- `cpuTrend`
-- `memoryTrend`
+### 5.3 Zones
 
-### 7.3 Zone Resource Overview
+`GET /zones`
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/zones`
+Returns zone summaries grouped by:
 
-Purpose:
+- `fleet + zone`
 
-- return all Zone summaries in one Region
+### 5.4 Clusters
 
-Per-item fields:
+`GET /clusters`
 
-- `zone`
-- `cpuUsageCores`
-- `cpuCapacityCores`
-- `memoryUsageBytes`
-- `memoryCapacityBytes`
-- `storageUsageBytes`
-- `storageCapacityBytes`
-- `nodeTotal`
-- `nodeReadyTotal`
-- `clusterTotal`
-- `updatedAt`
+Returns cluster summaries grouped by:
 
-### 7.4 Cluster List
+- `fleet + zone + cluster`
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters`
+### 5.5 Nodes
 
-Purpose:
+`GET /nodes`
 
-- support cluster list and cluster usage pages
+Returns node summaries grouped by:
 
-Per-item fields:
+- `fleet + zone + cluster + node`
 
-- `cluster`
-- `zone`
-- `status`
-- `cpuUsageCores`
-- `cpuCapacityCores`
-- `memoryUsageBytes`
-- `memoryCapacityBytes`
-- `nodeTotal`
-- `nodeReadyTotal`
-- `podTotal`
-- `runningPodTotal`
-- `podPhases` — per-cluster current pod phase counts
-- `workloadTotal`
-- `updatedAt`
+This is a list endpoint, not a detail endpoint. Single-node views are done through exact query filters.
 
-### 7.5 Cluster Nodes
+### 5.6 Control Plane
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes`
+`GET /control-plane`
 
-Purpose:
+Returns etcd, API server, and scheduler summaries for the selected scope.
 
-- support node summary and compute node pages
+### 5.7 Rankings
 
-Per-item fields:
+`GET /rankings`
 
-- `node`
-- `zone`
-- `nodeRole`
-- `ready`
-- `cpuUsageCores`
-- `cpuAllocatableCores`
-- `memoryUsageBytes`
-- `memoryAllocatableBytes`
-- `podTotal`
-- `podCapacity`
-- `updatedAt`
+Required parameters:
 
-### 8.6 Control Plane Overview
+- `scope=cluster|workspace|namespace`
+- `metric=cpu|memory`
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/control-plane`
+Optional parameters:
 
-Purpose:
-
-- support the etcd, API server, and scheduler tabs
-
-Response sections:
-
-- `etcd`
-- `apiserver`
-- `scheduler`
-
-Minimum etcd fields:
-
-- `up`
-- `hasLeader`
-- `commitLatencyP99`
-- `requestFailuresTotal`
-
-Minimum API server fields:
-
-- `requestQPS`
-- `requestLatencyP99`
-- `requestErrorsTotal`
-
-Minimum scheduler fields:
-
-- `scheduleAttemptsTotal`
-- `scheduleLatencyP99`
-- `scheduleFailuresTotal`
-
-### 8.7 Rankings
-
-`GET /kapis/global-monitoring/v1alpha1/rankings`
-
-Required query params:
-
-- `metric`
-- `scope`
-
-Recommended metric values:
-
-- `cpu`
-- `memory`
-
-Recommended scope values:
-
-- `cluster`
-- `workspace`
-- `namespace`
-
-Optional params:
-
-- `region`
+- `fleets`
 - `limit`
 
-Response fields:
+### 5.8 Workspaces
 
-- `scope`
-- `metric`
-- `items`
+`GET /workspaces`
 
-Per-item fields:
+Returns workspace usage summaries grouped by:
 
-- `name`
-- `region`
-- `zone`
-- `value`
-- `unit`
+- `fleet + workspace`
 
-### 8.8 Workspace Usage
+Typical use:
 
-`GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage`
+- `/workspaces?fleets=f1,f2`
+- `/workspaces?workspaces=ws1,ws2`
 
-Purpose:
+### 5.9 Namespaces
 
-- support workspace overview and usage views
+`GET /namespaces`
 
-Minimum response fields:
+Returns namespace usage summaries grouped by:
 
-- `cpuUsedCores`
-- `memoryUsedBytes`
-- `storageUsedBytes`
-- `podTotal`
-- `runningPodTotal`
-- `podPhases` — workspace-level current pod phase counts
-- `workloadTotal`
-- `namespaceTotal`
-- `updatedAt`
+- `fleet + workspace + namespace`
 
-### 8.8.1 Workspace Cluster Usage
+Typical use:
 
-`GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters`
+- `/namespaces?fleets=f1`
+- `/namespaces?fleets=f1&workspaces=ws1`
+- `/namespaces?fleets=f1&workspaces=ws1&namespaces=ns1,ns2`
 
-Purpose:
+### 5.10 Resource Lists
 
-- support the PDF requirement to show workspace resource usage broken down by cluster
-- powers cards/tables that display "per-cluster quota/usage" for a workspace
+List endpoints:
 
-Optional query params:
+- `GET /pods`
+- `GET /deployments`
+- `GET /statefulsets`
+- `GET /daemonsets`
+- `GET /workloads`
 
-- `region` — filter by region
+These endpoints support multi-fleet queries but do not merge different source objects into one. Each returned item preserves its source labels such as `fleet`, `workspace`, `namespace`, `cluster`, and `zone`.
 
-Per-item fields:
+## 6. Response Shape Rules
 
-- `region`
-- `zone`
-- `cluster`
-- `cpuUsedCores`
-- `memoryUsedBytes`
-- `storageUsedBytes`
-- `podTotal`
-- `runningPodTotal`
-- `podPhases` — per-cluster current pod phase counts within the workspace
-- `workloadTotal`
-- `namespaceTotal`
-- `updatedAt`
+Three handler styles are used:
 
-### 8.9 Namespace Usage
+- aggregate endpoints: `sum(...)`
+- grouped summary endpoints: `sum by (...)`
+- list endpoints: query identity metrics, de-duplicate, enrich labels, then shape JSON
 
-`GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage`
+Required source dimensions in responses:
 
-Required query params:
-
-- `workspace`
-- `region`
-
-Purpose:
-
-- support namespace usage views
-
-Minimum response fields:
-
-- `cpuUsedCores`
-- `memoryUsedBytes`
-- `storageUsedBytes`
-- `podTotal`
-- `runningPodTotal`
-- `podPhases` — namespace-level current pod phase counts
-- `workloadTotal`
-- `updatedAt`
-
-### 8.10 List Namespaces
-
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces`
-
-Optional query params:
-
-- `workspace` — filter by workspace
-
-Purpose:
-
-- list all namespaces in a Region with workspace mapping
-
-Per-item fields:
-
-- `namespace`
-- `workspace`
+- `fleet`
+- `workspace` where applicable
+- `namespace` where applicable
 - `cluster`
 - `zone`
-- `region`
-- `updatedAt`
 
-### 8.11 List Pods
+## 7. PromQL Expectations
 
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods`
+The API relies on `global_*` summary metrics already stored in Global Prometheus.
 
-Purpose:
+Expected group keys:
 
-- list all pods in a namespace with phase and restart count
+- zones: `fleet,zone`
+- clusters: `fleet,zone,cluster`
+- workspaces: `fleet,workspace`
+- namespaces: `fleet,workspace,namespace`
+- nodes: `fleet,zone,cluster,node`
 
-Per-item fields:
+For resource list APIs, `global_namespace_info` is used as the namespace-to-workspace mapping source when resource identity metrics do not themselves carry `workspace`.
 
-- `pod`
-- `namespace`
-- `node`
-- `phase`
-- `restartCount`
-- `cluster`
-- `zone`
-- `region`
-- `updatedAt`
+## 8. Completion Criteria
 
-### 8.12 List Deployments
-
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments`
-
-Purpose:
-
-- list all deployments in a namespace with replica status
-
-Per-item fields:
-
-- `deployment`
-- `namespace`
-- `replicasDesired`
-- `replicasAvailable`
-- `replicasReady`
-- `cluster`
-- `zone`
-- `region`
-- `updatedAt`
-
-### 8.13 List StatefulSets
-
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets`
-
-Purpose:
-
-- list all statefulsets in a namespace with replica status
-
-Per-item fields:
-
-- `statefulset`
-- `namespace`
-- `replicasDesired`
-- `replicasReady`
-- `cluster`
-- `zone`
-- `region`
-- `updatedAt`
-
-### 8.14 List DaemonSets
-
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets`
-
-Purpose:
-
-- list all daemonsets in a namespace with replica status
-
-Per-item fields:
-
-- `daemonset`
-- `namespace`
-- `replicasDesired`
-- `replicasReady`
-- `cluster`
-- `zone`
-- `region`
-- `updatedAt`
-
-### 8.15 List Workloads (Combined)
-
-`GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads`
-
-Purpose:
-
-- return a combined list of deployments, statefulsets, and daemonsets in a namespace
-
-Per-item fields:
-
-- `name`
-- `kind`  (one of `Deployment`, `StatefulSet`, `DaemonSet`)
-- `namespace`
-- `cluster`
-- `zone`
-- `region`
-- `updatedAt`
-
-### 8.16 Monitoring Status
-
-`GET /kapis/global-monitoring/v1alpha1/status`
-
-Purpose:
-
-- expose system-wide dependency health
-
-Response fields:
-
-- `globalPrometheusReady`
-- `regions`
-- `staleRegions`
-- `failingRegions`
-- `timestamp`
-
-## 9. Response Status Model
-
-Recommended logical statuses:
-
-- `healthy`
-- `disconnected`
-- `monitoring_not_enabled`
-- `adapter_failure`
-- `data_delayed`
-
-Each major endpoint should include:
-
-- `status`
-- `message`
-- `updatedAt`
-
-## 10. Query Strategy
-
-Use PromQL against Global Prometheus for:
-
-- overview cards
-- trends
-- rankings
-- control plane summaries
-- workspace and namespace usage
-
-Recommended approach:
-
-- use instant queries for current cards
-- use range queries for trends
-- keep label filtering explicit
-
-## 11. API-to-Metric Mapping Strategy
-
-Examples:
-
-- Region overview reads from `global_region_*`
-- Zone pages read from `global_zone_*`
-- Cluster pages read from `global_cluster_*`
-- Node pages read from `global_node_*`
-- Control plane pages read from `global_etcd_*`, `global_apiserver_*`, `global_scheduler_*`
-- Workspace pages read from `global_workspace_*`
-- Namespace pages read from `global_namespace_*`
-
-## 12. Error Handling
-
-Distinguish between:
-
-- Region not visible to user
-- Region monitoring not enabled
-- Region adapter data not fresh
-- Prometheus query error
-- invalid query parameters
-
-Recommended response model:
-
-- HTTP status for transport and request validation errors
-- business status field for monitoring state
-
-## 13. Phase-1 Recommendation
-
-For phase 1, keep the API surface compact and page-oriented. Do not add a custom metrics ingest API to Global API Server. Let Global Prometheus remain the only metrics receiver, and keep Global API Server focused on PromQL-based querying and response shaping. Hard quota fields are out of scope for the phase-1 monitoring API.
-
-## 14. Completion Criteria — Global API Server
-
-This section defines what counts as "done" for the Global API Server module. Every criterion must be verifiable.
-
-### 14.1 API Implementation
-
-All of the following endpoints must be registered and return correct responses:
-
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions` — returns Regions discovered from Global metrics with freshness and health summary
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/overview` — returns Region overview cards and charts
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/zones` — returns Zone summaries for a Region
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters` — returns cluster list with usage
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes` — returns node summary
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/control-plane` — returns etcd, API server, and scheduler views
-- [ ] `GET /kapis/global-monitoring/v1alpha1/rankings` — returns CPU and memory rankings with scope and metric params
-- [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/usage` — returns workspace usage summary
-- [ ] `GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters` — returns workspace usage broken down by cluster
-- [ ] `GET /kapis/global-monitoring/v1alpha1/namespaces/{namespace}/usage` — returns namespace usage summary (with workspace and region params)
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces` — returns namespace list with workspace mapping
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/pods` — returns pod list with phase and restart count
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/deployments` — returns deployment list with replica status
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/statefulsets` — returns statefulset list with replica status
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/daemonsets` — returns daemonset list with replica status
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/namespaces/{namespace}/workloads` — returns combined workload list
-- [ ] `GET /kapis/global-monitoring/v1alpha1/status` — returns system-wide dependency health
-
-### 14.2 Query Execution
-
-- [ ] Each endpoint executes the correct PromQL query against Global Prometheus
-- [ ] Time-range parameters (`time_range`, `step`) are forwarded correctly to PromQL range queries
-- [ ] Instant queries are used for current-state cards; range queries for trends
-- [ ] Response models match the field definitions in section 8
-
-### 14.3 Testing
-
-- [ ] Unit tests for PromQL mapping (correct metric name to PromQL expression translation)
-- [ ] Unit tests for response shaping (raw Prometheus results correctly converted to API response models)
-- [ ] Integration test: query data path through Global Prometheus returns expected results
-- [ ] Integration test: each endpoint returns correct HTTP status for valid and invalid inputs
-
-## 15. Completion Criteria — Global Prometheus and Helm Chart
-
-### 15.1 Deployment
-
-- [ ] Prometheus deployed via Helm chart included in the project
-- [ ] Remote Write receiver mode is enabled
-- [ ] Query endpoint is accessible from Global API Server
-- [ ] Retention period is configured (7–15 days recommended for phase 1)
-- [ ] Region-side Vector Remote Write configuration filters delivery to `global_*` summary metrics
-
-### 15.2 Configuration
-
-- [ ] Helm chart values allow configuring Global Prometheus address, retention, and storage
-- [ ] Helm chart includes a Service for Global Prometheus query access
-- [ ] Helm chart includes configuration for Remote Write receiver
-- [ ] Global API Server deployment references the correct Prometheus query address
-- [ ] Region Adapter plugin chart includes the sender-side filter that prevents non-`global_*` metrics from being remote_written to Global Prometheus
-
-## 16. Completion Criteria — Integration Validation
-
-These criteria validate the end-to-end data path across all components.
-
-### 16.1 Delivery Path
-
-- [ ] Vector Aggregator can scrape the Region Adapter `/metrics` endpoint using plugin-provided Secret configuration
-- [ ] Vector Aggregator can remote_write the scraped metrics to Global Prometheus
-- [ ] Global Prometheus receives and stores the remote_written `global_*` metrics
-- [ ] Global API Server can query Global Prometheus and return correct results for all endpoints
-
-### 16.2 Data Consistency
-
-- [ ] For an equivalent time window, Region source query results and Global query results match within acceptable tolerance
-- [ ] Cross-Region data appears correctly in Global queries (multiple Regions contributing distinct metric series)
-- [ ] When a Region adapter goes down, that Region's data stops updating and the status endpoint reflects the failure
-
-### 16.3 Freshness and Health
-
-- [ ] Adapter self-metrics are visible in Global Prometheus after delivery
-- [ ] Global API status endpoint reflects the correct dependency health
-- [ ] Stale Regions appear with `data_delayed` or `disconnected` status
+- [ ] query-only routes are registered and old path-scoped routes are removed
+- [ ] multi-value selector parsing is implemented for fleet/workspace/namespace/cluster/zone/node
+- [ ] `/overview?fleets=f1,f2` returns correct aggregated data
+- [ ] `/workspaces` returns summaries grouped by `fleet+workspace`
+- [ ] `/namespaces` returns summaries grouped by `fleet+workspace+namespace`
+- [ ] `/nodes`, `/pods`, `/workloads` preserve source labels and do not cross-merge objects
+- [ ] OpenAPI, Postman, README, and tests reflect the query-only design

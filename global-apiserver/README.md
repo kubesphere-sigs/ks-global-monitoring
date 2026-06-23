@@ -70,25 +70,30 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 |---------------------------------------------------|-------------|----------------------------------------------|
 | `GET /healthz`                                    | implemented | Liveness probe                               |
 | `GET /readyz`                                     | implemented | Readiness probe (queries Global Prometheus)  |
-| `GET /overview`                                   | implemented | Cross-Fleet aggregated overview             |
-| `GET /fleets`                                    | implemented | List discovered Fleets                      |
-| `GET /fleets/{fleet}/overview`                  | implemented | Fleet overview                              |
-| `GET /fleets/{fleet}/zones`                     | implemented | Zone summaries                               |
-| `GET /fleets/{fleet}/clusters`                  | implemented | Cluster summaries                            |
-| `GET /fleets/{fleet}/clusters/{cluster}/nodes`  | implemented | Cluster node summaries                       |
-| `GET /fleets/{fleet}/nodes/{node}`              | implemented | Node summary                                 |
-| `GET /fleets/{fleet}/control-plane`             | implemented | etcd/API server/scheduler summary            |
-| `GET /rankings`                                   | implemented | CPU/memory top-N                             |
-| `GET /workspaces/{workspace}/usage`               | implemented | Workspace usage summary                      |
-| `GET /workspaces/{workspace}/clusters`            | implemented | Workspace per-cluster usage summary          |
-| `GET /namespaces/{namespace}/usage`               | implemented | Namespace usage summary                      |
-| `GET /fleets/{fleet}/namespaces`                | implemented | Namespace list                               |
-| `GET /fleets/{fleet}/namespaces/{namespace}/pods` | implemented | Pod list                                   |
-| `GET /fleets/{fleet}/namespaces/{namespace}/deployments` | implemented | Deployment list                    |
-| `GET /fleets/{fleet}/namespaces/{namespace}/statefulsets` | implemented | StatefulSet list                 |
-| `GET /fleets/{fleet}/namespaces/{namespace}/daemonsets` | implemented | DaemonSet list                   |
-| `GET /fleets/{fleet}/namespaces/{namespace}/workloads` | implemented | Combined workload list          |
-| `GET /status`                                     | implemented | Global dependency health                     |
+| `GET /overview` | implemented | Query-only aggregated overview |
+| `GET /fleets` | implemented | List discovered Fleets |
+| `GET /zones` | implemented | Zone summaries grouped by `fleet+zone` |
+| `GET /clusters` | implemented | Cluster summaries grouped by `fleet+zone+cluster` |
+| `GET /nodes` | implemented | Node summaries filtered by query selectors |
+| `GET /control-plane` | implemented | etcd/API server/scheduler summary |
+| `GET /rankings` | implemented | CPU/memory top-N |
+| `GET /workspaces` | implemented | Workspace summaries grouped by `fleet+workspace` |
+| `GET /namespaces` | implemented | Namespace summaries grouped by `fleet+workspace+namespace` |
+| `GET /pods` | implemented | Pod list |
+| `GET /deployments` | implemented | Deployment list |
+| `GET /statefulsets` | implemented | StatefulSet list |
+| `GET /daemonsets` | implemented | DaemonSet list |
+| `GET /workloads` | implemented | Combined workload list |
+| `GET /status` | implemented | Global dependency health |
+
+All business endpoints are query-only. Scope is expressed with comma-separated selectors such as:
+
+- `fleets=f1,f2`
+- `workspaces=ws1,ws2`
+- `namespaces=ns1,ns2`
+- `clusters=c1,c2`
+- `zones=z1,z2`
+- `nodes=n1,n2`
 
 ## Implemented Components
 
@@ -100,14 +105,14 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | Handler unit tests            | implemented | Response shaping and query behavior coverage                 |
 | Prometheus client interface   | implemented | Interface + mock                                             |
 | Prometheus client impl        | implemented | `InstantQuery`/`RangeQuery` with HTTP + JSON parsing         |
-| Fleet handlers               | implemented | ListFleets, FleetOverview                                    |
+| Fleet handlers                | implemented | ListFleets                                                   |
 | Zone handlers                 | implemented | ListZones                                                    |
-| Cluster handlers              | implemented | ListClusters, ListClusterNodes                               |
-| Node handlers                 | implemented | NodeSummary                                                  |
+| Cluster handlers              | implemented | ListClusters                                                 |
+| Node handlers                 | implemented | ListNodes                                                    |
 | Control plane handlers        | implemented | ControlPlaneOverview (etcd/apiserver/scheduler)              |
 | Rankings handler              | implemented | CPU/memory top-N by cluster/workspace/namespace              |
-| Workspace handler             | implemented | WorkspaceUsage                                               |
-| Namespace handler             | implemented | NamespaceUsage (fleet and workspace required)               |
+| Workspace handler             | implemented | ListWorkspaces                                               |
+| Namespace handler             | implemented | ListNamespaces                                               |
 | Status handler                | implemented | MonitoringStatus with adapter health and freshness           |
 
 ## Layout

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -30,9 +31,10 @@ type ListFleetsResponse struct {
 func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
+	selector := selectorFromParams(parseParams(r))
 
 	// Discover all fleets that have data in Global Prometheus.
-	fleetSamples, err := h.instant(ctx, "count by (fleet) (global_fleet_cluster_total)")
+	fleetSamples, err := h.instant(ctx, fmt.Sprintf("count by (fleet) (global_fleet_cluster_total%s)", matchers(selector)))
 	if err != nil || len(fleetSamples) == 0 {
 		response.JSON(w, http.StatusOK, ListFleetsResponse{
 			Base:  base,
@@ -58,7 +60,7 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 
 	// Query adapter health across all fleets.
 	upIndex := make(map[string]bool)
-	upSamples, _ := h.instant(ctx, "global_fleet_adapter_up")
+	upSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_adapter_up%s", matchers(selector)))
 	for _, s := range upSamples {
 		if name := s.Metric["fleet"]; name != "" && s.Value > 0 {
 			upIndex[name] = true
@@ -67,7 +69,7 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 
 	// Query data freshness across all fleets.
 	freshnessIndex := make(map[string]int64)
-	freshSamples, _ := h.instant(ctx, "global_fleet_adapter_last_successful_collect_timestamp_seconds")
+	freshSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_adapter_last_successful_collect_timestamp_seconds%s", matchers(selector)))
 	for _, s := range freshSamples {
 		if name := s.Metric["fleet"]; name != "" {
 			freshnessIndex[name] = int64(s.Value)

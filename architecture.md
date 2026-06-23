@@ -83,6 +83,7 @@ The only metrics receiver in phase 1.
 A query-only layer that does not accept custom metric ingest.
 
 - provides page-oriented product APIs for the frontend
+- exposes query-only routes; scope is expressed with selectors such as `fleets`, `workspaces`, `namespaces`, `clusters`, `zones`, and `nodes`
 - executes PromQL queries against Global Prometheus
 - performs lightweight secondary aggregation for response shaping
 - does **not** expose Prometheus directly to the frontend
@@ -119,7 +120,7 @@ See [global-query-api-design.md](global-query-api-design.md) for endpoint defini
 
 - Cross-Region aggregation (summing across Regions)
 - Global top-N rankings
-- Query-time filtering and sorting
+- Query-time filtering, multi-fleet selector handling, and sorting
 - Time-window query responses
 - Final API response shaping and model conversion
 

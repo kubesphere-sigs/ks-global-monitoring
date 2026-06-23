@@ -19,7 +19,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/control-plane?zone={{zone}}\u0026cluster={{cluster}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/control-plane?fleets=fleet-28,fleet-31\u0026zones=host,z1\u0026clusters=host,c1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -27,18 +27,20 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
                 "control-plane"
               ],
               "query": [
                 {
-                  "key": "zone",
-                  "value": "{{zone}}"
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
                 },
                 {
-                  "key": "cluster",
-                  "value": "{{cluster}}"
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
                 }
               ]
             }
@@ -81,7 +83,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/clusters",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/clusters?fleets=fleet-28,fleet-31\u0026zones=host,z1\u0026clusters=host,c1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -89,9 +91,21 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
                 "clusters"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                }
               ]
             }
           },
@@ -173,7 +187,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/zones",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/zones?fleets=fleet-28,fleet-31\u0026zones=host,z1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -181,9 +195,17 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
                 "zones"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                }
               ]
             }
           },
@@ -306,7 +328,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces?workspace={{workspace}}\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -314,75 +336,24 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
                 "namespaces"
               ],
               "query": [
                 {
-                  "key": "workspace",
-                  "value": "{{workspace}}"
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
                 },
                 {
                   "key": "limit",
                   "value": "{{limit}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Content-Type is JSON\", function () {",
-                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
-                  "});",
-                  "pm.test(\"Response has status field\", function () {",
-                  "  var body = pm.response.json();",
-                  "  pm.expect(body).to.have.property(\"status\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Namespace Usage",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/namespaces/{{namespace}}/usage?workspace={{workspace}}\u0026fleet={{fleet}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "kapis",
-                "global-monitoring",
-                "v1alpha1",
-                "namespaces",
-                "{{namespace}}",
-                "usage"
-              ],
-              "query": [
-                {
-                  "key": "workspace",
-                  "value": "{{workspace}}"
-                },
-                {
-                  "key": "fleet",
-                  "value": "{{fleet}}"
                 }
               ]
             }
@@ -414,7 +385,7 @@
       "name": "Nodes",
       "item": [
         {
-          "name": "List Cluster Nodes",
+          "name": "List Nodes",
           "request": {
             "method": "GET",
             "header": [
@@ -425,7 +396,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/clusters/{{cluster}}/nodes",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/nodes?fleets=fleet-28,fleet-31\u0026zones=host,z1\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -433,64 +404,24 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "clusters",
-                "{{cluster}}",
                 "nodes"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Content-Type is JSON\", function () {",
-                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
-                  "});",
-                  "pm.test(\"Response has status field\", function () {",
-                  "  var body = pm.response.json();",
-                  "  pm.expect(body).to.have.property(\"status\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Node Summary",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/nodes/{{node}}?cluster={{cluster}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "kapis",
-                "global-monitoring",
-                "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "nodes",
-                "{{node}}"
               ],
               "query": [
                 {
-                  "key": "cluster",
-                  "value": "{{cluster}}"
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "i-bthds8e2,node-1"
                 }
               ]
             }
@@ -521,53 +452,6 @@
     {
       "name": "Overview",
       "item": [
-        {
-          "name": "Fleet Overview",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/overview",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "kapis",
-                "global-monitoring",
-                "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "overview"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Content-Type is JSON\", function () {",
-                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
-                  "});",
-                  "pm.test(\"Response has status field\", function () {",
-                  "  var body = pm.response.json();",
-                  "  pm.expect(body).to.have.property(\"status\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
         {
           "name": "Global Overview",
           "request": {
@@ -630,7 +514,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleet={{fleet}}\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -650,8 +534,8 @@
                   "value": "cpu"
                 },
                 {
-                  "key": "fleet",
-                  "value": "{{fleet}}"
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "limit",
@@ -698,7 +582,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces/{{namespace}}/daemonsets",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/daemonsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026zones=host,z1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -706,11 +590,33 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "namespaces",
-                "{{namespace}}",
                 "daemonsets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -747,7 +653,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces/{{namespace}}/deployments",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/deployments?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026zones=host,z1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -755,11 +661,33 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "namespaces",
-                "{{namespace}}",
                 "deployments"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -796,7 +724,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces/{{namespace}}/pods",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/pods?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026zones=host,z1\u0026nodes=i-bthds8e2,node-1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -804,11 +732,37 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "namespaces",
-                "{{namespace}}",
                 "pods"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "i-bthds8e2,node-1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -845,7 +799,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces/{{namespace}}/statefulsets",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/statefulsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026zones=host,z1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -853,11 +807,33 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "namespaces",
-                "{{namespace}}",
                 "statefulsets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -894,7 +870,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets/{{fleet}}/namespaces/{{namespace}}/workloads",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workloads?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026zones=host,z1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -902,11 +878,33 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "fleets",
-                "{{fleet}}",
-                "namespaces",
-                "{{namespace}}",
                 "workloads"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "zones",
+                  "value": "host,z1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -987,7 +985,7 @@
       "name": "Workspaces",
       "item": [
         {
-          "name": "Workspace Cluster Usage",
+          "name": "List Workspaces",
           "request": {
             "method": "GET",
             "header": [
@@ -998,7 +996,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces/{{workspace}}/clusters?fleet={{fleet}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1006,67 +1004,20 @@
                 "kapis",
                 "global-monitoring",
                 "v1alpha1",
-                "workspaces",
-                "{{workspace}}",
-                "clusters"
+                "workspaces"
               ],
               "query": [
                 {
-                  "key": "fleet",
-                  "value": "{{fleet}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Content-Type is JSON\", function () {",
-                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
-                  "});",
-                  "pm.test(\"Response has status field\", function () {",
-                  "  var body = pm.response.json();",
-                  "  pm.expect(body).to.have.property(\"status\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Workspace Usage",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces/{{workspace}}/usage?fleet={{fleet}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "kapis",
-                "global-monitoring",
-                "v1alpha1",
-                "workspaces",
-                "{{workspace}}",
-                "usage"
-              ],
-              "query": [
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
                 {
-                  "key": "fleet",
-                  "value": "{{fleet}}"
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
                 }
               ]
             }

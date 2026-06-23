@@ -3,13 +3,14 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"sort"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
-// NodeSummaryResponse is the response for NodeSummary.
-type NodeSummaryResponse struct {
-	response.Base
+// NodeItem is the response shape for /nodes.
+type NodeItem struct {
+	Fleet                  string  `json:"fleet"`
 	Node                   string  `json:"node"`
 	Cluster                string  `json:"cluster"`
 	Zone                   string  `json:"zone"`
@@ -24,77 +25,88 @@ type NodeSummaryResponse struct {
 	UpdatedAt              int64   `json:"updatedAt"`
 }
 
-// NodeSummary returns a single node summary.
-func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
-	fleet := h.fleetFromRequest(r)
+// ListNodesResponse is the response for /nodes.
+type ListNodesResponse struct {
+	response.Base
+	Items []NodeItem `json:"items"`
+	Total int        `json:"total"`
+}
+
+// ListNodes returns node summaries filtered by fleet/zone/cluster/node.
+func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	node := r.PathValue("node")
 	base := response.OKBase()
+	selector := selectorFromParams(parseParams(r))
 
-	ns := NodeSummaryResponse{
-		Node: node,
+	metricMap := map[string]func(item *NodeItem, v float64){
+		"global_node_cpu_usage_cores":          func(item *NodeItem, v float64) { item.CPUUsageCores = v },
+		"global_node_cpu_allocatable_cores":    func(item *NodeItem, v float64) { item.CPUAllocatableCores = v },
+		"global_node_memory_usage_bytes":       func(item *NodeItem, v float64) { item.MemoryUsageBytes = v },
+		"global_node_memory_allocatable_bytes": func(item *NodeItem, v float64) { item.MemoryAllocatableBytes = v },
+		"global_node_pod_total":                func(item *NodeItem, v float64) { item.PodTotal = v },
+		"global_node_pod_capacity":             func(item *NodeItem, v float64) { item.PodCapacity = v },
+		"global_node_ready":                    func(item *NodeItem, v float64) { item.Ready = v > 0 },
 	}
 
-	m := map[string]string{"fleet": fleet, "node": node}
-
-	if cluster := r.URL.Query().Get("cluster"); cluster != "" {
-		m["cluster"] = cluster
-		ns.Cluster = cluster
-	}
-
-	// Query a labeled node series first so cluster/zone/nodeRole survive.
-	metadataExprs := []string{
-		fmt.Sprintf("sum by (cluster,zone,node_role) (global_node_ready%s)", matchers(m)),
-		fmt.Sprintf("sum by (cluster,zone,node_role) (global_node_cpu_usage_cores%s)", matchers(m)),
-	}
-	for _, expr := range metadataExprs {
+	items := make(map[string]*NodeItem)
+	var lastErr error
+	for metric, setter := range metricMap {
+		expr := fmt.Sprintf("sum by (fleet, zone, cluster, node, node_role) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
-		if err != nil || len(samples) == 0 {
-			continue
-		}
-		if ns.Cluster == "" {
-			ns.Cluster = samples[0].Metric["cluster"]
-		}
-		ns.Zone = samples[0].Metric["zone"]
-		ns.NodeRole = samples[0].Metric["node_role"]
-		if expr == metadataExprs[0] && firstValue(samples) > 0 {
-			ns.Ready = true
-		}
-		break
-	}
-
-	queries := []struct {
-		expr   string
-		target *float64
-	}{
-		{fmt.Sprintf("sum(global_node_cpu_usage_cores%s)", matchers(m)), &ns.CPUUsageCores},
-		{fmt.Sprintf("sum(global_node_cpu_allocatable_cores%s)", matchers(m)), &ns.CPUAllocatableCores},
-		{fmt.Sprintf("sum(global_node_memory_usage_bytes%s)", matchers(m)), &ns.MemoryUsageBytes},
-		{fmt.Sprintf("sum(global_node_memory_allocatable_bytes%s)", matchers(m)), &ns.MemoryAllocatableBytes},
-		{fmt.Sprintf("sum(global_node_pod_total%s)", matchers(m)), &ns.PodTotal},
-		{fmt.Sprintf("sum(global_node_pod_capacity%s)", matchers(m)), &ns.PodCapacity},
-	}
-
-	for _, q := range queries {
-		samples, err := h.instant(ctx, q.expr)
 		if err != nil {
-			base.Status = response.StatusAdapterFailure
-			base.Message = err.Error()
+			lastErr = err
 			continue
 		}
-		*q.target = firstValue(samples)
+		for _, s := range samples {
+			fleet := s.Metric["fleet"]
+			cluster := s.Metric["cluster"]
+			node := s.Metric["node"]
+			if fleet == "" {
+				fleet = "unknown"
+			}
+			if cluster == "" {
+				cluster = "unknown"
+			}
+			if node == "" {
+				node = "unknown"
+			}
+			key := fleet + "/" + cluster + "/" + node
+			if items[key] == nil {
+				items[key] = &NodeItem{
+					Fleet:     fleet,
+					Node:      node,
+					Cluster:   cluster,
+					Zone:      s.Metric["zone"],
+					NodeRole:  s.Metric["node_role"],
+					UpdatedAt: base.UpdatedAt,
+				}
+			}
+			setter(items[key], s.Value)
+		}
 	}
 
-	readySamples, err := h.instant(ctx, fmt.Sprintf("sum(global_node_ready%s)", matchers(m)))
-	if err == nil && firstValue(readySamples) > 0 {
-		ns.Ready = true
-	} else if err != nil {
+	result := make([]NodeItem, 0, len(items))
+	for _, item := range items {
+		result = append(result, *item)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Fleet != result[j].Fleet {
+			return result[i].Fleet < result[j].Fleet
+		}
+		if result[i].Cluster != result[j].Cluster {
+			return result[i].Cluster < result[j].Cluster
+		}
+		return result[i].Node < result[j].Node
+	})
+
+	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure
-		base.Message = err.Error()
+		base.Message = lastErr.Error()
 	}
 
-	ns.Base = base
-	ns.UpdatedAt = base.UpdatedAt
-
-	response.JSON(w, http.StatusOK, ns)
+	response.JSON(w, http.StatusOK, ListNodesResponse{
+		Base:  base,
+		Items: result,
+		Total: len(result),
+	})
 }

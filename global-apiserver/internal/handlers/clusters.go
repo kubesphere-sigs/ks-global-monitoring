@@ -10,6 +10,7 @@ import (
 
 // ClusterItem describes a cluster in the ListClusters response.
 type ClusterItem struct {
+	Fleet               string             `json:"fleet"`
 	Cluster             string             `json:"cluster"`
 	Zone                string             `json:"zone"`
 	Status              response.Status    `json:"status"`
@@ -32,13 +33,12 @@ type ListClustersResponse struct {
 	Items []ClusterItem `json:"items"`
 }
 
-// ListClusters returns cluster summaries for a Fleet.
+// ListClusters returns cluster summaries filtered by query parameters.
 func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
-	fleet := h.fleetFromRequest(r)
 	ctx := r.Context()
 	base := response.OKBase()
+	selector := selectorFromParams(parseParams(r))
 
-	m := map[string]string{"fleet": fleet}
 	metricMap := map[string]func(item *ClusterItem, v float64){
 		"global_cluster_cpu_usage_cores":       func(item *ClusterItem, v float64) { item.CPUUsageCores = v },
 		"global_cluster_cpu_capacity_cores":    func(item *ClusterItem, v float64) { item.CPUCapacityCores = v },
@@ -54,19 +54,25 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*ClusterItem)
 	var lastErr error
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (cluster,zone) (%s%s)", metric, matchers(m))
+		expr := fmt.Sprintf("sum by (fleet, cluster, zone) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
 			continue
 		}
 		for _, s := range samples {
+			fleet := s.Metric["fleet"]
 			cluster := s.Metric["cluster"]
 			if cluster == "" {
 				cluster = "unknown"
 			}
-			if items[cluster] == nil {
-				items[cluster] = &ClusterItem{
+			if fleet == "" {
+				fleet = "unknown"
+			}
+			key := fleet + "/" + cluster
+			if items[key] == nil {
+				items[key] = &ClusterItem{
+					Fleet:     fleet,
 					Cluster:   cluster,
 					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
@@ -74,22 +80,28 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 					UpdatedAt: base.UpdatedAt,
 				}
 			}
-			setter(items[cluster], s.Value)
+			setter(items[key], s.Value)
 		}
 	}
 
 	// Aggregate pod phases per cluster.
-	phaseExpr := fmt.Sprintf("sum by (cluster,zone,phase) (global_pod_phase%s)", matchers(m))
+	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, zone, phase) (global_pod_phase%s)", matchers(selector))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {
 		for _, s := range phaseSamples {
+			fleet := s.Metric["fleet"]
 			cluster := s.Metric["cluster"]
 			if cluster == "" {
 				cluster = "unknown"
 			}
-			if items[cluster] == nil {
-				items[cluster] = &ClusterItem{
+			if fleet == "" {
+				fleet = "unknown"
+			}
+			key := fleet + "/" + cluster
+			if items[key] == nil {
+				items[key] = &ClusterItem{
+					Fleet:     fleet,
 					Cluster:   cluster,
 					Zone:      s.Metric["zone"],
 					Status:    response.StatusHealthy,
@@ -98,7 +110,7 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if phase := s.Metric["phase"]; phase != "" {
-				items[cluster].PodPhases[phase] += s.Value
+				items[key].PodPhases[phase] += s.Value
 			}
 		}
 	}
@@ -117,85 +129,4 @@ func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.JSON(w, http.StatusOK, ListClustersResponse{Base: base, Items: result})
-}
-
-// ClusterNodeItem describes a node in the ListClusterNodes response.
-type ClusterNodeItem struct {
-	Node                   string  `json:"node"`
-	Zone                   string  `json:"zone"`
-	NodeRole               string  `json:"nodeRole"`
-	Ready                  bool    `json:"ready"`
-	CPUUsageCores          float64 `json:"cpuUsageCores"`
-	CPUAllocatableCores    float64 `json:"cpuAllocatableCores"`
-	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
-	MemoryAllocatableBytes float64 `json:"memoryAllocatableBytes"`
-	PodTotal               float64 `json:"podTotal"`
-	PodCapacity            float64 `json:"podCapacity"`
-	UpdatedAt              int64   `json:"updatedAt"`
-}
-
-// ListClusterNodesResponse is the response for ListClusterNodes.
-type ListClusterNodesResponse struct {
-	response.Base
-	Items []ClusterNodeItem `json:"items"`
-}
-
-// ListClusterNodes returns node summaries for a cluster.
-func (h *Handlers) ListClusterNodes(w http.ResponseWriter, r *http.Request) {
-	fleet := h.fleetFromRequest(r)
-	ctx := r.Context()
-	cluster := r.PathValue("cluster")
-	base := response.OKBase()
-
-	m := map[string]string{"fleet": fleet, "cluster": cluster}
-	metricMap := map[string]func(item *ClusterNodeItem, v float64){
-		"global_node_cpu_usage_cores":          func(item *ClusterNodeItem, v float64) { item.CPUUsageCores = v },
-		"global_node_cpu_allocatable_cores":    func(item *ClusterNodeItem, v float64) { item.CPUAllocatableCores = v },
-		"global_node_memory_usage_bytes":       func(item *ClusterNodeItem, v float64) { item.MemoryUsageBytes = v },
-		"global_node_memory_allocatable_bytes": func(item *ClusterNodeItem, v float64) { item.MemoryAllocatableBytes = v },
-		"global_node_pod_total":                func(item *ClusterNodeItem, v float64) { item.PodTotal = v },
-		"global_node_pod_capacity":             func(item *ClusterNodeItem, v float64) { item.PodCapacity = v },
-		"global_node_ready":                    func(item *ClusterNodeItem, v float64) { item.Ready = v > 0 },
-	}
-
-	items := make(map[string]*ClusterNodeItem)
-	var lastErr error
-	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (node,zone,node_role) (%s%s)", metric, matchers(m))
-		samples, err := h.instant(ctx, expr)
-		if err != nil {
-			lastErr = err
-			continue
-		}
-		for _, s := range samples {
-			node := s.Metric["node"]
-			if node == "" {
-				node = "unknown"
-			}
-			if items[node] == nil {
-				items[node] = &ClusterNodeItem{
-					Node:      node,
-					Zone:      s.Metric["zone"],
-					NodeRole:  s.Metric["node_role"],
-					UpdatedAt: base.UpdatedAt,
-				}
-			}
-			setter(items[node], s.Value)
-		}
-	}
-
-	result := make([]ClusterNodeItem, 0, len(items))
-	for _, item := range items {
-		result = append(result, *item)
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].Node < result[j].Node
-	})
-
-	if lastErr != nil {
-		base.Status = response.StatusAdapterFailure
-		base.Message = lastErr.Error()
-	}
-
-	response.JSON(w, http.StatusOK, ListClusterNodesResponse{Base: base, Items: result})
 }
