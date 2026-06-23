@@ -57,12 +57,6 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet �
 | `globalApiServer.config.prometheusUrl` | string | `""` | Global Prometheus 查询地址，留空自动生成 |
 | `globalApiServer.config.queryTimeout` | string | `"30s"` | PromQL 查询超时 |
 | `globalApiServer.config.apiPrefix` | string | `"/kapis/global-monitoring/v1alpha1"` | API 路由前缀 |
-| `globalApiServer.config.authMode` | string | `"header"` | 认证模式：`header` 或 `noop` |
-| `globalApiServer.config.authHeaderUser` | string | `"X-Global-User"` | 用户名 Header |
-| `globalApiServer.config.authHeaderFleets` | string | `"X-Global-Fleets"` | 可见 fleet Header |
-| `globalApiServer.config.authHeaderWorkspaces` | string | `"X-Global-Workspaces"` | 可见 Workspace Header |
-| `globalApiServer.config.authHeaderNamespaces` | string | `"X-Global-Namespaces"` | 可见 Namespace Header |
-| `globalApiServer.config.authHeaderDelimiter` | string | `","` | 多值 Header 分隔符 |
 | `globalApiServer.probes.liveness.enabled` | bool | `true` | 是否启用存活探针 |
 | `globalApiServer.probes.readiness.enabled` | bool | `true` | 是否启用就绪探针 |
 
@@ -109,7 +103,6 @@ helm upgrade --install global-monitoring ./deploy/global-monitoring \
 
 ### 生产推荐要点
 
-- `globalApiServer.config.authMode` 必须保持 `header`，`noop` 仅用于本地开发。
 - `prometheus.enableRemoteWriteReceiver` 和 `prometheus.remoteWrite.relabelOnlyGlobal` 必须保持启用，这是 phase-1 架构的硬性约束。
 - 生产环境务必开启 `prometheus.persistence.enabled` 并配置合适的 StorageClass 和容量，否则 TSDB 数据会在 Pod 重建后丢失。
 - 跨网络安全场景建议启用 `prometheus.tls.enabled` 并提供有效 TLS Secret。

@@ -21,18 +21,11 @@ spec:
         - |
           set -e
           url=$(sed -n 's/^prometheus_url: *//p' /config/config.yaml | tr -d '"')
-          fleet_header=$(sed -n 's/^auth_header_fleets: *//p' /config/config.yaml | tr -d '"')
           echo "prometheus_url=${url}"
-          echo "auth_header_fleets=${fleet_header}"
           case "${url}" in
             http://*|https://*) ;;
             *) echo "invalid prometheus_url: ${url}" >&2; exit 1 ;;
           esac
-          test -n "${fleet_header}" || { echo "auth_header_fleets must not be empty" >&2; exit 1; }
-          test "${fleet_header}" = {{ .Values.globalApiServer.config.authHeaderFleets | quote }} || {
-            echo "unexpected auth_header_fleets: ${fleet_header}" >&2
-            exit 1
-          }
           # Verify Global Prometheus is reachable from the API server.
           # For HTTPS we skip certificate verification because the test pod does not
           # mount the TLS CA; production Vector senders must verify the certificate.

@@ -192,7 +192,6 @@ func writeGlobalAPIServerConfig(t *testing.T, dir, promURL, listenPort string) s
 prometheus_url: %q
 query_timeout: "30s"
 api_prefix: "/kapis/global-monitoring/v1alpha1"
-auth_mode: "noop"
 `, listenPort, promURL)
 	require.NoError(t, os.WriteFile(path, []byte(content), 0644))
 	return path

@@ -35,15 +35,6 @@ global-monitoring:
       prometheusUrl: ""
       queryTimeout: 30s
       apiPrefix: "/kapis/global-monitoring/v1alpha1"
-      # Authentication mode for incoming requests.
-      # "header" reads user/fleet/workspace/namespace scope from HTTP headers.
-      # "noop" disables authentication and should only be used for local development.
-      authMode: "header"
-      authHeaderUser: "X-Global-User"
-      authHeaderFleets: "X-Global-Fleets"
-      authHeaderWorkspaces: "X-Global-Workspaces"
-      authHeaderNamespaces: "X-Global-Namespaces"
-      authHeaderDelimiter: ","
     probes:
       liveness:
         enabled: true

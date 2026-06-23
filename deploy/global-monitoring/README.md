@@ -69,12 +69,6 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | `globalApiServer.config.prometheusUrl` | API Server 查询的 Global Prometheus 地址 | 默认自动生成本 chart 部署的 Prometheus 地址；Prometheus 独立部署时必须指定 | `"http://global-monitoring-prometheus:9090"` |
 | `globalApiServer.config.queryTimeout` | PromQL 查询超时时间 | 数据量大或网络延迟高时适当增大 | `"30s"` |
 | `globalApiServer.config.apiPrefix` | API 路由前缀 | 与 KubeSphere Gateway 路由约定保持一致；通常无需修改 | `"/kapis/global-monitoring/v1alpha1"` |
-| `globalApiServer.config.authMode` | 认证模式：`header` 或 `noop` | **生产必须使用 `header`**；`noop` 仅本地开发测试使用 | `"header"` |
-| `globalApiServer.config.authHeaderUser` | 读取用户名的 HTTP Header | `authMode=header` 时启用 | `"X-Global-User"` |
-| `globalApiServer.config.authHeaderFleets` | 读取可见 fleet 列表的 Header | `authMode=header` 时启用 | `"X-Global-Fleets"` |
-| `globalApiServer.config.authHeaderWorkspaces` | 读取可见 Workspace 列表的 Header | `authMode=header` 时启用 | `"X-Global-Workspaces"` |
-| `globalApiServer.config.authHeaderNamespaces` | 读取可见 Namespace 列表的 Header | `authMode=header` 时启用 | `"X-Global-Namespaces"` |
-| `globalApiServer.config.authHeaderDelimiter` | 多值 Header 的分隔符 | 列表类 Header 使用逗号分隔时启用 | `","` |
 | `globalApiServer.probes.liveness` | 存活探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
 | `globalApiServer.probes.readiness` | 就绪探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
 
@@ -120,8 +114,7 @@ global-monitoring:
       requests:
         cpu: 100m
         memory: 128Mi
-    config:
-      authMode: "header"
+    config: {}
 
   prometheus:
     image:
