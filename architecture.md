@@ -40,7 +40,7 @@ It covers how components interact, where data moves, and what each component own
 | +-------------------+         +-----------------------------+ |
 | | Global API Server |  query  | Global Prometheus           | |
 | | - frontend APIs   | <------ | - summary metric store      | |
-| | - authz/filter    |         | - PromQL query engine       | |
+| | - PromQL queries  |         | - PromQL query engine       | |
 | | - response shaping|         | - Remote Write receiver     | |
 | +-------------------+         +-----------------------------+ |
 +----------------------------------------------------------------+
@@ -84,11 +84,10 @@ A query-only layer that does not accept custom metric ingest.
 
 - provides page-oriented product APIs for the frontend
 - executes PromQL queries against Global Prometheus
-- applies permission filtering (Region visibility, workspace/namespace role bindings)
 - performs lightweight secondary aggregation for response shaping
 - does **not** expose Prometheus directly to the frontend
 
-See [global-query-api-design.md](global-query-api-design.md) for endpoint definitions, response models, and auth strategy.
+See [global-query-api-design.md](global-query-api-design.md) for endpoint definitions, response models, and query behavior.
 
 ## 3. Data Flow
 
@@ -101,7 +100,7 @@ See [global-query-api-design.md](global-query-api-design.md) for endpoint defini
 7. Vector Aggregator remote_writes summary metrics to Global Prometheus.
 8. Global Prometheus stores the metrics.
 9. Global API Server queries Global Prometheus using PromQL.
-10. Global API Server applies permission filtering and response shaping.
+10. Global API Server shapes page-oriented responses from Prometheus query results.
 11. Frontend consumes product APIs from Global API Server.
 
 ## 4. Aggregation Boundary
@@ -177,7 +176,6 @@ The following logical states are surfaced through the API:
 - `monitoring_not_enabled` — Region global monitoring not enabled
 - `adapter_failure` — adapter process or collection failing
 - `data_delayed` — last successful collection beyond freshness threshold
-- `no_permission` — user lacks visibility
 
 Minimum observable signals (from adapter self-metrics):
 

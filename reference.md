@@ -48,7 +48,6 @@ The following statuses and signals are defined in [architecture.md](architecture
 - `monitoring_not_enabled`
 - `adapter_failure`
 - `data_delayed`
-- `no_permission`
 
 ### Observable Signals
 

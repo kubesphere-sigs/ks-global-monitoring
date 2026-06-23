@@ -16,7 +16,6 @@ const (
 	StatusMonitoringDisabled Status = "monitoring_not_enabled"
 	StatusAdapterFailure     Status = "adapter_failure"
 	StatusDataDelayed        Status = "data_delayed"
-	StatusNoPermission       Status = "no_permission"
 )
 
 // Base is included in most API responses.

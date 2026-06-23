@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleelephant/global-support/global-apiserver/internal/auth"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
@@ -151,57 +150,4 @@ func firstValue(samples []prometheus.Sample) float64 {
 // errorResponse writes a JSON error response with the given HTTP status.
 func errorResponse(w http.ResponseWriter, status int, statusField response.Status, message string) {
 	response.JSON(w, status, response.Base{Status: statusField, Message: message, UpdatedAt: time.Now().Unix()})
-}
-
-// userFromRequest returns the authenticated user attached by the server auth
-// middleware. It returns nil for unauthenticated requests (which should not
-// happen when the middleware is active).
-func userFromRequest(r *http.Request) *auth.User {
-	return auth.UserFromContext(r.Context())
-}
-
-// requireFleetAccess enforces that the current user may access fleet. On
-// denial it writes a permission-aware response and returns false.
-func requireFleetAccess(w http.ResponseWriter, r *http.Request, fleet string) bool {
-	user := userFromRequest(r)
-	if user == nil || !user.CanSeeFleet(fleet) {
-		response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no permission to access fleet "+fleet))
-		return false
-	}
-	return true
-}
-
-// requireWorkspaceAccess enforces that the current user may access workspace.
-func requireWorkspaceAccess(w http.ResponseWriter, r *http.Request, workspace string) bool {
-	user := userFromRequest(r)
-	if user == nil || !user.CanSeeWorkspace(workspace) {
-		response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no permission to access workspace "+workspace))
-		return false
-	}
-	return true
-}
-
-// requireNamespaceAccess enforces that the current user may access namespace in
-// workspace.
-func requireNamespaceAccess(w http.ResponseWriter, r *http.Request, workspace, namespace string) bool {
-	if !requireWorkspaceAccess(w, r, workspace) {
-		return false
-	}
-	user := userFromRequest(r)
-	if user == nil || !user.CanSeeNamespace(workspace, namespace) {
-		response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no permission to access namespace "+namespace))
-		return false
-	}
-	return true
-}
-
-// requireAnyFleet ensures the user has visibility into at least one fleet.
-// This is used by cross-fleet endpoints before attempting aggregation.
-func requireAnyFleet(w http.ResponseWriter, r *http.Request) bool {
-	user := userFromRequest(r)
-	if user != nil && (user.Admin || len(user.VisibleFleets) > 0) {
-		return true
-	}
-	response.JSON(w, http.StatusForbidden, response.ErrorBase(response.StatusNoPermission, "no visible fleets"))
-	return false
 }

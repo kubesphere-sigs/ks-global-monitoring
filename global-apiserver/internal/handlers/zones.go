@@ -32,9 +32,6 @@ type ListZonesResponse struct {
 // ListZones returns Zone summaries for a Fleet.
 func (h *Handlers) ListZones(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 

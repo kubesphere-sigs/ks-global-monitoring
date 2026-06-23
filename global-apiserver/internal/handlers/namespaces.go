@@ -38,9 +38,6 @@ func (h *Handlers) NamespaceUsage(w http.ResponseWriter, r *http.Request) {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "fleet query parameter is required")
 		return
 	}
-	if !requireFleetAccess(w, r, fleet) || !requireNamespaceAccess(w, r, workspace, namespace) {
-		return
-	}
 
 	base := response.OKBase()
 	usage := NamespaceUsageResponse{

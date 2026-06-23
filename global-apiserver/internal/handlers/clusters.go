@@ -35,9 +35,6 @@ type ListClustersResponse struct {
 // ListClusters returns cluster summaries for a Fleet.
 func (h *Handlers) ListClusters(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 
@@ -146,9 +143,6 @@ type ListClusterNodesResponse struct {
 // ListClusterNodes returns node summaries for a cluster.
 func (h *Handlers) ListClusterNodes(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	cluster := r.PathValue("cluster")
 	base := response.OKBase()

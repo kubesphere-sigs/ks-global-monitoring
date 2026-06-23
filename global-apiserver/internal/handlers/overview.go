@@ -37,9 +37,6 @@ type FleetOverviewResponse struct {
 // FleetOverview returns summary metrics for a Fleet.
 func (h *Handlers) FleetOverview(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 
@@ -95,9 +92,6 @@ func (h *Handlers) FleetOverview(w http.ResponseWriter, r *http.Request) {
 
 // GlobalOverview returns summary metrics aggregated across all Fleets.
 func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
-	if !requireAnyFleet(w, r) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 

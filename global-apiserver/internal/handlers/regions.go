@@ -28,9 +28,6 @@ type ListFleetsResponse struct {
 // ListFleets returns visible fleets with monitoring status.
 // Fleets are discovered from the data in Global Prometheus.
 func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
-	if !requireAnyFleet(w, r) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 
@@ -80,11 +77,7 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 	// Build fleet list.
 	now := time.Now().Unix()
 	items := make([]FleetItem, 0, len(fleetNames))
-	user := userFromRequest(r)
 	for _, name := range fleetNames {
-		if user != nil && !user.Admin && !user.CanSeeFleet(name) {
-			continue
-		}
 		item := FleetItem{
 			Name:              name,
 			DisplayName:       name,

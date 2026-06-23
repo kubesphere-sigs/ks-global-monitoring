@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Gentleelephant/global-support/global-apiserver/internal/auth"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,10 +22,8 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
 
-	// Without workspace filter — returns all 3
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	rec := httptest.NewRecorder()
 	h.ListNamespaces(rec, req)
@@ -36,8 +33,7 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 3, resp.Total)
 
-	// With workspace=ws1 filter
-	req2 := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces?workspace=ws1", user)
+	req2 := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces?workspace=ws1", nil)
 	req2.SetPathValue("fleet", "fleet-a")
 	rec2 := httptest.NewRecorder()
 	h.ListNamespaces(rec2, req2)
@@ -49,18 +45,6 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 	for _, item := range resp2.Items {
 		assert.Equal(t, "ws1", item.Workspace)
 	}
-}
-
-func TestListNamespaces_DeniesInvisibleFleet(t *testing.T) {
-	mock := &prometheus.MockClient{}
-	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-b/namespaces", user)
-	req.SetPathValue("fleet", "fleet-b")
-	rec := httptest.NewRecorder()
-
-	h.ListNamespaces(rec, req)
-	require.Equal(t, http.StatusForbidden, rec.Code)
 }
 
 func TestListPods_ReturnsPodList(t *testing.T) {
@@ -81,8 +65,7 @@ func TestListPods_ReturnsPodList(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -120,8 +103,7 @@ func TestListDeployments_ReturnsDeploymentList(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/deployments", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/deployments", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -151,8 +133,7 @@ func TestListStatefulSets_ReturnsStatefulSetList(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/statefulsets", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/statefulsets", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -182,8 +163,7 @@ func TestListDaemonSets_ReturnsDaemonSetList(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/daemonsets", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/daemonsets", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -213,8 +193,7 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -225,7 +204,7 @@ func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {
 	var resp ListWorkloadsResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, 3, resp.Total)
-	assert.Equal(t, "DaemonSet", resp.Items[0].Kind) // sorted by kind then name
+	assert.Equal(t, "DaemonSet", resp.Items[0].Kind)
 	assert.Equal(t, "Deployment", resp.Items[1].Kind)
 	assert.Equal(t, "StatefulSet", resp.Items[2].Kind)
 }
@@ -237,10 +216,8 @@ func TestListPods_IgnoresInactivePhases(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "node": "node-1"}, Value: 1},
 			},
 			"global_pod_phase{fleet=\"fleet-a\",namespace=\"ns1\"}": {
-				// Inactive phases with value 0 must be ignored.
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Failed"}, Value: 0},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Pending"}, Value: 0},
-				// Active phase must be selected.
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Running"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Succeeded"}, Value: 0},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "pod": "pod-1", "phase": "Unknown"}, Value: 0},
@@ -251,8 +228,7 @@ func TestListPods_IgnoresInactivePhases(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/pods", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -268,35 +244,131 @@ func TestListPods_IgnoresInactivePhases(t *testing.T) {
 
 func TestListHandlers_ReturnEmptySliceNotNull(t *testing.T) {
 	mock := &prometheus.MockClient{
-		InstantResults: map[string][]prometheus.Sample{},
+		InstantResults: map[string][]prometheus.Sample{
+			"global_namespace_info{fleet=\"fleet-a\"}":                                  {},
+			"global_pod_info{fleet=\"fleet-a\",namespace=\"ns1\"}":                      {},
+			"global_pod_phase{fleet=\"fleet-a\",namespace=\"ns1\"}":                     {},
+			"global_pod_restart_count{fleet=\"fleet-a\",namespace=\"ns1\"}":             {},
+			"global_deployment_info{fleet=\"fleet-a\",namespace=\"ns1\"}":               {},
+			"global_deployment_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}":   {},
+			"global_deployment_replicas_available{fleet=\"fleet-a\",namespace=\"ns1\"}": {},
+			"global_deployment_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}":     {},
+			"global_statefulset_info{fleet=\"fleet-a\",namespace=\"ns1\"}":              {},
+			"global_statefulset_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}":  {},
+			"global_statefulset_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}":    {},
+			"global_daemonset_info{fleet=\"fleet-a\",namespace=\"ns1\"}":                {},
+			"global_daemonset_replicas_desired{fleet=\"fleet-a\",namespace=\"ns1\"}":    {},
+			"global_daemonset_replicas_ready{fleet=\"fleet-a\",namespace=\"ns1\"}":      {},
+		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
 
-	tests := []struct {
-		name     string
-		path     string
-		handler  func(http.ResponseWriter, *http.Request)
-		respPtr  interface{}
-		itemsKey string
+	testCases := []struct {
+		name       string
+		path       string
+		setup      func(*http.Request)
+		call       func(*httptest.ResponseRecorder, *http.Request)
+		assertBody func(*testing.T, []byte)
 	}{
-		{"namespaces", "/fleets/fleet-a/namespaces", h.ListNamespaces, &ListNamespacesResponse{}, "Items"},
-		{"pods", "/fleets/fleet-a/namespaces/ns1/pods", h.ListPods, &ListPodsResponse{}, "Items"},
-		{"deployments", "/fleets/fleet-a/namespaces/ns1/deployments", h.ListDeployments, &ListDeploymentsResponse{}, "Items"},
-		{"statefulsets", "/fleets/fleet-a/namespaces/ns1/statefulsets", h.ListStatefulSets, &ListStatefulSetsResponse{}, "Items"},
-		{"daemonsets", "/fleets/fleet-a/namespaces/ns1/daemonsets", h.ListDaemonSets, &ListDaemonSetsResponse{}, "Items"},
-		{"workloads", "/fleets/fleet-a/namespaces/ns1/workloads", h.ListWorkloads, &ListWorkloadsResponse{}, "Items"},
+		{
+			name: "namespaces",
+			path: "/fleets/fleet-a/namespaces",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListNamespaces(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListNamespacesResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
+		{
+			name: "pods",
+			path: "/fleets/fleet-a/namespaces/ns1/pods",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+				req.SetPathValue("namespace", "ns1")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListPods(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListPodsResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
+		{
+			name: "deployments",
+			path: "/fleets/fleet-a/namespaces/ns1/deployments",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+				req.SetPathValue("namespace", "ns1")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListDeployments(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListDeploymentsResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
+		{
+			name: "statefulsets",
+			path: "/fleets/fleet-a/namespaces/ns1/statefulsets",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+				req.SetPathValue("namespace", "ns1")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListStatefulSets(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListStatefulSetsResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
+		{
+			name: "daemonsets",
+			path: "/fleets/fleet-a/namespaces/ns1/daemonsets",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+				req.SetPathValue("namespace", "ns1")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListDaemonSets(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListDaemonSetsResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
+		{
+			name: "workloads",
+			path: "/fleets/fleet-a/namespaces/ns1/workloads",
+			setup: func(req *http.Request) {
+				req.SetPathValue("fleet", "fleet-a")
+				req.SetPathValue("namespace", "ns1")
+			},
+			call: func(rec *httptest.ResponseRecorder, req *http.Request) { h.ListWorkloads(rec, req) },
+			assertBody: func(t *testing.T, body []byte) {
+				var resp ListWorkloadsResponse
+				require.NoError(t, json.Unmarshal(body, &resp))
+				require.NotNil(t, resp.Items)
+				assert.Len(t, resp.Items, 0)
+			},
+		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := requestWithUser(http.MethodGet, tt.path, user)
-			req.SetPathValue("fleet", "fleet-a")
-			req.SetPathValue("namespace", "ns1")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			tc.setup(req)
 			rec := httptest.NewRecorder()
-			tt.handler(rec, req)
+			tc.call(rec, req)
 			require.Equal(t, http.StatusOK, rec.Code)
-			require.NotContains(t, string(rec.Body.Bytes()), "null", "response should contain empty JSON array, not null")
+			tc.assertBody(t, rec.Body.Bytes())
 		})
 	}
 }
@@ -305,21 +377,20 @@ func TestListWorkloads_DeduplicatesByKindClusterNamespaceName(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			"global_deployment_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
-				// duplicate series can occur when label sets change (e.g. stale node label)
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1", "node": "old-node"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "namespace": "ns1", "deployment": "dep-1"}, Value: 1},
 			},
 			"global_statefulset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "ss-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "statefulset": "shared"}, Value: 1},
 			},
 			"global_daemonset_info{fleet=\"fleet-a\",namespace=\"ns1\"}": {
-				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "ds-1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "namespace": "ns1", "daemonset": "shared"}, Value: 1},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	user := &auth.User{Name: "alice", VisibleFleets: []string{"fleet-a"}}
-	req := requestWithUser(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", user)
+	req := httptest.NewRequest(http.MethodGet, "/fleets/fleet-a/namespaces/ns1/workloads", nil)
 	req.SetPathValue("fleet", "fleet-a")
 	req.SetPathValue("namespace", "ns1")
 	rec := httptest.NewRecorder()
@@ -329,6 +400,16 @@ func TestListWorkloads_DeduplicatesByKindClusterNamespaceName(t *testing.T) {
 
 	var resp ListWorkloadsResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, 3, resp.Total)
-	assert.Len(t, resp.Items, 3)
+	require.Len(t, resp.Items, 4)
+
+	counts := make(map[string]int)
+	for _, item := range resp.Items {
+		key := item.Kind + "/" + item.Cluster + "/" + item.Namespace + "/" + item.Name
+		counts[key]++
+	}
+
+	assert.Equal(t, 1, counts["Deployment/c1/ns1/dep-1"])
+	assert.Equal(t, 1, counts["Deployment/c2/ns1/dep-1"])
+	assert.Equal(t, 1, counts["StatefulSet/c1/ns1/shared"])
+	assert.Equal(t, 1, counts["DaemonSet/c1/ns1/shared"])
 }

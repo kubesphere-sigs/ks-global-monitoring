@@ -12,34 +12,8 @@ import (
 
 // Config holds global-apiserver runtime configuration.
 type Config struct {
-
 	// ListenAddress is the HTTP listen address.
 	ListenAddress string `yaml:"listen_address"`
-
-	// AuthMode selects the authentication strategy: "noop" or "header".
-	// Env: GLOBAL_APISERVER_AUTH_MODE.
-	AuthMode string `yaml:"auth_mode"`
-
-	// AuthHeaderUser is the HTTP header carrying the authenticated username.
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_USER.
-	AuthHeaderUser string `yaml:"auth_header_user"`
-
-	// AuthHeaderFleets is the HTTP header carrying comma-separated visible fleets.
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_FLEETS.
-	AuthHeaderFleets string `yaml:"auth_header_fleets"`
-
-	// AuthHeaderWorkspaces is the HTTP header carrying comma-separated visible workspaces.
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_WORKSPACES.
-	AuthHeaderWorkspaces string `yaml:"auth_header_workspaces"`
-
-	// AuthHeaderNamespaces is the HTTP header carrying namespace visibility in the
-	// form "ws1:ns1,ns2;ws2:".
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_NAMESPACES.
-	AuthHeaderNamespaces string `yaml:"auth_header_namespaces"`
-
-	// AuthHeaderDelimiter splits multi-value headers.
-	// Env: GLOBAL_APISERVER_AUTH_HEADER_DELIMITER.
-	AuthHeaderDelimiter string `yaml:"auth_header_delimiter"`
 
 	// PrometheusURL is the base URL of the Global Prometheus query layer.
 	PrometheusURL string `yaml:"prometheus_url"`
@@ -71,24 +45,6 @@ func (c *Config) applyDefaults() {
 	if c.ListenAddress == "" {
 		c.ListenAddress = ":8080"
 	}
-	if c.AuthMode == "" {
-		c.AuthMode = "header"
-	}
-	if c.AuthHeaderUser == "" {
-		c.AuthHeaderUser = "X-Global-User"
-	}
-	if c.AuthHeaderFleets == "" {
-		c.AuthHeaderFleets = "X-Global-Fleets"
-	}
-	if c.AuthHeaderWorkspaces == "" {
-		c.AuthHeaderWorkspaces = "X-Global-Workspaces"
-	}
-	if c.AuthHeaderNamespaces == "" {
-		c.AuthHeaderNamespaces = "X-Global-Namespaces"
-	}
-	if c.AuthHeaderDelimiter == "" {
-		c.AuthHeaderDelimiter = ","
-	}
 	if c.QueryTimeout == 0 {
 		c.QueryTimeout = 30 * time.Second
 	}
@@ -102,24 +58,6 @@ func (c *Config) applyDefaults() {
 
 // applyEnv overlays environment variables on the file-loaded Config.
 func applyEnv(c *Config) error {
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_MODE"); v != "" {
-		c.AuthMode = v
-	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_USER"); v != "" {
-		c.AuthHeaderUser = v
-	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_FLEETS"); v != "" {
-		c.AuthHeaderFleets = v
-	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_WORKSPACES"); v != "" {
-		c.AuthHeaderWorkspaces = v
-	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_NAMESPACES"); v != "" {
-		c.AuthHeaderNamespaces = v
-	}
-	if v := os.Getenv("GLOBAL_APISERVER_AUTH_HEADER_DELIMITER"); v != "" {
-		c.AuthHeaderDelimiter = v
-	}
 	if v := os.Getenv("GLOBAL_APISERVER_LISTEN_ADDRESS"); v != "" {
 		c.ListenAddress = v
 	}

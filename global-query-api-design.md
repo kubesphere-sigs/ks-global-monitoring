@@ -16,7 +16,6 @@ In the selected architecture:
 This API layer is responsible for:
 
 - frontend-facing monitoring APIs
-- permission filtering
 - PromQL execution through Global Prometheus
 - lightweight response aggregation and shaping
 - exposing freshness and status views
@@ -39,13 +38,13 @@ For phase 1:
 
 - multi-cluster Regions must enable KubeSphere global monitoring
 - Region adapters must read from the Region unified monitoring query layer
+- Global API Server is assumed to run behind an upstream access-control boundary or on a trusted internal network, because phase 1 does not implement API-layer auth/authz inside the service
 
 ## 4. Design Principles
 
 - frontend never queries Prometheus directly
 - APIs are page-oriented, not PromQL passthrough
 - keep response models stable even if PromQL changes later
-- centralize permission filtering in the API server
 - surface freshness and dependency status explicitly
 
 ## 5. API Groups
@@ -89,29 +88,15 @@ Recommended default step:
 
 - `5m`
 
-## 7. Authentication and Authorization
+## 7. API Endpoints
 
-The Global API Server should:
-
-- authenticate the current user using existing Global auth
-- filter Regions by user visibility
-- filter workspace and namespace results based on role bindings
-- never return hidden Regions as empty data silently
-
-Recommended behavior:
-
-- if the user has no access, return a permission-aware response
-- if the Region exists but monitoring is unavailable, return a status-aware response
-
-## 8. API Endpoints
-
-### 8.1 List Visible Regions
+### 7.1 List Visible Regions
 
 `GET /kapis/global-monitoring/v1alpha1/regions`
 
 Purpose:
 
-- return Regions visible to the current user
+- return Regions discovered from Global metrics
 - include monitoring freshness and health summary
 
 Response fields:
@@ -125,7 +110,7 @@ Response fields:
 - `freshnessSeconds`
 - `status`
 
-### 8.2 Region Overview
+### 7.2 Region Overview
 
 `GET /kapis/global-monitoring/v1alpha1/regions/{region}/overview`
 
@@ -163,7 +148,7 @@ Optional chart sections:
 - `cpuTrend`
 - `memoryTrend`
 
-### 8.3 Zone Resource Overview
+### 7.3 Zone Resource Overview
 
 `GET /kapis/global-monitoring/v1alpha1/regions/{region}/zones`
 
@@ -185,7 +170,7 @@ Per-item fields:
 - `clusterTotal`
 - `updatedAt`
 
-### 8.4 Cluster List
+### 7.4 Cluster List
 
 `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters`
 
@@ -210,7 +195,7 @@ Per-item fields:
 - `workloadTotal`
 - `updatedAt`
 
-### 8.5 Cluster Nodes
+### 7.5 Cluster Nodes
 
 `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters/{cluster}/nodes`
 
@@ -518,7 +503,6 @@ Recommended logical statuses:
 - `monitoring_not_enabled`
 - `adapter_failure`
 - `data_delayed`
-- `no_permission`
 
 Each major endpoint should include:
 
@@ -566,12 +550,12 @@ Distinguish between:
 
 Recommended response model:
 
-- HTTP status for transport and auth errors
+- HTTP status for transport and request validation errors
 - business status field for monitoring state
 
 ## 13. Phase-1 Recommendation
 
-For phase 1, keep the API surface compact and page-oriented. Do not add a custom metrics ingest API to Global API Server. Let Global Prometheus remain the only metrics receiver, and keep Global API Server focused on authorization, PromQL-based querying, and response shaping. Hard quota fields are out of scope for the phase-1 monitoring API.
+For phase 1, keep the API surface compact and page-oriented. Do not add a custom metrics ingest API to Global API Server. Let Global Prometheus remain the only metrics receiver, and keep Global API Server focused on PromQL-based querying and response shaping. Hard quota fields are out of scope for the phase-1 monitoring API.
 
 ## 14. Completion Criteria — Global API Server
 
@@ -581,7 +565,7 @@ This section defines what counts as "done" for the Global API Server module. Eve
 
 All of the following endpoints must be registered and return correct responses:
 
-- [ ] `GET /kapis/global-monitoring/v1alpha1/regions` — returns Regions visible to the current user with freshness and health summary
+- [ ] `GET /kapis/global-monitoring/v1alpha1/regions` — returns Regions discovered from Global metrics with freshness and health summary
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/overview` — returns Region overview cards and charts
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/zones` — returns Zone summaries for a Region
 - [ ] `GET /kapis/global-monitoring/v1alpha1/regions/{region}/clusters` — returns cluster list with usage
@@ -606,19 +590,10 @@ All of the following endpoints must be registered and return correct responses:
 - [ ] Instant queries are used for current-state cards; range queries for trends
 - [ ] Response models match the field definitions in section 8
 
-### 14.3 Authentication and Authorization
-
-- [ ] Unauthenticated requests are rejected
-- [ ] Region visibility filtering works: users only see Regions they have access to
-- [ ] Workspace/namespace results are filtered by user role bindings
-- [ ] Permission-aware responses are returned instead of silently empty data
-- [ ] Hidden Regions are not exposed as empty data
-
-### 14.4 Testing
+### 14.3 Testing
 
 - [ ] Unit tests for PromQL mapping (correct metric name to PromQL expression translation)
 - [ ] Unit tests for response shaping (raw Prometheus results correctly converted to API response models)
-- [ ] Unit tests for permission filtering (Region visibility, workspace/namespace scoping)
 - [ ] Integration test: query data path through Global Prometheus returns expected results
 - [ ] Integration test: each endpoint returns correct HTTP status for valid and invalid inputs
 

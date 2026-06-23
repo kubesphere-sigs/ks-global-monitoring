@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleelephant/global-support/global-apiserver/internal/auth"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/config"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/handlers"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
@@ -141,7 +140,7 @@ func startTestServer(t *testing.T) (*httptest.Server, string) {
 	client, err := prometheus.NewClient(cfg)
 	require.NoError(t, err)
 
-	srv, err := server.New(cfg, client, auth.NewNoop())
+	srv, err := server.New(cfg, client)
 	require.NoError(t, err)
 
 	api := httptest.NewServer(srv.Handler())

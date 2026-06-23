@@ -60,49 +60,11 @@
           "Fleets"
         ],
         "summary": "List Fleets",
-        "description": "Lists Fleets visible to the current caller. Fleet discovery comes from metrics already stored in Global Prometheus.",
+        "description": "Lists Fleets discovered from metrics already stored in Global Prometheus.",
         "operationId": "listFleets",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          }
-        ],
         "responses": {
           "200": {
-            "description": "Visible Fleet list with freshness information.",
+            "description": "Fleet list with freshness information.",
             "content": {
               "application/json": {
                 "schema": {
@@ -150,29 +112,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -186,42 +125,6 @@
         "description": "Lists per-cluster resource summaries inside one Fleet.",
         "operationId": "listClusters",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -269,29 +172,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -305,42 +185,6 @@
         "description": "Lists node summaries for a specific cluster inside a Fleet.",
         "operationId": "listClusterNodes",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -398,29 +242,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -434,42 +255,6 @@
         "description": "Returns etcd, kube-apiserver, and scheduler summary metrics. Optional `zone` and `cluster` query parameters further narrow the selection.",
         "operationId": "controlPlaneOverview",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -544,29 +329,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -580,42 +342,6 @@
         "description": "Lists namespaces discovered from `global_namespace_info`. Optional `workspace` filters the result. Optional `limit` trims the response for UI previews.",
         "operationId": "listNamespaces",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -683,29 +409,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -719,42 +422,6 @@
         "description": "Lists DaemonSets and their desired/ready replica counts for a namespace.",
         "operationId": "listDaemonSets",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -816,29 +483,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -852,42 +496,6 @@
         "description": "Lists deployments and their replica counts for a namespace.",
         "operationId": "listDeployments",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -950,29 +558,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -986,42 +571,6 @@
         "description": "Lists pods for one namespace inside one Fleet. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
         "operationId": "listPods",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1084,29 +633,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1120,42 +646,6 @@
         "description": "Lists StatefulSets and their desired/ready replica counts for a namespace.",
         "operationId": "listStatefulSets",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1217,29 +707,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1253,42 +720,6 @@
         "description": "Lists deployments, StatefulSets, and DaemonSets as a combined workload view.",
         "operationId": "listWorkloads",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1349,29 +780,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1385,42 +793,6 @@
         "description": "Returns one node summary. Provide the optional `cluster` query parameter when the same node name could exist in multiple clusters.",
         "operationId": "nodeSummary",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1491,29 +863,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1524,45 +873,9 @@
           "Overview"
         ],
         "summary": "Fleet Overview",
-        "description": "Returns one Fleet overview. The `fleet` path value must also be included in the caller's `X-Global-Fleets` visibility scope.",
+        "description": "Returns one Fleet overview.",
         "operationId": "fleetOverview",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1628,29 +941,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1664,42 +954,6 @@
         "description": "Lists per-zone resource summaries inside one Fleet.",
         "operationId": "listZones",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "fleet",
             "in": "path",
@@ -1746,29 +1000,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1810,42 +1041,6 @@
         "description": "Namespace aggregated usage summary. Both `workspace` and `fleet` query parameters are required because the same namespace name may appear in multiple workspaces or Fleets.",
         "operationId": "namespaceUsage",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "namespace",
             "in": "path",
@@ -1913,29 +1108,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -1946,46 +1118,8 @@
           "Overview"
         ],
         "summary": "Global Overview",
-        "description": "Aggregated overview across all visible Fleets. Requires at least one visible Fleet in the forwarded auth headers.",
+        "description": "Aggregated overview across all Fleets currently represented in Global Prometheus.",
         "operationId": "globalOverview",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          }
-        ],
         "responses": {
           "200": {
             "description": "Cross-Fleet overview payload.",
@@ -2040,29 +1174,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -2076,42 +1187,6 @@
         "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
         "operationId": "rankings",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "scope",
             "in": "query",
@@ -2197,29 +1272,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -2258,46 +1310,8 @@
           "Status"
         ],
         "summary": "Monitoring Status",
-        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all visible Fleets.",
+        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all discovered Fleets.",
         "operationId": "monitoringStatus",
-        "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          }
-        ],
         "responses": {
           "200": {
             "description": "Global monitoring dependency status.",
@@ -2352,29 +1366,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -2388,42 +1379,6 @@
         "description": "Workspace usage broken down by Fleet and cluster. This is the recommended API for workspace-level cluster comparison pages.",
         "operationId": "workspaceClusterUsage",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "workspace",
             "in": "path",
@@ -2481,29 +1436,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -2517,42 +1449,6 @@
         "description": "Workspace aggregated usage summary. Optional `fleet` narrows the workspace view to a single Fleet.",
         "operationId": "workspaceUsage",
         "parameters": [
-          {
-            "name": "X-Global-User",
-            "in": "header",
-            "description": "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "postman"
-          },
-          {
-            "name": "X-Global-Fleets",
-            "in": "header",
-            "description": "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
-            "name": "X-Global-Workspaces",
-            "in": "header",
-            "description": "Comma-separated list of visible workspaces.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace"
-          },
-          {
-            "name": "X-Global-Namespaces",
-            "in": "header",
-            "description": "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "system-workspace:kube-system,kubesphere-system"
-          },
           {
             "name": "workspace",
             "in": "path",
@@ -2608,29 +1504,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-            "content": {
-              "text/plain": {
-                "example": "unauthorized: missing required header \"X-Global-User\"\n"
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Base"
-                },
-                "example": {
-                  "message": "no permission to access fleet fleet-28",
-                  "status": "no_permission",
-                  "updatedAt": 1782098089
-                }
-              }
-            }
           }
         }
       }
@@ -2642,7 +1515,7 @@
         "properties": {
           "message": {
             "description": "Optional detail message.",
-            "example": "no visible fleets",
+            "example": "",
             "type": "string"
           },
           "status": {
@@ -2651,8 +1524,7 @@
               "disconnected",
               "monitoring_not_enabled",
               "adapter_failure",
-              "data_delayed",
-              "no_permission"
+              "data_delayed"
             ],
             "example": "healthy",
             "type": "string"

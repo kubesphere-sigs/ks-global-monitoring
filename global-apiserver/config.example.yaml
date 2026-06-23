@@ -5,11 +5,3 @@ listen_address: ":8080"
 prometheus_url: "http://global-prometheus:9090"
 query_timeout: "30s"
 api_prefix: "/kapis/global-monitoring/v1alpha1"
-
-# Authentication mode: "header" (default, production) or "noop" (local/dev only).
-auth_mode: "header"
-# auth_header_user: "X-Global-User"
-# auth_header_fleets: "X-Global-Fleets"
-# auth_header_workspaces: "X-Global-Workspaces"
-# auth_header_namespaces: "X-Global-Namespaces"
-# auth_header_delimiter: ","

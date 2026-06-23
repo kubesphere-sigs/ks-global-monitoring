@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Gentleelephant/global-support/global-apiserver/internal/auth"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/config"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
 	"github.com/stretchr/testify/require"
@@ -17,7 +16,7 @@ func TestRoutes_Exist(t *testing.T) {
 		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
-	srv, err := New(cfg, &prometheus.MockClient{}, auth.NewNoop())
+	srv, err := New(cfg, &prometheus.MockClient{})
 	require.NoError(t, err)
 
 	paths := []string{
@@ -57,7 +56,7 @@ func TestRoutes_Ready_Healthy(t *testing.T) {
 		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
-	srv, err := New(cfg, &prometheus.MockClient{}, auth.NewNoop())
+	srv, err := New(cfg, &prometheus.MockClient{})
 	require.NoError(t, err)
 
 	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)
@@ -71,7 +70,7 @@ func TestRoutes_Ready_Unhealthy(t *testing.T) {
 		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
-	srv, err := New(cfg, &prometheus.MockClient{InstantErr: fmt.Errorf("connection refused")}, auth.NewNoop())
+	srv, err := New(cfg, &prometheus.MockClient{InstantErr: fmt.Errorf("connection refused")})
 	require.NoError(t, err)
 
 	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)

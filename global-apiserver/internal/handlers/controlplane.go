@@ -41,9 +41,6 @@ type ControlPlaneResponse struct {
 // ControlPlaneOverview returns etcd, API server, and scheduler summaries.
 func (h *Handlers) ControlPlaneOverview(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 

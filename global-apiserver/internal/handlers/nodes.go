@@ -27,9 +27,6 @@ type NodeSummaryResponse struct {
 // NodeSummary returns a single node summary.
 func (h *Handlers) NodeSummary(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	node := r.PathValue("node")
 	base := response.OKBase()

@@ -131,9 +131,6 @@ type ListDaemonSetsResponse struct {
 // ──────────────────────────────────────────────
 func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	ctx := r.Context()
 	base := response.OKBase()
 
@@ -210,9 +207,6 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 // ──────────────────────────────────────────────
 func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	namespace := r.PathValue("namespace")
 	if namespace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "namespace path parameter is required")
@@ -306,9 +300,6 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 // ──────────────────────────────────────────────
 func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	namespace := r.PathValue("namespace")
 	if namespace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "namespace path parameter is required")
@@ -388,9 +379,6 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 // ──────────────────────────────────────────────
 func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	namespace := r.PathValue("namespace")
 	if namespace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "namespace path parameter is required")
@@ -462,9 +450,6 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 // ──────────────────────────────────────────────
 func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	namespace := r.PathValue("namespace")
 	if namespace == "" {
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "namespace path parameter is required")
@@ -555,9 +540,6 @@ type ListWorkloadsResponse struct {
 
 func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	fleet := h.fleetFromRequest(r)
-	if !requireFleetAccess(w, r, fleet) {
-		return
-	}
 	namespace := r.PathValue("namespace")
 	ctx := r.Context()
 	base := response.OKBase()

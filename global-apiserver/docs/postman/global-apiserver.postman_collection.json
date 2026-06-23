@@ -13,26 +13,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -95,26 +75,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -162,26 +122,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -226,26 +166,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -299,26 +219,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -356,26 +256,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -419,26 +299,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -496,26 +356,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -579,26 +419,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -647,26 +467,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -727,26 +527,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -793,26 +573,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -863,26 +623,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -952,26 +692,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1020,26 +740,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1090,26 +790,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1159,26 +839,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1227,26 +887,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1302,26 +942,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1371,26 +991,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1444,26 +1044,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-Global-User",
-                "value": "{{globalUser}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Fleets",
-                "value": "{{visibleFleets}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Workspaces",
-                "value": "{{visibleWorkspaces}}",
-                "type": "text"
-              },
-              {
-                "key": "X-Global-Namespaces",
-                "value": "{{visibleNamespaces}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1564,26 +1144,6 @@
     {
       "key": "step",
       "value": "5m",
-      "type": "string"
-    },
-    {
-      "key": "globalUser",
-      "value": "postman",
-      "type": "string"
-    },
-    {
-      "key": "visibleFleets",
-      "value": "fleet-28,fleet-31",
-      "type": "string"
-    },
-    {
-      "key": "visibleWorkspaces",
-      "value": "system-workspace",
-      "type": "string"
-    },
-    {
-      "key": "visibleNamespaces",
-      "value": "system-workspace:default,extension-whizard-telemetry,kube-node-lease,kube-public,kube-system,kubekey-system,kubesphere-controls-system,kubesphere-logging-system,kubesphere-monitoring-system,kubesphere-system",
       "type": "string"
     }
   ]

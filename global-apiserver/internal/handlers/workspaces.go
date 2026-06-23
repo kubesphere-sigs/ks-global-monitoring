@@ -25,9 +25,6 @@ type WorkspaceUsageResponse struct {
 // WorkspaceUsage returns aggregated resource usage for a workspace.
 func (h *Handlers) WorkspaceUsage(w http.ResponseWriter, r *http.Request) {
 	workspace := r.PathValue("workspace")
-	if !requireWorkspaceAccess(w, r, workspace) {
-		return
-	}
 	ctx := r.Context()
 	fleet := h.fleetFromRequest(r)
 	base := response.OKBase()
@@ -102,10 +99,6 @@ type WorkspaceClusterUsageResponse struct {
 // This supports the PDF requirement to show workspace resource breakdown by cluster.
 func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request) {
 	workspace := r.PathValue("workspace")
-	if !requireWorkspaceAccess(w, r, workspace) {
-		return
-	}
-
 	ctx := r.Context()
 	fleet := h.fleetFromRequest(r)
 	base := response.OKBase()
@@ -128,7 +121,6 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 
 	items := make(map[string]*WorkspaceClusterItem)
 	var lastErr error
-	user := userFromRequest(r)
 
 	for metric, setter := range metricMap {
 		expr := fmt.Sprintf("sum by (fleet, zone, cluster) (%s%s)", metric, matchers(m))
@@ -145,9 +137,6 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 			}
 			if regionName == "" {
 				regionName = "unknown"
-			}
-			if user != nil && !user.Admin && !user.CanSeeFleet(regionName) {
-				continue
 			}
 
 			key := regionName + "/" + cluster
@@ -177,9 +166,6 @@ func (h *Handlers) WorkspaceClusterUsage(w http.ResponseWriter, r *http.Request)
 			}
 			if regionName == "" {
 				regionName = "unknown"
-			}
-			if user != nil && !user.Admin && !user.CanSeeFleet(regionName) {
-				continue
 			}
 
 			key := regionName + "/" + cluster

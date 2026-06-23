@@ -70,7 +70,7 @@ These decisions are already fixed for phase 1:
 
 - [global-query-api-design.md](global-query-api-design.md)
   - Global API Server query API surface
-  - frontend-facing endpoints, response models, auth strategy
+  - frontend-facing endpoints, response models, query behavior
   - **completion criteria** — what counts as done for Global API Server, Global Prometheus, and integration
 
 ### Reference

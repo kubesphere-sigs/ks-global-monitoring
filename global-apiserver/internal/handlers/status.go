@@ -79,14 +79,10 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 	// Build fleet status list.
 	now := time.Now().Unix()
 	nowf := float64(now)
-	user := userFromRequest(r)
 	fleets := make([]FleetStatus, 0, len(fleetSamples))
 	for _, s := range fleetSamples {
 		name := s.Metric["fleet"]
 		if name == "" {
-			continue
-		}
-		if user != nil && !user.Admin && !user.CanSeeFleet(name) {
 			continue
 		}
 

@@ -6,22 +6,21 @@ product APIs for metrics, Fleet metadata, and health.
 ## Status
 
 Phase-1 implementation is functionally complete. Config loading, routing,
-Prometheus client, all page-oriented API handlers, and an authentication/
-authorization middleware layer are implemented with real PromQL queries
-against Global Prometheus.
+Prometheus client, and all page-oriented API handlers are implemented with
+real PromQL queries against Global Prometheus. `/readyz` uses
+`prometheus_build_info` to verify Global Prometheus is reachable.
 
-Authentication is pluggable:
+## Exposure Assumption
 
-- `header` (default): reads user identity and visibility scopes from configurable HTTP
-  headers. This is the required mode for production.
-- `noop`: allows all requests; useful for local development and tests only.
-  headers (e.g. `X-Global-User`, `X-Global-Fleets`, `X-Global-Workspaces`,
-  `X-Global-Namespaces`). Upstream gateways (e.g. KubeSphere) must forward
-  these headers; otherwise requests are rejected with 401.
+Phase 1 currently does not implement API-layer authentication or authorization
+inside `global-apiserver`.
 
-All non-health endpoints enforce the resolved user's Fleet/workspace/namespace
-visibility. `/readyz` uses `prometheus_build_info` to verify Global Prometheus
-is reachable.
+Use this service only when one of the following is true:
+
+- an upstream gateway already enforces authentication and authorization before requests reach `global-apiserver`
+- the service is exposed only on a trusted internal network for the phase-1 deployment
+
+Do not expose `global-apiserver` directly to untrusted clients without adding an access-control layer in front of it.
 
 ## Build
 
@@ -35,7 +34,7 @@ This module now ships generated API documentation for Postman-driven testing:
 - `docs/postman/global-apiserver.postman_collection.json` - import directly into Postman
 - `docs/test-cases.md` - recommended happy-path and negative-path test cases
 
-Regenerate the generated artifacts after every route, parameter, auth-header, or response change:
+Regenerate the generated artifacts after every route, parameter, or response change:
 
 ```bash
 cd global-apiserver
@@ -72,7 +71,7 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | `GET /healthz`                                    | implemented | Liveness probe                               |
 | `GET /readyz`                                     | implemented | Readiness probe (queries Global Prometheus)  |
 | `GET /overview`                                   | implemented | Cross-Fleet aggregated overview             |
-| `GET /fleets`                                    | implemented | List visible Fleets                         |
+| `GET /fleets`                                    | implemented | List discovered Fleets                      |
 | `GET /fleets/{fleet}/overview`                  | implemented | Fleet overview                              |
 | `GET /fleets/{fleet}/zones`                     | implemented | Zone summaries                               |
 | `GET /fleets/{fleet}/clusters`                  | implemented | Cluster summaries                            |
@@ -95,12 +94,10 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 
 | Component                     | Status      | Notes                                                        |
 |-------------------------------|-------------|--------------------------------------------------------------|
-| Config loader                 | implemented | Env overrides and validation, including auth settings        |
+| Config loader                 | implemented | Env overrides and validation                                 |
 | HTTP router and health probes | implemented | `/healthz` and `/readyz` registered                          |
-| Authentication                | implemented | Pluggable `noop` and header-based auth with per-request user context |
-| Authorization                 | implemented | Fleet/workspace/namespace visibility filtering              |
 | Handler scaffolding           | implemented | Handlers wired to client interface                           |
-| Handler unit tests            | implemented | Auth filtering, permission denial, and response shaping      |
+| Handler unit tests            | implemented | Response shaping and query behavior coverage                 |
 | Prometheus client interface   | implemented | Interface + mock                                             |
 | Prometheus client impl        | implemented | `InstantQuery`/`RangeQuery` with HTTP + JSON parsing         |
 | Fleet handlers               | implemented | ListFleets, FleetOverview                                    |
@@ -116,7 +113,6 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 ## Layout
 
 - `cmd/global-apiserver/` - Service entrypoint and graceful shutdown.
-- `internal/auth/` - Pluggable authentication and user context.
 - `internal/config/` - Config loading with env overrides and validation.
 - `internal/prometheus/` - Global Prometheus query client interface and mock.
 - `internal/server/` - HTTP handlers and routing.

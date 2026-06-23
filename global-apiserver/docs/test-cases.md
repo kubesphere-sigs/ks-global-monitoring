@@ -12,9 +12,6 @@ make generate-api-docs
 ## Happy Path
 
 1. `GET /kapis/global-monitoring/v1alpha1/overview`
-   Headers:
-   - `X-Global-User: postman`
-   - `X-Global-Fleets: fleet-28,fleet-31`
    Expected:
    - HTTP `200`
    - JSON body with `status=healthy`
@@ -29,32 +26,6 @@ make generate-api-docs
    Expected:
    - HTTP `200`
    - `items` grouped by cluster
-
-## Auth And Permission
-
-1. Missing `X-Global-User`
-   Request:
-   - any non-health endpoint
-   Expected:
-   - HTTP `401`
-
-2. Missing visible Fleets
-   Headers:
-   - `X-Global-User: postman`
-   - `X-Global-Fleets:` empty
-   Request:
-   - `GET /kapis/global-monitoring/v1alpha1/overview`
-   Expected:
-   - HTTP `403`
-   - `message=no visible fleets`
-
-3. Invisible Fleet
-   Headers:
-   - `X-Global-Fleets: fleet-31`
-   Request:
-   - `GET /kapis/global-monitoring/v1alpha1/fleets/fleet-28/overview`
-   Expected:
-   - HTTP `403`
 
 ## Parameter Validation
 
@@ -96,5 +67,5 @@ make generate-api-docs
 2. `GET /kapis/global-monitoring/v1alpha1/status`
    Expected:
    - `globalPrometheusReady=true`
-   - `fleets` list includes all visible Fleets
+   - `fleets` list includes all discovered Fleets
    - `staleFleets` and `failingFleets` are explainable from adapter metrics

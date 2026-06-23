@@ -236,10 +236,6 @@ func BuildPostmanCollection() postmanCollection {
 			{Key: "limit", Value: "5", Type: "string"},
 			{Key: "timeRange", Value: "1h", Type: "string"},
 			{Key: "step", Value: "5m", Type: "string"},
-			{Key: "globalUser", Value: "postman", Type: "string"},
-			{Key: "visibleFleets", Value: "fleet-28,fleet-31", Type: "string"},
-			{Key: "visibleWorkspaces", Value: "system-workspace", Type: "string"},
-			{Key: "visibleNamespaces", Value: "system-workspace:default,extension-whizard-telemetry,kube-node-lease,kube-public,kube-system,kubekey-system,kubesphere-controls-system,kubesphere-logging-system,kubesphere-monitoring-system,kubesphere-system", Type: "string"},
 		},
 	}
 }
@@ -287,7 +283,6 @@ func WriteArtifacts(root string) error {
 }
 
 func routeDocs() []routeDoc {
-	authHeaders := commonAuthHeaders()
 	return []routeDoc{
 		{
 			Path: apiPrefix + "/healthz", Tag: "Health", Summary: "Healthz", OperationID: "healthz",
@@ -301,24 +296,22 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/overview", Tag: "Overview", Summary: "Global Overview", OperationID: "globalOverview",
-			Description:     "Aggregated overview across all visible Fleets. Requires at least one visible Fleet in the forwarded auth headers.",
-			Parameters:      authHeaders,
+			Description:     "Aggregated overview across all Fleets currently represented in Global Prometheus.",
 			ResponseSchema:  "FleetOverviewResponse",
 			ResponseDesc:    "Cross-Fleet overview payload.",
 			ResponseExample: fleetOverviewExample("all-fleets"),
 		},
 		{
 			Path: apiPrefix + "/fleets", Tag: "Fleets", Summary: "List Fleets", OperationID: "listFleets",
-			Description:     "Lists Fleets visible to the current caller. Fleet discovery comes from metrics already stored in Global Prometheus.",
-			Parameters:      authHeaders,
+			Description:     "Lists Fleets discovered from metrics already stored in Global Prometheus.",
 			ResponseSchema:  "ListFleetsResponse",
-			ResponseDesc:    "Visible Fleet list with freshness information.",
+			ResponseDesc:    "Fleet list with freshness information.",
 			ResponseExample: listFleetsExample(),
 		},
 		{
 			Path: apiPrefix + "/fleets/{fleet}/overview", Tag: "Overview", Summary: "Fleet Overview", OperationID: "fleetOverview",
-			Description:     "Returns one Fleet overview. The `fleet` path value must also be included in the caller's `X-Global-Fleets` visibility scope.",
-			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name, for example `fleet-28`.", "fleet-28")),
+			Description:     "Returns one Fleet overview.",
+			Parameters:      []Parameter{pathParam("fleet", "Fleet name, for example `fleet-28`.", "fleet-28")},
 			ResponseSchema:  "FleetOverviewResponse",
 			ResponseDesc:    "Fleet overview payload.",
 			ResponseExample: fleetOverviewExample("fleet-28"),
@@ -326,7 +319,7 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/zones", Tag: "Fleets", Summary: "List Zones", OperationID: "listZones",
 			Description:     "Lists per-zone resource summaries inside one Fleet.",
-			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name.", "fleet-28")),
+			Parameters:      []Parameter{pathParam("fleet", "Fleet name.", "fleet-28")},
 			ResponseSchema:  "ListZonesResponse",
 			ResponseDesc:    "Zone summary list.",
 			ResponseExample: listZonesExample(),
@@ -334,7 +327,7 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/clusters", Tag: "Fleets", Summary: "List Clusters", OperationID: "listClusters",
 			Description:     "Lists per-cluster resource summaries inside one Fleet.",
-			Parameters:      append(authHeaders, pathParam("fleet", "Fleet name.", "fleet-28")),
+			Parameters:      []Parameter{pathParam("fleet", "Fleet name.", "fleet-28")},
 			ResponseSchema:  "ListClustersResponse",
 			ResponseDesc:    "Cluster summary list.",
 			ResponseExample: listClustersExample(),
@@ -342,10 +335,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/clusters/{cluster}/nodes", Tag: "Nodes", Summary: "List Cluster Nodes", OperationID: "listClusterNodes",
 			Description: "Lists node summaries for a specific cluster inside a Fleet.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("cluster", "Cluster name. In the current test environment this is usually `host`.", "host"),
-			),
+			},
 			ResponseSchema:  "ListClusterNodesResponse",
 			ResponseDesc:    "Cluster node summary list.",
 			ResponseExample: listClusterNodesExample(),
@@ -353,11 +346,11 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/nodes/{node}", Tag: "Nodes", Summary: "Node Summary", OperationID: "nodeSummary",
 			Description: "Returns one node summary. Provide the optional `cluster` query parameter when the same node name could exist in multiple clusters.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("node", "Node name, for example `i-bthds8e2`.", "i-bthds8e2"),
 				queryParam("cluster", false, "Optional cluster filter. Strongly recommended in multi-cluster Fleets.", "string", "host"),
-			),
+			},
 			ResponseSchema:  "NodeSummaryResponse",
 			ResponseDesc:    "Single node summary.",
 			ResponseExample: nodeSummaryExample(),
@@ -365,11 +358,11 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/control-plane", Tag: "ControlPlane", Summary: "Control Plane Overview", OperationID: "controlPlaneOverview",
 			Description: "Returns etcd, kube-apiserver, and scheduler summary metrics. Optional `zone` and `cluster` query parameters further narrow the selection.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				queryParam("zone", false, "Optional zone filter.", "string", "host"),
 				queryParam("cluster", false, "Optional cluster filter.", "string", "host"),
-			),
+			},
 			ResponseSchema:  "ControlPlaneResponse",
 			ResponseDesc:    "Control plane summary payload.",
 			ResponseExample: controlPlaneExample(),
@@ -377,12 +370,12 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/rankings", Tag: "Rankings", Summary: "Rankings", OperationID: "rankings",
 			Description: "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
 				queryParam("metric", true, "Ranking metric: `cpu` or `memory`.", "string", "cpu"),
 				queryParam("fleet", false, "Optional Fleet filter. Required for namespace-only views when you want a single Fleet.", "string", "fleet-28"),
 				queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 5),
-			),
+			},
 			ResponseSchema:  "RankingsResponse",
 			ResponseDesc:    "Top-N ranking results.",
 			ResponseExample: rankingsExample(),
@@ -390,10 +383,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/workspaces/{workspace}/usage", Tag: "Workspaces", Summary: "Workspace Usage", OperationID: "workspaceUsage",
 			Description: "Workspace aggregated usage summary. Optional `fleet` narrows the workspace view to a single Fleet.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("workspace", "Workspace name.", "system-workspace"),
 				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
-			),
+			},
 			ResponseSchema:  "WorkspaceUsageResponse",
 			ResponseDesc:    "Workspace usage summary.",
 			ResponseExample: workspaceUsageExample(),
@@ -401,10 +394,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/workspaces/{workspace}/clusters", Tag: "Workspaces", Summary: "Workspace Cluster Usage", OperationID: "workspaceClusterUsage",
 			Description: "Workspace usage broken down by Fleet and cluster. This is the recommended API for workspace-level cluster comparison pages.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("workspace", "Workspace name.", "system-workspace"),
 				queryParam("fleet", false, "Optional Fleet filter.", "string", "fleet-28"),
-			),
+			},
 			ResponseSchema:  "WorkspaceClusterUsageResponse",
 			ResponseDesc:    "Per-cluster workspace usage breakdown.",
 			ResponseExample: workspaceClusterUsageExample(),
@@ -412,11 +405,11 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/namespaces/{namespace}/usage", Tag: "Namespaces", Summary: "Namespace Usage", OperationID: "namespaceUsage",
 			Description: "Namespace aggregated usage summary. Both `workspace` and `fleet` query parameters are required because the same namespace name may appear in multiple workspaces or Fleets.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("namespace", "Namespace name.", "kube-system"),
 				queryParam("workspace", true, "Workspace that owns the namespace.", "string", "system-workspace"),
 				queryParam("fleet", true, "Fleet that contains the namespace.", "string", "fleet-28"),
-			),
+			},
 			ResponseSchema:  "NamespaceUsageResponse",
 			ResponseDesc:    "Namespace usage summary.",
 			ResponseExample: namespaceUsageExample(),
@@ -424,11 +417,11 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
 			Description: "Lists namespaces discovered from `global_namespace_info`. Optional `workspace` filters the result. Optional `limit` trims the response for UI previews.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				queryParam("workspace", false, "Optional workspace filter.", "string", "system-workspace"),
 				queryParam("limit", false, "Maximum items to return. Defaults to 10.", "integer", 20),
-			),
+			},
 			ResponseSchema:  "ListNamespacesResponse",
 			ResponseDesc:    "Namespace list.",
 			ResponseExample: listNamespacesExample(),
@@ -436,10 +429,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/pods", Tag: "Resources", Summary: "List Pods", OperationID: "listPods",
 			Description: "Lists pods for one namespace inside one Fleet. The current implementation derives phase from `global_pod_phase` and restart count from `global_pod_restart_count`.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
-			),
+			},
 			ResponseSchema:  "ListPodsResponse",
 			ResponseDesc:    "Pod list.",
 			ResponseExample: listPodsExample(),
@@ -447,10 +440,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/deployments", Tag: "Resources", Summary: "List Deployments", OperationID: "listDeployments",
 			Description: "Lists deployments and their replica counts for a namespace.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
-			),
+			},
 			ResponseSchema:  "ListDeploymentsResponse",
 			ResponseDesc:    "Deployment list.",
 			ResponseExample: listDeploymentsExample(),
@@ -458,10 +451,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/statefulsets", Tag: "Resources", Summary: "List StatefulSets", OperationID: "listStatefulSets",
 			Description: "Lists StatefulSets and their desired/ready replica counts for a namespace.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kubesphere-monitoring-system"),
-			),
+			},
 			ResponseSchema:  "ListStatefulSetsResponse",
 			ResponseDesc:    "StatefulSet list.",
 			ResponseExample: listStatefulSetsExample(),
@@ -469,10 +462,10 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/daemonsets", Tag: "Resources", Summary: "List DaemonSets", OperationID: "listDaemonSets",
 			Description: "Lists DaemonSets and their desired/ready replica counts for a namespace.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
-			),
+			},
 			ResponseSchema:  "ListDaemonSetsResponse",
 			ResponseDesc:    "DaemonSet list.",
 			ResponseExample: listDaemonSetsExample(),
@@ -480,31 +473,21 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets/{fleet}/namespaces/{namespace}/workloads", Tag: "Resources", Summary: "List Workloads", OperationID: "listWorkloads",
 			Description: "Lists deployments, StatefulSets, and DaemonSets as a combined workload view.",
-			Parameters: append(authHeaders,
+			Parameters: []Parameter{
 				pathParam("fleet", "Fleet name.", "fleet-28"),
 				pathParam("namespace", "Namespace name.", "kube-system"),
-			),
+			},
 			ResponseSchema:  "ListWorkloadsResponse",
 			ResponseDesc:    "Combined workload list.",
 			ResponseExample: listWorkloadsExample(),
 		},
 		{
 			Path: apiPrefix + "/status", Tag: "Status", Summary: "Monitoring Status", OperationID: "monitoringStatus",
-			Description:     "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all visible Fleets.",
-			Parameters:      authHeaders,
+			Description:     "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all discovered Fleets.",
 			ResponseSchema:  "MonitoringStatusResponse",
 			ResponseDesc:    "Global monitoring dependency status.",
 			ResponseExample: monitoringStatusExample(),
 		},
-	}
-}
-
-func commonAuthHeaders() []Parameter {
-	return []Parameter{
-		headerParam("X-Global-User", false, "Resolved caller identity. Required in `authMode=header`. For local testing through Postman, set this to any non-empty username.", "postman"),
-		headerParam("X-Global-Fleets", false, "Comma-separated list of visible Fleets. If empty, most data endpoints return `403 no visible fleets`.", "fleet-28,fleet-31"),
-		headerParam("X-Global-Workspaces", false, "Comma-separated list of visible workspaces.", "system-workspace"),
-		headerParam("X-Global-Namespaces", false, "Namespace visibility map in the format `workspace:ns1,ns2;workspace2:ns3`. If a workspace key exists with no namespace list, all namespaces in that workspace are visible.", "system-workspace:kube-system,kubesphere-system"),
 	}
 }
 
@@ -533,17 +516,6 @@ func defaultResponses(route routeDoc) map[string]APIResponse {
 			"message":   "workspace query parameter is required",
 			"updatedAt": 1782098089,
 		}),
-		"401": {
-			Description: "Unauthorized. Returned when required auth headers are missing in `authMode=header`.",
-			Content: map[string]MediaType{
-				"text/plain": {Example: "unauthorized: missing required header \"X-Global-User\"\n"},
-			},
-		},
-		"403": jsonResponse("Base", "Forbidden. Returned when the caller has no visibility into the requested Fleet, workspace, or namespace.", map[string]any{
-			"status":    "no_permission",
-			"message":   "no permission to access fleet fleet-28",
-			"updatedAt": 1782098089,
-		}),
 	}
 	return responses
 }
@@ -551,8 +523,8 @@ func defaultResponses(route routeDoc) map[string]APIResponse {
 func schemaComponents() map[string]any {
 	return map[string]any{
 		"Base": obj(map[string]any{
-			"status":    enumString([]string{"healthy", "disconnected", "monitoring_not_enabled", "adapter_failure", "data_delayed", "no_permission"}, "healthy"),
-			"message":   strSchema("Optional detail message.", "no visible fleets"),
+			"status":    enumString([]string{"healthy", "disconnected", "monitoring_not_enabled", "adapter_failure", "data_delayed"}, "healthy"),
+			"message":   strSchema("Optional detail message.", ""),
 			"updatedAt": intSchema("Unix timestamp for the response payload.", 1782098089),
 		}, "status"),
 		"FleetItem": obj(map[string]any{
@@ -949,10 +921,6 @@ func postmanRequestForRoute(route routeDoc) postmanRequest {
 	return postmanRequest{
 		Method: "GET",
 		Header: []postmanHeader{
-			{Key: "X-Global-User", Value: "{{globalUser}}", Type: "text"},
-			{Key: "X-Global-Fleets", Value: "{{visibleFleets}}", Type: "text"},
-			{Key: "X-Global-Workspaces", Value: "{{visibleWorkspaces}}", Type: "text"},
-			{Key: "X-Global-Namespaces", Value: "{{visibleNamespaces}}", Type: "text"},
 			{Key: "Accept", Value: "application/json", Type: "text"},
 		},
 		URL: postmanURL{
