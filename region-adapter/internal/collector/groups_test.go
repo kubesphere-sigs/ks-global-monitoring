@@ -153,14 +153,33 @@ func TestDefaultMetricGroups_NodeUsageNormalizesInstanceToNode(t *testing.T) {
 	require.Len(t, groups, 1)
 
 	exprs := map[string]string{}
+	required := map[string][]string{}
 	for _, q := range groups[0].Queries {
 		exprs[q.Name] = q.Expr
+		required[q.Name] = q.RequiredLabels
 	}
 
 	assert.Contains(t, exprs["global_node_cpu_usage_cores"], "label_replace")
 	assert.Contains(t, exprs["global_node_cpu_usage_cores"], "\"node\"")
 	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "label_replace")
 	assert.Contains(t, exprs["global_node_memory_usage_bytes"], "\"node\"")
+
+	for _, name := range []string{
+		"global_node_cpu_usage_cores",
+		"global_node_cpu_allocatable_cores",
+		"global_node_memory_usage_bytes",
+		"global_node_memory_allocatable_bytes",
+		"global_node_pod_total",
+		"global_node_pod_capacity",
+		"global_node_ready",
+	} {
+		assert.Contains(t, exprs[name], "node_role", "%s should join node_role", name)
+		assert.Contains(t, required[name], "node_role", "%s should require node_role", name)
+	}
+
+	// nodeRoleMap should preserve all explicit kube_node_role values rather
+	// than collapsing them to a single control-plane/worker decision.
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `label_replace(kube_node_role, "node_role", "$1", "role", "(.+)")`)
 }
 
 func TestDefaultMetricGroups_DeduplicatesNamespaceWorkspaceLabels(t *testing.T) {

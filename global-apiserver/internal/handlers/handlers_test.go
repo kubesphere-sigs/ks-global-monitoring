@@ -87,6 +87,54 @@ func TestOverview_FiltersBySelectedFleets(t *testing.T) {
 			`sum(global_pod_phase{fleet=~"fleet-a|fleet-b"}) by (phase)`: {
 				{Metric: map[string]string{"phase": "Running"}, Value: 8},
 			},
+			`sum by (fleet) (global_fleet_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_cpu_capacity_cores{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 2},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_memory_usage_bytes{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_memory_capacity_bytes{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 4},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_storage_usage_bytes{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 5},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_storage_capacity_bytes{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 6},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_node_total{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 7},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_node_ready_total{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 8},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_fleet_cluster_total{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 9},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`count by (fleet) (global_namespace_info{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 12},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_cluster_pod_total{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 10},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
+			`sum by (fleet) (global_cluster_running_pod_total{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 11},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -101,6 +149,10 @@ func TestOverview_FiltersBySelectedFleets(t *testing.T) {
 	assert.Equal(t, 1.0, resp.CPUUsageCores)
 	assert.Equal(t, 12.0, resp.NamespaceTotal)
 	assert.Contains(t, mock.InstantCalls, `sum(global_fleet_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`)
+	require.Len(t, resp.Fleets, 2)
+	assert.Equal(t, "fleet-a", resp.Fleets[0].Name)
+	assert.Equal(t, 1.0, resp.Fleets[0].CPUUsageCores)
+	assert.Equal(t, "fleet-b", resp.Fleets[1].Name)
 }
 
 func TestRankings_AggregatesWorkspacesBeforeSorting(t *testing.T) {
@@ -211,8 +263,66 @@ func TestListNodes_UsesQuerySelectors(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Len(t, resp.Items, 1)
 	assert.Equal(t, "c1", resp.Items[0].Cluster)
-	assert.Equal(t, "worker", resp.Items[0].NodeRole)
+	assert.Equal(t, []string{"worker"}, resp.Items[0].NodeRoles)
 	assert.True(t, resp.Items[0].Ready)
+	assert.Equal(t, 1.5, resp.Items[0].CPUUsageCores)
+}
+
+func TestListNodes_AggregatesMultipleRoles(t *testing.T) {
+	client := &instantFuncClient{
+		instant: func(ctx context.Context, expr string) ([]prometheus.Sample, error) {
+			switch expr {
+			case `sum by (fleet, cluster, node, node_role) (global_node_cpu_usage_cores{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 1.5},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 1.5},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_cpu_allocatable_cores{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 4},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 4},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_memory_usage_bytes{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 100},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 100},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_memory_allocatable_bytes{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 200},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 200},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_pod_total{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 10},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 10},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_pod_capacity{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 110},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 110},
+				}, nil
+			case `sum by (fleet, cluster, node, node_role) (global_node_ready{cluster="c1",fleet="fleet-a",node="n1"})`:
+				return []prometheus.Sample{
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "control-plane"}, Value: 1},
+					{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "node": "n1", "node_role": "worker"}, Value: 1},
+				}, nil
+			default:
+				return nil, fmt.Errorf("unexpected query: %s", expr)
+			}
+		},
+	}
+	h := New(testConfig(), client)
+	req := httptest.NewRequest(http.MethodGet, "/nodes?fleets=fleet-a&clusters=c1&nodes=n1", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListNodes(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListNodesResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, []string{"control-plane", "worker"}, resp.Items[0].NodeRoles)
 	assert.Equal(t, 1.5, resp.Items[0].CPUUsageCores)
 }
 

@@ -1,11 +1,30 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	"sort"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
+
+// FleetStats holds resource statistics for a single fleet.
+type FleetStats struct {
+	Name                   string  `json:"name"`
+	CPUUsageCores          float64 `json:"cpuUsageCores"`
+	CPUCapacityCores       float64 `json:"cpuCapacityCores"`
+	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
+	MemoryCapacityBytes    float64 `json:"memoryCapacityBytes"`
+	StorageUsageBytes      float64 `json:"storageUsageBytes"`
+	StorageCapacityBytes   float64 `json:"storageCapacityBytes"`
+	NodeTotal              float64 `json:"nodeTotal"`
+	NodeReadyTotal         float64 `json:"nodeReadyTotal"`
+	ClusterTotal           float64 `json:"clusterTotal"`
+	NamespaceTotal         float64 `json:"namespaceTotal"`
+	PodTotal               float64 `json:"podTotal"`
+	RunningPodTotal        float64 `json:"runningPodTotal"`
+}
 
 // FleetOverviewResponse is the response for FleetOverview.
 type FleetOverviewResponse struct {
@@ -31,6 +50,7 @@ type FleetOverviewResponse struct {
 	ServiceTotal         float64            `json:"serviceTotal"`
 	RouteTotal           float64            `json:"routeTotal"`
 	PodPhases            map[string]float64 `json:"podPhases"`
+	Fleets               []FleetStats       `json:"fleets"`
 	UpdatedAt            int64              `json:"updatedAt"`
 }
 
@@ -78,6 +98,10 @@ func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
 	} else {
 		overview.PodPhases = aggregatePodPhases(phaseSamples)
 	}
+
+	// Per-fleet resource statistics.
+	overview.Fleets = h.fleetStats(ctx, selector, &lastErr)
+
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure
 		base.Message = lastErr.Error()
@@ -86,4 +110,61 @@ func (h *Handlers) GlobalOverview(w http.ResponseWriter, r *http.Request) {
 	overview.UpdatedAt = base.UpdatedAt
 
 	response.JSON(w, http.StatusOK, overview)
+}
+
+// fleetStats queries per-fleet resource metrics and returns a sorted slice of
+// FleetStats. Errors are recorded through lastErr.
+func (h *Handlers) fleetStats(ctx context.Context, selector map[string][]string, lastErr *error) []FleetStats {
+	items := make(map[string]*FleetStats)
+	ensureFleet := func(name string) *FleetStats {
+		if name == "" {
+			name = "unknown"
+		}
+		if items[name] == nil {
+			items[name] = &FleetStats{Name: name}
+		}
+		return items[name]
+	}
+
+	metricMap := map[string]func(item *FleetStats, v float64){
+		"global_fleet_cpu_usage_cores":          func(item *FleetStats, v float64) { item.CPUUsageCores = v },
+		"global_fleet_cpu_capacity_cores":       func(item *FleetStats, v float64) { item.CPUCapacityCores = v },
+		"global_fleet_memory_usage_bytes":       func(item *FleetStats, v float64) { item.MemoryUsageBytes = v },
+		"global_fleet_memory_capacity_bytes":    func(item *FleetStats, v float64) { item.MemoryCapacityBytes = v },
+		"global_fleet_storage_usage_bytes":      func(item *FleetStats, v float64) { item.StorageUsageBytes = v },
+		"global_fleet_storage_capacity_bytes":   func(item *FleetStats, v float64) { item.StorageCapacityBytes = v },
+		"global_fleet_node_total":               func(item *FleetStats, v float64) { item.NodeTotal = v },
+		"global_fleet_node_ready_total":         func(item *FleetStats, v float64) { item.NodeReadyTotal = v },
+		"global_fleet_cluster_total":            func(item *FleetStats, v float64) { item.ClusterTotal = v },
+		"global_namespace_info":                 func(item *FleetStats, v float64) { item.NamespaceTotal = v },
+		"global_cluster_pod_total":              func(item *FleetStats, v float64) { item.PodTotal = v },
+		"global_cluster_running_pod_total":      func(item *FleetStats, v float64) { item.RunningPodTotal = v },
+	}
+
+	for metric, setter := range metricMap {
+		var expr string
+		switch metric {
+		case "global_namespace_info":
+			expr = fmt.Sprintf("count by (fleet) (%s%s)", metric, matchers(selector))
+		default:
+			expr = fmt.Sprintf("sum by (fleet) (%s%s)", metric, matchers(selector))
+		}
+		samples, err := h.instant(ctx, expr)
+		if err != nil {
+			*lastErr = err
+			continue
+		}
+		for _, s := range samples {
+			setter(ensureFleet(s.Metric["fleet"]), s.Value)
+		}
+	}
+
+	result := make([]FleetStats, 0, len(items))
+	for _, item := range items {
+		result = append(result, *item)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].Name < result[j].Name
+	})
+	return result
 }

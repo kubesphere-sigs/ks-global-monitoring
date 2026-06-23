@@ -461,6 +461,21 @@ func schemaComponents() map[string]any {
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
 			"items":     arraySchema(ref("#/components/schemas/FleetItem")),
 		}, "status", "items"),
+		"FleetStats": obj(map[string]any{
+			"name":                   strSchema("Fleet name.", "fleet-28"),
+			"cpuUsageCores":          numSchema("CPU usage in cores.", 0.4323),
+			"cpuCapacityCores":       numSchema("CPU capacity in cores.", 7.6),
+			"memoryUsageBytes":       numSchema("Memory usage in bytes.", 4252766208),
+			"memoryCapacityBytes":    numSchema("Memory capacity in bytes.", 15400210625),
+			"storageUsageBytes":      numSchema("Storage usage in bytes.", 0),
+			"storageCapacityBytes":   numSchema("Storage capacity in bytes.", 0),
+			"nodeTotal":              numSchema("Node count.", 1),
+			"nodeReadyTotal":         numSchema("Ready node count.", 1),
+			"clusterTotal":           numSchema("Cluster count.", 1),
+			"namespaceTotal":         numSchema("Namespace count.", 10),
+			"podTotal":               numSchema("Pod count.", 52),
+			"runningPodTotal":        numSchema("Running pod count.", 51),
+		}, "name", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal"),
 		"FleetOverviewResponse": obj(map[string]any{
 			"status":               strSchema("Logical response status.", "healthy"),
 			"message":              strSchema("Optional detail message.", ""),
@@ -491,7 +506,8 @@ func schemaComponents() map[string]any {
 				"additionalProperties": map[string]any{"type": "number"},
 				"example":              map[string]any{"Running": 51, "Pending": 1},
 			},
-		}, "status", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal", "podPhases"),
+			"fleets": arraySchema(ref("#/components/schemas/FleetStats")),
+		}, "status", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal", "podPhases", "fleets"),
 		"ClusterItem": obj(map[string]any{
 			"fleet":                strSchema("Fleet name.", "fleet-28"),
 			"cluster":              strSchema("Cluster name.", "host"),
@@ -530,7 +546,7 @@ func schemaComponents() map[string]any {
 			"fleet":                  strSchema("Fleet name.", "fleet-28"),
 			"node":                   strSchema("Node name.", "i-bthds8e2"),
 			"cluster":                strSchema("Cluster name.", "host"),
-			"nodeRole":               strSchema("Node role.", "worker"),
+			"nodeRoles":              arraySchema(strSchema("Node role.", "worker")),
 			"ready":                  boolSchema("Node readiness.", true),
 			"cpuUsageCores":          numSchema("CPU usage.", 0.4323),
 			"cpuAllocatableCores":    numSchema("Allocatable CPU.", 7.6),
@@ -930,7 +946,23 @@ func fleetOverviewExample(fleet string) map[string]any {
 		"serviceTotal":         423,
 		"routeTotal":           17,
 		"podPhases":            map[string]any{"Running": 51, "Pending": 1},
-		"fleet":                fleet,
+		"fleets": []map[string]any{
+			{
+				"name":                   fleet,
+				"cpuUsageCores":          0.4323,
+				"cpuCapacityCores":       7.6,
+				"memoryUsageBytes":       4252766208,
+				"memoryCapacityBytes":    15400210625,
+				"storageUsageBytes":      0,
+				"storageCapacityBytes":   0,
+				"nodeTotal":              1,
+				"nodeReadyTotal":         1,
+				"clusterTotal":           1,
+				"namespaceTotal":         10,
+				"podTotal":               52,
+				"runningPodTotal":        51,
+			},
+		},
 	}
 }
 
@@ -967,7 +999,7 @@ func listClustersExample() map[string]any {
 }
 
 func listNodesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 1, "items": []map[string]any{{"fleet": "fleet-28", "node": "i-bthds8e2", "cluster": "host", "nodeRole": "worker", "ready": true}}}
+	return map[string]any{"status": "healthy", "total": 1, "items": []map[string]any{{"fleet": "fleet-28", "node": "i-bthds8e2", "cluster": "host", "nodeRoles": []string{"worker"}, "ready": true}}}
 }
 
 func nodeSummaryExample() map[string]any {
@@ -975,7 +1007,7 @@ func nodeSummaryExample() map[string]any {
 		"status":                 "healthy",
 		"node":                   "i-bthds8e2",
 		"cluster":                "host",
-		"nodeRole":               "worker",
+		"nodeRoles":              []string{"worker"},
 		"ready":                  true,
 		"cpuUsageCores":          0.4323,
 		"cpuAllocatableCores":    7.6,

@@ -35,6 +35,16 @@ type Query struct {
 
 const namespaceWorkspaceLabels = `max by (cluster, namespace, label_kubesphere_io_workspace) (kube_namespace_labels{label_kubesphere_io_workspace!=""})`
 
+// nodeRoleMap derives a node_role label for every node.
+// All explicit kube_node_role values are preserved, so a node with multiple
+// roles (e.g. control-plane and worker) produces one series per role.
+// Nodes without any role label default to worker.
+const nodeRoleMap = `(
+  max by (cluster, node, node_role) (label_replace(kube_node_role, "node_role", "$1", "role", "(.+)"))
+  or
+  label_replace(max by (cluster, node) (kube_node_info) unless on (cluster, node) max by (cluster, node) (kube_node_role), "node_role", "worker", "", "")
+)`
+
 // DefaultMetricGroups returns the phase-1 fixed query set.
 func DefaultMetricGroups() []MetricGroup {
 	return []MetricGroup{
@@ -82,13 +92,13 @@ func DefaultMetricGroups() []MetricGroup {
 		{
 			Name: "node_summary",
 			Queries: []Query{
-				{Name: "global_node_cpu_usage_cores", Expr: "label_replace(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_cpu_allocatable_cores", Expr: "max(kube_node_status_allocatable{resource=\"cpu\"}) by (cluster,node)", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_memory_usage_bytes", Expr: "label_replace(sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_memory_allocatable_bytes", Expr: "max(kube_node_status_allocatable{resource=\"memory\"}) by (cluster,node)", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_pod_total", Expr: "count(kube_pod_info) by (cluster,node)", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_pod_capacity", Expr: "sum(kube_node_status_capacity{resource=\"pods\"}) by (cluster,node)", RequiredLabels: []string{"fleet", "cluster", "node"}},
-				{Name: "global_node_ready", Expr: "kube_node_status_condition{condition=\"Ready\",status=\"true\"}", RequiredLabels: []string{"fleet", "cluster", "node"}},
+				{Name: "global_node_cpu_usage_cores", Expr: "label_replace(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\") * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_cpu_allocatable_cores", Expr: "max(kube_node_status_allocatable{resource=\"cpu\"}) by (cluster,node) * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_memory_usage_bytes", Expr: "label_replace(sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\") * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_memory_allocatable_bytes", Expr: "max(kube_node_status_allocatable{resource=\"memory\"}) by (cluster,node) * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_pod_total", Expr: "count(kube_pod_info) by (cluster,node) * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_pod_capacity", Expr: "sum(kube_node_status_capacity{resource=\"pods\"}) by (cluster,node) * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
+				{Name: "global_node_ready", Expr: "kube_node_status_condition{condition=\"Ready\",status=\"true\"} * on (cluster, node) group_left(node_role) " + nodeRoleMap, RequiredLabels: []string{"fleet", "cluster", "node", "node_role"}},
 			},
 		},
 		{

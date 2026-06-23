@@ -646,7 +646,9 @@
                       "cluster": "host",
                       "fleet": "fleet-28",
                       "node": "i-bthds8e2",
-                      "nodeRole": "worker",
+                      "nodeRoles": [
+                        "worker"
+                      ],
                       "ready": true
                     }
                   ],
@@ -697,7 +699,23 @@
                   "cronJobTotal": 3,
                   "daemonSetTotal": 3,
                   "deploymentTotal": 18,
-                  "fleet": "all-fleets",
+                  "fleets": [
+                    {
+                      "clusterTotal": 1,
+                      "cpuCapacityCores": 7.6,
+                      "cpuUsageCores": 0.4323,
+                      "memoryCapacityBytes": 15400210625,
+                      "memoryUsageBytes": 4252766208,
+                      "name": "all-fleets",
+                      "namespaceTotal": 10,
+                      "nodeReadyTotal": 1,
+                      "nodeTotal": 1,
+                      "podTotal": 52,
+                      "runningPodTotal": 51,
+                      "storageCapacityBytes": 0,
+                      "storageUsageBytes": 0
+                    }
+                  ],
                   "jobTotal": 192,
                   "memoryCapacityBytes": 15400210625,
                   "memoryUsageBytes": 4252766208,
@@ -1801,6 +1819,12 @@
             "example": 18,
             "type": "number"
           },
+          "fleets": {
+            "items": {
+              "$ref": "#/components/schemas/FleetStats"
+            },
+            "type": "array"
+          },
           "jobTotal": {
             "description": "Job count.",
             "example": 192,
@@ -1909,7 +1933,90 @@
           "clusterTotal",
           "podTotal",
           "runningPodTotal",
-          "podPhases"
+          "podPhases",
+          "fleets"
+        ],
+        "type": "object"
+      },
+      "FleetStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "name": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "nodeTotal",
+          "nodeReadyTotal",
+          "clusterTotal",
+          "podTotal",
+          "runningPodTotal"
         ],
         "type": "object"
       },
@@ -2402,10 +2509,13 @@
             "example": "i-bthds8e2",
             "type": "string"
           },
-          "nodeRole": {
-            "description": "Node role.",
-            "example": "worker",
-            "type": "string"
+          "nodeRoles": {
+            "items": {
+              "description": "Node role.",
+              "example": "worker",
+              "type": "string"
+            },
+            "type": "array"
           },
           "podCapacity": {
             "description": "Pod capacity.",

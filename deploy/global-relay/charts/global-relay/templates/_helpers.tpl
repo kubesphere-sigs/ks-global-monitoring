@@ -164,17 +164,18 @@ The fleet label is injected statically for all emitted summary metrics.
 ) }}
 {{- end }}
 {{- if or (not $enabledGroups) (has "node_summary" $enabledGroups) }}
+{{- $nodeRoleMap := "(\n  max by (cluster, node, node_role) (label_replace(kube_node_role, \"node_role\", \"$1\", \"role\", \"(.+)\"))\n  or\n  label_replace(max by (cluster, node) (kube_node_info) unless on (cluster, node) max by (cluster, node) (kube_node_role), \"node_role\", \"worker\", \"\", \"\")\n)" -}}
 {{- $groups = append $groups (dict
   "name" "node_summary"
   "interval" .Values.config.evaluationInterval
   "rules" (list
-    (dict "record" "global_node_cpu_usage_cores" "expr" "label_replace(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_cpu_allocatable_cores" "expr" "max(kube_node_status_allocatable{resource=\"cpu\"}) by (cluster,node)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_memory_usage_bytes" "expr" "label_replace(sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\")" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_memory_allocatable_bytes" "expr" "max(kube_node_status_allocatable{resource=\"memory\"}) by (cluster,node)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_pod_total" "expr" "count(kube_pod_info) by (cluster,node)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_pod_capacity" "expr" "sum(kube_node_status_capacity{resource=\"pods\"}) by (cluster,node)" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_node_ready" "expr" "kube_node_status_condition{condition=\"Ready\",status=\"true\"}" "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_cpu_usage_cores" "expr" (printf "label_replace(sum(irate(node_cpu_seconds_total{mode!=\"idle\",mode!=\"iowait\"}[5m])) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\") * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_cpu_allocatable_cores" "expr" (printf "max(kube_node_status_allocatable{resource=\"cpu\"}) by (cluster,node) * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_memory_usage_bytes" "expr" (printf "label_replace(sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) by (cluster,instance), \"node\", \"$1\", \"instance\", \"([^:]+)(?::.*)?\") * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_memory_allocatable_bytes" "expr" (printf "max(kube_node_status_allocatable{resource=\"memory\"}) by (cluster,node) * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_pod_total" "expr" (printf "count(kube_pod_info) by (cluster,node) * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_pod_capacity" "expr" (printf "sum(kube_node_status_capacity{resource=\"pods\"}) by (cluster,node) * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
+    (dict "record" "global_node_ready" "expr" (printf "kube_node_status_condition{condition=\"Ready\",status=\"true\"} * on (cluster, node) group_left(node_role) %s" $nodeRoleMap) "labels" (dict "fleet" $fleet))
   )
 ) }}
 {{- end }}

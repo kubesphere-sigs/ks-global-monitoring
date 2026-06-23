@@ -23,13 +23,15 @@ Do not re-open these decisions unless the user explicitly changes requirements:
 
 - Phase 1 only targets monitoring panels and summary views.
 - Multi-cluster Regions must enable KubeSphere global monitoring.
-- Region Adapter depends on the Region unified monitoring query layer.
+- **Global Relay is the primary Region-to-Global summary-metrics delivery path.**
+- Region Adapter remains a supported alternative (backup) path and depends on the Region unified monitoring query layer.
 - Region unified monitoring on Host is treated primarily as a query frontend, not assumed to own final raw-metric storage.
-- Region Adapter is a thin Go service.
-- Region Adapter exposes summary metrics through `/metrics`.
-- Phase-1 default path is Adapter-side fixed PromQL queries against the Region unified monitoring query layer.
-- Existing Vector Aggregator scrapes the adapter through plugin-provided Secret configuration.
-- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus.
+- Global Relay is a Ruler-based recording-rule service that evaluates fixed PromQL and remote_writes results to Global Prometheus.
+- Region Adapter is a thin Go service (alternative path).
+- Region Adapter exposes summary metrics through `/metrics` (alternative path only).
+- Phase-1 default path is Global Relay recording rules against the Region unified monitoring query layer.
+- The Vector Aggregator scrape path is used only when the Region Adapter alternative is active.
+- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus (alternative path only).
 - Global Prometheus is the only metrics receiver.
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
@@ -76,15 +78,31 @@ The current platform already has Vector-based data pipeline capability.
 
 For the selected phase-1 monitoring design:
 
-- existing Vector Aggregator is reused as the Region-to-Global summary-metrics delivery path
-- this is done by providing plugin-owned Secret configuration
+- **Global Relay is the default Region-to-Global summary-metrics delivery path.**
+- Global Relay runs as a per-Region Ruler deployment and remote_writes results to Global Prometheus.
+- The existing Vector Aggregator path is retained only as a fallback for the Region Adapter alternative.
+- When the Region Adapter alternative is used, existing Vector Aggregator is reused through plugin-owned Secret configuration.
 - existing Vector plugins are not modified
 
 ## Required Deliverables
 
 The current expected deliverables are:
 
-### Region Side
+### Region Side (Primary)
+
+- a new Global Relay implemented as a per-Region Ruler deployment
+- a deployable plugin package for Global Relay
+
+Global Relay should:
+
+- depend on Region unified monitoring query capability
+- evaluate phase-1 fixed recording rules to produce `global_*` summary metrics
+- remote_write results to Global Prometheus
+- provide only phase-1 used-resource and aggregated monitoring data
+- inject per-Region identity (e.g. `region` label) through rendered rule files
+- expose runtime metrics so Region health and freshness remain observable
+
+### Region Side (Alternative)
 
 - a new Region Adapter implemented as a Go program
 - a deployable plugin package for the Region Adapter
@@ -112,13 +130,17 @@ The Global deployment chart should include at least:
 
 When planning implementation work, assume the project splits into these workstreams:
 
-1. Region Adapter Go program
-2. Region Adapter plugin packaging and deployment
-3. Global API Server implementation
-4. Global Helm chart and deployment assets
-5. Integration validation across Vector scrape, Remote Write, and Global query paths
+1. Global Relay implementation and recording-rule set
+2. Global Relay plugin packaging and deployment
+3. Global Relay-to-Global Prometheus remote_write integration and validation
+4. Global API Server implementation
+5. Global Helm chart and deployment assets
+6. Region Adapter Go program (alternative path)
+7. Region Adapter plugin packaging and deployment (alternative path)
+8. Integration validation across Global Relay, Remote Write, and Global query paths
+9. Compatibility validation between Global Relay output and the existing Region Adapter output
 
-Agents should plan against these deliverables instead of re-deriving scope from the architecture discussion.
+Agents should treat Global Relay as the primary path and the Region Adapter as a supported alternative. Plan against these deliverables instead of re-deriving scope from the architecture discussion.
 
 ## Document Ownership Rules
 
@@ -135,8 +157,9 @@ When updating information:
 
 Prefer these principles:
 
-- keep Region Adapter thin
-- keep aggregation in Region global monitoring query results and Adapter-side fixed PromQL
+- keep Global Relay as the primary path for producing `global_*` summary metrics
+- keep aggregation in Region global monitoring query results and Global Relay recording rules
+- keep Region Adapter thin when the alternative path is needed
 - avoid adding custom ingestion logic to Global API Server
 - avoid high-cardinality labels
 - keep Global as a cross-Region summary plane
@@ -156,11 +179,12 @@ This project is developed against public Go module sources, not offline delivery
 
 Unless requirements change, prefer the following technical direction:
 
-- implement Region Adapter as a small Go service
+- implement Global Relay as a per-Region Ruler-based recording-rule service
 - use Region global monitoring as the required query backend for multi-cluster Regions
 - treat Region global monitoring primarily as a unified query layer
-- use Adapter-side fixed PromQL queries as the default metric production path
-- use existing Vector Aggregator Secret-based extension for scrape and Remote Write delivery
+- use Global Relay recording rules as the default metric production path
+- keep Region Adapter as a small Go service for the alternative path only
+- use existing Vector Aggregator Secret-based extension for scrape and Remote Write delivery only when Region Adapter is active
 - keep Global Prometheus as the only metrics receiver
 - keep Global API Server as a query-only layer
 - follow existing KubeSphere extension and plugin patterns from the monitoring repositories where possible
@@ -172,10 +196,13 @@ Do not introduce a new custom ingestion pipeline into Global API Server unless t
 At minimum, future implementation work should include:
 
 - unit tests for config loading, query mapping, transformation, and label normalization
-- integration tests for adapter `/metrics` exposure
-- integration validation for Vector Aggregator scrape and Remote Write delivery to Global Prometheus
+- integration tests for Global Relay recording-rule evaluation and remote_write output
+- integration tests for adapter `/metrics` exposure (alternative path only)
+- integration validation for Global Relay remote_write delivery to Global Prometheus
+- integration validation for Vector Aggregator scrape and Remote Write delivery to Global Prometheus (alternative path only)
 - query validation for Region overview, rankings, control plane summaries, and workspace or namespace usage
 - data consistency checks between Region source queries and Global query results
+- compatibility checks between Global Relay output and existing Region Adapter output when both paths are maintained
 
 If a change affects metric names, labels, or summary semantics, update tests or validation steps accordingly.
 
@@ -183,7 +210,8 @@ If a change affects metric names, labels, or summary semantics, update tests or 
 
 Any implementation or change should preserve these operational checks:
 
-- adapter health must be observable
+- Global Relay health must be observable (Ruler runtime and evaluation metrics)
+- Region Adapter health must remain observable when the alternative path is active
 - data freshness must be observable
 - Remote Write delivery health must be observable
 - required labels such as `region` and `cluster` must remain stable
@@ -212,6 +240,8 @@ Before changing the design, check whether the new requirement affects:
 
 - phase-1 scope
 - the dependency on KubeSphere global monitoring
+- the Global Relay primary delivery model
+- the Region Adapter alternative delivery model
 - the Remote Write delivery model
 - the Global API/query-only boundary
 

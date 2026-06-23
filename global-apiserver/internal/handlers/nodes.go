@@ -10,18 +10,18 @@ import (
 
 // NodeItem is the response shape for /nodes.
 type NodeItem struct {
-	Fleet                  string  `json:"fleet"`
-	Node                   string  `json:"node"`
-	Cluster                string  `json:"cluster"`
-	NodeRole               string  `json:"nodeRole"`
-	Ready                  bool    `json:"ready"`
-	CPUUsageCores          float64 `json:"cpuUsageCores"`
-	CPUAllocatableCores    float64 `json:"cpuAllocatableCores"`
-	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
-	MemoryAllocatableBytes float64 `json:"memoryAllocatableBytes"`
-	PodTotal               float64 `json:"podTotal"`
-	PodCapacity            float64 `json:"podCapacity"`
-	UpdatedAt              int64   `json:"updatedAt"`
+	Fleet                  string   `json:"fleet"`
+	Node                   string   `json:"node"`
+	Cluster                string   `json:"cluster"`
+	NodeRoles              []string `json:"nodeRoles"`
+	Ready                  bool     `json:"ready"`
+	CPUUsageCores          float64  `json:"cpuUsageCores"`
+	CPUAllocatableCores    float64  `json:"cpuAllocatableCores"`
+	MemoryUsageBytes       float64  `json:"memoryUsageBytes"`
+	MemoryAllocatableBytes float64  `json:"memoryAllocatableBytes"`
+	PodTotal               float64  `json:"podTotal"`
+	PodCapacity            float64  `json:"podCapacity"`
+	UpdatedAt              int64    `json:"updatedAt"`
 }
 
 // ListNodesResponse is the response for /nodes.
@@ -48,6 +48,7 @@ func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 	}
 
 	items := make(map[string]*NodeItem)
+	roles := make(map[string]map[string]struct{})
 	var lastErr error
 	for metric, setter := range metricMap {
 		expr := fmt.Sprintf("sum by (fleet, cluster, node, node_role) (%s%s)", metric, matchers(selector))
@@ -75,12 +76,24 @@ func (h *Handlers) ListNodes(w http.ResponseWriter, r *http.Request) {
 					Fleet:     fleet,
 					Node:      node,
 					Cluster:   cluster,
-					NodeRole:  s.Metric["node_role"],
 					UpdatedAt: base.UpdatedAt,
 				}
+				roles[key] = make(map[string]struct{})
+			}
+			if role := s.Metric["node_role"]; role != "" {
+				roles[key][role] = struct{}{}
 			}
 			setter(items[key], s.Value)
 		}
+	}
+
+	for key, item := range items {
+		roleSet := roles[key]
+		item.NodeRoles = make([]string, 0, len(roleSet))
+		for role := range roleSet {
+			item.NodeRoles = append(item.NodeRoles, role)
+		}
+		sort.Strings(item.NodeRoles)
 	}
 
 	result := make([]NodeItem, 0, len(items))
