@@ -216,6 +216,45 @@ func TestListNodes_UsesQuerySelectors(t *testing.T) {
 	assert.Equal(t, 1.5, resp.Items[0].CPUUsageCores)
 }
 
+func TestListClusters_ReturnsRequestsLimitsAndDisk(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster, zone) (global_cluster_cpu_usage_cores{fleet="fleet-a"})`:       {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 2}},
+			`sum by (fleet, cluster, zone) (global_cluster_cpu_requests_cores{fleet="fleet-a"})`:    {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 4}},
+			`sum by (fleet, cluster, zone) (global_cluster_cpu_limits_cores{fleet="fleet-a"})`:      {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 6}},
+			`sum by (fleet, cluster, zone) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})`:    {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 8}},
+			`sum by (fleet, cluster, zone) (global_cluster_memory_usage_bytes{fleet="fleet-a"})`:    {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 10}},
+			`sum by (fleet, cluster, zone) (global_cluster_memory_requests_bytes{fleet="fleet-a"})`: {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 20}},
+			`sum by (fleet, cluster, zone) (global_cluster_memory_limits_bytes{fleet="fleet-a"})`:   {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 40}},
+			`sum by (fleet, cluster, zone) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})`: {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 80}},
+			`sum by (fleet, cluster, zone) (global_cluster_disk_used_bytes{fleet="fleet-a"})`:       {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 25}},
+			`sum by (fleet, cluster, zone) (global_cluster_disk_capacity_bytes{fleet="fleet-a"})`:   {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 100}},
+			`sum by (fleet, cluster, zone) (global_cluster_node_total{fleet="fleet-a"})`:            {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 3}},
+			`sum by (fleet, cluster, zone) (global_cluster_node_ready_total{fleet="fleet-a"})`:      {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 3}},
+			`sum by (fleet, cluster, zone) (global_cluster_pod_total{fleet="fleet-a"})`:             {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 50}},
+			`sum by (fleet, cluster, zone) (global_cluster_pod_capacity{fleet="fleet-a"})`:          {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 100}},
+			`sum by (fleet, cluster, zone) (global_cluster_running_pod_total{fleet="fleet-a"})`:     {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 45}},
+			`sum by (fleet, cluster, zone) (global_cluster_workload_total{fleet="fleet-a"})`:        {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1"}, Value: 7}},
+			`sum by (fleet, cluster, zone, phase) (global_pod_phase{fleet="fleet-a"})`:              {{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "zone": "z1", "phase": "Running"}, Value: 45}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/clusters?fleets=fleet-a", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListClusters(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListClustersResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, 50.0, resp.Items[0].PodTotal)
+	assert.Equal(t, 50.0, resp.Items[0].CPURequestPercent)
+	assert.Equal(t, 75.0, resp.Items[0].CPULimitPercent)
+	assert.Equal(t, 25.0, resp.Items[0].DiskUsagePercent)
+	assert.Equal(t, 50.0, resp.Items[0].PodUsagePercent)
+}
+
 func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
@@ -223,10 +262,28 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1.5},
 			},
+			`sum by (fleet, workspace) (global_workspace_cpu_requests_cores{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 2.5},
+			},
+			`sum by (fleet, workspace) (global_workspace_cpu_limits_cores{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 5},
+			},
 			`sum by (fleet, workspace) (global_workspace_memory_used_bytes{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1000},
 			},
+			`sum by (fleet, workspace) (global_workspace_memory_requests_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 2000},
+			},
+			`sum by (fleet, workspace) (global_workspace_memory_limits_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 4000},
+			},
 			`sum by (fleet, workspace) (global_workspace_storage_used_bytes{workspace="ws1"})`: {},
+			`sum by (fleet, workspace) (global_workspace_pvc_requested_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 3000},
+			},
+			`sum by (fleet, workspace) (global_workspace_pvc_used_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1500},
+			},
 			`sum by (fleet, workspace) (global_workspace_pod_total{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 10},
 			},
@@ -238,6 +295,27 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 			},
 			`sum by (fleet, workspace) (global_workspace_namespace_total{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 2},
+			},
+			`sum by (fleet, workspace) (global_workspace_deployment_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 3},
+			},
+			`sum by (fleet, workspace) (global_workspace_statefulset_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1},
+			},
+			`sum by (fleet, workspace) (global_workspace_daemonset_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 1},
+			},
+			`sum by (fleet, workspace) (global_workspace_job_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 7},
+			},
+			`sum by (fleet, workspace) (global_workspace_cronjob_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 2},
+			},
+			`sum by (fleet, workspace) (global_workspace_service_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 4},
+			},
+			`sum by (fleet, workspace) (global_workspace_ingress_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 6},
 			},
 			`sum by (fleet, workspace, phase) (global_pod_phase{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "phase": "Running"}, Value: 8},
@@ -256,4 +334,17 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	require.Len(t, resp.Items, 1)
 	assert.Equal(t, "ws1", resp.Items[0].Workspace)
 	assert.Equal(t, 8.0, resp.Items[0].PodPhases["Running"])
+	assert.Equal(t, 2.5, resp.Items[0].CPURequestsCores)
+	assert.Equal(t, 5.0, resp.Items[0].CPULimitsCores)
+	assert.Equal(t, 2000.0, resp.Items[0].MemoryRequestsBytes)
+	assert.Equal(t, 4000.0, resp.Items[0].MemoryLimitsBytes)
+	assert.Equal(t, 3000.0, resp.Items[0].PVCRequestedBytes)
+	assert.Equal(t, 1500.0, resp.Items[0].PVCUsedBytes)
+	assert.Equal(t, 3.0, resp.Items[0].DeploymentTotal)
+	assert.Equal(t, 1.0, resp.Items[0].StatefulSetTotal)
+	assert.Equal(t, 1.0, resp.Items[0].DaemonSetTotal)
+	assert.Equal(t, 7.0, resp.Items[0].JobTotal)
+	assert.Equal(t, 2.0, resp.Items[0].CronJobTotal)
+	assert.Equal(t, 4.0, resp.Items[0].ServiceTotal)
+	assert.Equal(t, 6.0, resp.Items[0].RouteTotal)
 }

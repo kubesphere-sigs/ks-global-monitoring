@@ -10,17 +10,30 @@ import (
 
 // WorkspaceItem is the response item for /workspaces.
 type WorkspaceItem struct {
-	Fleet            string             `json:"fleet"`
-	Workspace        string             `json:"workspace"`
-	CPUUsedCores     float64            `json:"cpuUsedCores"`
-	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
-	StorageUsedBytes float64            `json:"storageUsedBytes"`
-	PodTotal         float64            `json:"podTotal"`
-	RunningPodTotal  float64            `json:"runningPodTotal"`
-	PodPhases        map[string]float64 `json:"podPhases"`
-	WorkloadTotal    float64            `json:"workloadTotal"`
-	NamespaceTotal   float64            `json:"namespaceTotal"`
-	UpdatedAt        int64              `json:"updatedAt"`
+	Fleet               string             `json:"fleet"`
+	Workspace           string             `json:"workspace"`
+	CPUUsedCores        float64            `json:"cpuUsedCores"`
+	CPURequestsCores    float64            `json:"cpuRequestsCores"`
+	CPULimitsCores      float64            `json:"cpuLimitsCores"`
+	MemoryUsedBytes     float64            `json:"memoryUsedBytes"`
+	MemoryRequestsBytes float64            `json:"memoryRequestsBytes"`
+	MemoryLimitsBytes   float64            `json:"memoryLimitsBytes"`
+	StorageUsedBytes    float64            `json:"storageUsedBytes"`
+	PVCRequestedBytes   float64            `json:"pvcRequestedBytes"`
+	PVCUsedBytes        float64            `json:"pvcUsedBytes"`
+	PodTotal            float64            `json:"podTotal"`
+	RunningPodTotal     float64            `json:"runningPodTotal"`
+	PodPhases           map[string]float64 `json:"podPhases"`
+	WorkloadTotal       float64            `json:"workloadTotal"`
+	NamespaceTotal      float64            `json:"namespaceTotal"`
+	DeploymentTotal     float64            `json:"deploymentTotal"`
+	StatefulSetTotal    float64            `json:"statefulSetTotal"`
+	DaemonSetTotal      float64            `json:"daemonSetTotal"`
+	JobTotal            float64            `json:"jobTotal"`
+	CronJobTotal        float64            `json:"cronJobTotal"`
+	ServiceTotal        float64            `json:"serviceTotal"`
+	RouteTotal          float64            `json:"routeTotal"`
+	UpdatedAt           int64              `json:"updatedAt"`
 }
 
 // ListWorkspacesResponse is the response for /workspaces.
@@ -37,13 +50,26 @@ func (h *Handlers) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	selector := selectorFromParams(parseParams(r))
 
 	metricMap := map[string]func(item *WorkspaceItem, v float64){
-		"global_workspace_cpu_used_cores":     func(item *WorkspaceItem, v float64) { item.CPUUsedCores = v },
-		"global_workspace_memory_used_bytes":  func(item *WorkspaceItem, v float64) { item.MemoryUsedBytes = v },
-		"global_workspace_storage_used_bytes": func(item *WorkspaceItem, v float64) { item.StorageUsedBytes = v },
-		"global_workspace_pod_total":          func(item *WorkspaceItem, v float64) { item.PodTotal = v },
-		"global_workspace_running_pod_total":  func(item *WorkspaceItem, v float64) { item.RunningPodTotal = v },
-		"global_workspace_workload_total":     func(item *WorkspaceItem, v float64) { item.WorkloadTotal = v },
-		"global_workspace_namespace_total":    func(item *WorkspaceItem, v float64) { item.NamespaceTotal = v },
+		"global_workspace_cpu_used_cores":        func(item *WorkspaceItem, v float64) { item.CPUUsedCores = v },
+		"global_workspace_cpu_requests_cores":    func(item *WorkspaceItem, v float64) { item.CPURequestsCores = v },
+		"global_workspace_cpu_limits_cores":      func(item *WorkspaceItem, v float64) { item.CPULimitsCores = v },
+		"global_workspace_memory_used_bytes":     func(item *WorkspaceItem, v float64) { item.MemoryUsedBytes = v },
+		"global_workspace_memory_requests_bytes": func(item *WorkspaceItem, v float64) { item.MemoryRequestsBytes = v },
+		"global_workspace_memory_limits_bytes":   func(item *WorkspaceItem, v float64) { item.MemoryLimitsBytes = v },
+		"global_workspace_storage_used_bytes":    func(item *WorkspaceItem, v float64) { item.StorageUsedBytes = v },
+		"global_workspace_pvc_requested_bytes":   func(item *WorkspaceItem, v float64) { item.PVCRequestedBytes = v },
+		"global_workspace_pvc_used_bytes":        func(item *WorkspaceItem, v float64) { item.PVCUsedBytes = v },
+		"global_workspace_pod_total":             func(item *WorkspaceItem, v float64) { item.PodTotal = v },
+		"global_workspace_running_pod_total":     func(item *WorkspaceItem, v float64) { item.RunningPodTotal = v },
+		"global_workspace_workload_total":        func(item *WorkspaceItem, v float64) { item.WorkloadTotal = v },
+		"global_workspace_namespace_total":       func(item *WorkspaceItem, v float64) { item.NamespaceTotal = v },
+		"global_workspace_deployment_total":      func(item *WorkspaceItem, v float64) { item.DeploymentTotal = v },
+		"global_workspace_statefulset_total":     func(item *WorkspaceItem, v float64) { item.StatefulSetTotal = v },
+		"global_workspace_daemonset_total":       func(item *WorkspaceItem, v float64) { item.DaemonSetTotal = v },
+		"global_workspace_job_total":             func(item *WorkspaceItem, v float64) { item.JobTotal = v },
+		"global_workspace_cronjob_total":         func(item *WorkspaceItem, v float64) { item.CronJobTotal = v },
+		"global_workspace_service_total":         func(item *WorkspaceItem, v float64) { item.ServiceTotal = v },
+		"global_workspace_ingress_total":         func(item *WorkspaceItem, v float64) { item.RouteTotal = v },
 	}
 
 	items := make(map[string]*WorkspaceItem)

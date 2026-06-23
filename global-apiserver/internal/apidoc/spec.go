@@ -517,18 +517,31 @@ func schemaComponents() map[string]any {
 		}, "fleet", "zone"),
 		"ListZonesResponse": listResponse("ZoneItem"),
 		"ClusterItem": obj(map[string]any{
-			"fleet":               strSchema("Fleet name.", "fleet-28"),
-			"cluster":             strSchema("Cluster name.", "host"),
-			"zone":                strSchema("Zone name.", "host"),
-			"status":              strSchema("Logical cluster status.", "healthy"),
-			"cpuUsageCores":       numSchema("CPU usage.", 0.4323),
-			"cpuCapacityCores":    numSchema("CPU capacity.", 7.6),
-			"memoryUsageBytes":    numSchema("Memory usage.", 4252766208),
-			"memoryCapacityBytes": numSchema("Memory capacity.", 15400210625),
-			"nodeTotal":           numSchema("Node count.", 1),
-			"nodeReadyTotal":      numSchema("Ready node count.", 1),
-			"podTotal":            numSchema("Pod count.", 52),
-			"runningPodTotal":     numSchema("Running pod count.", 51),
+			"fleet":                strSchema("Fleet name.", "fleet-28"),
+			"cluster":              strSchema("Cluster name.", "host"),
+			"zone":                 strSchema("Zone name.", "host"),
+			"status":               strSchema("Logical cluster status.", "healthy"),
+			"cpuUsageCores":        numSchema("CPU usage.", 0.4323),
+			"cpuRequestsCores":     numSchema("CPU requests.", 3.9),
+			"cpuLimitsCores":       numSchema("CPU limits.", 8.1),
+			"cpuCapacityCores":     numSchema("CPU capacity.", 7.6),
+			"cpuRequestPercent":    numSchema("CPU requests as a percentage of capacity.", 51.31),
+			"cpuLimitPercent":      numSchema("CPU limits as a percentage of capacity.", 106.57),
+			"memoryUsageBytes":     numSchema("Memory usage.", 4252766208),
+			"memoryRequestsBytes":  numSchema("Memory requests.", 8589934592),
+			"memoryLimitsBytes":    numSchema("Memory limits.", 17179869184),
+			"memoryCapacityBytes":  numSchema("Memory capacity.", 15400210625),
+			"memoryRequestPercent": numSchema("Memory requests as a percentage of capacity.", 55.78),
+			"memoryLimitPercent":   numSchema("Memory limits as a percentage of capacity.", 111.56),
+			"diskUsedBytes":        numSchema("Node filesystem used bytes aggregated by cluster.", 22972657664),
+			"diskCapacityBytes":    numSchema("Node filesystem capacity bytes aggregated by cluster.", 158342787072),
+			"diskUsagePercent":     numSchema("Disk used as a percentage of capacity.", 14.51),
+			"nodeTotal":            numSchema("Node count.", 1),
+			"nodeReadyTotal":       numSchema("Ready node count.", 1),
+			"podTotal":             numSchema("Pod count.", 52),
+			"podCapacity":          numSchema("Pod capacity.", 110),
+			"podUsagePercent":      numSchema("Pod usage as a percentage of capacity.", 47.27),
+			"runningPodTotal":      numSchema("Running pod count.", 51),
 			"podPhases": map[string]any{
 				"type":                 "object",
 				"additionalProperties": map[string]any{"type": "number"},
@@ -590,34 +603,53 @@ func schemaComponents() map[string]any {
 			"items":     arraySchema(ref("#/components/schemas/RankingItem")),
 		}, "status", "scope", "metric", "items"),
 		"WorkspaceItem": obj(map[string]any{
-			"fleet":            strSchema("Fleet name.", "fleet-28"),
-			"workspace":        strSchema("Workspace name.", "system-workspace"),
-			"cpuUsedCores":     numSchema("Used CPU in cores.", 0.4323),
-			"memoryUsedBytes":  numSchema("Used memory in bytes.", 4252766208),
-			"storageUsedBytes": numSchema("Used storage in bytes.", 0),
-			"podTotal":         numSchema("Pod count.", 52),
-			"runningPodTotal":  numSchema("Running pod count.", 51),
+			"fleet":               strSchema("Fleet name.", "fleet-28"),
+			"workspace":           strSchema("Workspace name.", "system-workspace"),
+			"cpuUsedCores":        numSchema("Used CPU in cores.", 0.4323),
+			"cpuRequestsCores":    numSchema("Requested CPU in cores.", 3.9),
+			"cpuLimitsCores":      numSchema("CPU limits in cores.", 8.1),
+			"memoryUsedBytes":     numSchema("Used memory in bytes.", 4252766208),
+			"memoryRequestsBytes": numSchema("Requested memory in bytes.", 8589934592),
+			"memoryLimitsBytes":   numSchema("Memory limits in bytes.", 17179869184),
+			"storageUsedBytes":    numSchema("PVC used bytes aggregated by workspace.", 74616664064),
+			"pvcRequestedBytes":   numSchema("PVC requested bytes aggregated by workspace.", 107374182400),
+			"pvcUsedBytes":        numSchema("PVC used bytes aggregated by workspace.", 74616664064),
+			"podTotal":            numSchema("Pod count.", 52),
+			"runningPodTotal":     numSchema("Running pod count.", 51),
 			"podPhases": map[string]any{
 				"type":                 "object",
 				"additionalProperties": map[string]any{"type": "number"},
 				"example":              map[string]any{"Running": 51, "Pending": 1},
 			},
-			"workloadTotal":  numSchema("Workload count.", 28),
-			"namespaceTotal": numSchema("Namespace count.", 10),
-			"updatedAt":      intSchema("Response timestamp.", 1782098089),
+			"workloadTotal":    numSchema("Deployment + StatefulSet + DaemonSet count.", 28),
+			"namespaceTotal":   numSchema("Namespace count.", 10),
+			"deploymentTotal":  numSchema("Deployment count.", 18),
+			"statefulSetTotal": numSchema("StatefulSet count.", 4),
+			"daemonSetTotal":   numSchema("DaemonSet count.", 3),
+			"jobTotal":         numSchema("Job count.", 192),
+			"cronJobTotal":     numSchema("CronJob count.", 3),
+			"serviceTotal":     numSchema("Service count.", 423),
+			"routeTotal":       numSchema("Application route count, backed by ingress info in phase 1.", 17),
+			"updatedAt":        intSchema("Response timestamp.", 1782098089),
 		}, "fleet", "workspace"),
 		"ListWorkspacesResponse": listResponseWithTotal("WorkspaceItem"),
 		"NamespaceItem": obj(map[string]any{
-			"fleet":            strSchema("Fleet name.", "fleet-28"),
-			"workspace":        strSchema("Workspace name.", "system-workspace"),
-			"namespace":        strSchema("Namespace name.", "kube-system"),
-			"cluster":          strSchema("Cluster name.", "host"),
-			"zone":             strSchema("Zone name.", "host"),
-			"cpuUsedCores":     numSchema("Used CPU.", 0.1),
-			"memoryUsedBytes":  numSchema("Used memory.", 123456789),
-			"storageUsedBytes": numSchema("Used storage.", 0),
-			"podTotal":         numSchema("Pod count.", 10),
-			"runningPodTotal":  numSchema("Running pod count.", 9),
+			"fleet":               strSchema("Fleet name.", "fleet-28"),
+			"workspace":           strSchema("Workspace name.", "system-workspace"),
+			"namespace":           strSchema("Namespace name.", "kube-system"),
+			"cluster":             strSchema("Cluster name.", "host"),
+			"zone":                strSchema("Zone name.", "host"),
+			"cpuUsedCores":        numSchema("Used CPU.", 0.1),
+			"cpuRequestsCores":    numSchema("Requested CPU.", 0.5),
+			"cpuLimitsCores":      numSchema("CPU limits.", 1),
+			"memoryUsedBytes":     numSchema("Used memory.", 123456789),
+			"memoryRequestsBytes": numSchema("Requested memory.", 536870912),
+			"memoryLimitsBytes":   numSchema("Memory limits.", 1073741824),
+			"storageUsedBytes":    numSchema("PVC used bytes.", 2147483648),
+			"pvcRequestedBytes":   numSchema("PVC requested bytes.", 4294967296),
+			"pvcUsedBytes":        numSchema("PVC used bytes.", 2147483648),
+			"podTotal":            numSchema("Pod count.", 10),
+			"runningPodTotal":     numSchema("Running pod count.", 9),
 			"podPhases": map[string]any{
 				"type":                 "object",
 				"additionalProperties": map[string]any{"type": "number"},
@@ -972,7 +1004,7 @@ func listZonesExample() map[string]any {
 }
 
 func listClustersExample() map[string]any {
-	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "cluster": "host", "zone": "host", "status": "healthy", "podTotal": 52}}}
+	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "cluster": "host", "zone": "host", "status": "healthy", "cpuUsageCores": 4.7, "cpuRequestsCores": 8.2, "cpuLimitsCores": 16, "cpuRequestPercent": 52.21, "memoryUsageBytes": 33715493273, "memoryRequestsBytes": 25769803776, "memoryLimitsBytes": 171798691840, "memoryRequestPercent": 54.76, "diskUsedBytes": 22972657664, "diskCapacityBytes": 158342787072, "diskUsagePercent": 14.51, "podTotal": 50, "podCapacity": 110, "podUsagePercent": 45.45}}}
 }
 
 func listNodesExample() map[string]any {
@@ -1020,11 +1052,34 @@ func rankingsExample() map[string]any {
 }
 
 func listWorkspacesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 1, "items": []map[string]any{{"fleet": "fleet-28", "workspace": "system-workspace", "cpuUsedCores": 0.4323, "namespaceTotal": 10, "podPhases": map[string]any{"Running": 51, "Pending": 1}}}}
+	return map[string]any{
+		"status": "healthy",
+		"total":  1,
+		"items": []map[string]any{{
+			"fleet":               "fleet-28",
+			"workspace":           "system-workspace",
+			"cpuUsedCores":        0.4323,
+			"cpuRequestsCores":    3.9,
+			"cpuLimitsCores":      8.1,
+			"memoryRequestsBytes": 8589934592,
+			"memoryLimitsBytes":   17179869184,
+			"pvcRequestedBytes":   107374182400,
+			"pvcUsedBytes":        74616664064,
+			"namespaceTotal":      10,
+			"deploymentTotal":     18,
+			"statefulSetTotal":    4,
+			"daemonSetTotal":      3,
+			"jobTotal":            192,
+			"cronJobTotal":        3,
+			"serviceTotal":        423,
+			"routeTotal":          17,
+			"podPhases":           map[string]any{"Running": 51, "Pending": 1},
+		}},
+	}
 }
 
 func listNamespacesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28", "podTotal": 10}}}
+	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "zone": "host", "fleet": "fleet-28", "cpuRequestsCores": 0.5, "cpuLimitsCores": 1, "memoryRequestsBytes": 536870912, "memoryLimitsBytes": 1073741824, "pvcRequestedBytes": 4294967296, "pvcUsedBytes": 2147483648, "podTotal": 10}}}
 }
 
 func listPodsExample() map[string]any {

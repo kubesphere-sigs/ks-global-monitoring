@@ -10,19 +10,25 @@ import (
 
 // NamespaceItem summarizes namespace usage grouped by fleet/workspace/namespace.
 type NamespaceItem struct {
-	Fleet            string             `json:"fleet"`
-	Workspace        string             `json:"workspace"`
-	Namespace        string             `json:"namespace"`
-	Cluster          string             `json:"cluster"`
-	Zone             string             `json:"zone"`
-	CPUUsedCores     float64            `json:"cpuUsedCores"`
-	MemoryUsedBytes  float64            `json:"memoryUsedBytes"`
-	StorageUsedBytes float64            `json:"storageUsedBytes"`
-	PodTotal         float64            `json:"podTotal"`
-	RunningPodTotal  float64            `json:"runningPodTotal"`
-	PodPhases        map[string]float64 `json:"podPhases"`
-	WorkloadTotal    float64            `json:"workloadTotal"`
-	UpdatedAt        int64              `json:"updatedAt"`
+	Fleet               string             `json:"fleet"`
+	Workspace           string             `json:"workspace"`
+	Namespace           string             `json:"namespace"`
+	Cluster             string             `json:"cluster"`
+	Zone                string             `json:"zone"`
+	CPUUsedCores        float64            `json:"cpuUsedCores"`
+	CPURequestsCores    float64            `json:"cpuRequestsCores"`
+	CPULimitsCores      float64            `json:"cpuLimitsCores"`
+	MemoryUsedBytes     float64            `json:"memoryUsedBytes"`
+	MemoryRequestsBytes float64            `json:"memoryRequestsBytes"`
+	MemoryLimitsBytes   float64            `json:"memoryLimitsBytes"`
+	StorageUsedBytes    float64            `json:"storageUsedBytes"`
+	PVCRequestedBytes   float64            `json:"pvcRequestedBytes"`
+	PVCUsedBytes        float64            `json:"pvcUsedBytes"`
+	PodTotal            float64            `json:"podTotal"`
+	RunningPodTotal     float64            `json:"runningPodTotal"`
+	PodPhases           map[string]float64 `json:"podPhases"`
+	WorkloadTotal       float64            `json:"workloadTotal"`
+	UpdatedAt           int64              `json:"updatedAt"`
 }
 
 // ListNamespacesResponse is the response for /namespaces.
@@ -66,16 +72,22 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	metricMap := map[string]func(item *NamespaceItem, v float64){
-		"global_namespace_cpu_used_cores":     func(item *NamespaceItem, v float64) { item.CPUUsedCores = v },
-		"global_namespace_memory_used_bytes":  func(item *NamespaceItem, v float64) { item.MemoryUsedBytes = v },
-		"global_namespace_storage_used_bytes": func(item *NamespaceItem, v float64) { item.StorageUsedBytes = v },
-		"global_namespace_pod_total":          func(item *NamespaceItem, v float64) { item.PodTotal = v },
-		"global_namespace_running_pod_total":  func(item *NamespaceItem, v float64) { item.RunningPodTotal = v },
-		"global_namespace_workload_total":     func(item *NamespaceItem, v float64) { item.WorkloadTotal = v },
+		"global_namespace_cpu_used_cores":        func(item *NamespaceItem, v float64) { item.CPUUsedCores = v },
+		"global_namespace_cpu_requests_cores":    func(item *NamespaceItem, v float64) { item.CPURequestsCores = v },
+		"global_namespace_cpu_limits_cores":      func(item *NamespaceItem, v float64) { item.CPULimitsCores = v },
+		"global_namespace_memory_used_bytes":     func(item *NamespaceItem, v float64) { item.MemoryUsedBytes = v },
+		"global_namespace_memory_requests_bytes": func(item *NamespaceItem, v float64) { item.MemoryRequestsBytes = v },
+		"global_namespace_memory_limits_bytes":   func(item *NamespaceItem, v float64) { item.MemoryLimitsBytes = v },
+		"global_namespace_storage_used_bytes":    func(item *NamespaceItem, v float64) { item.StorageUsedBytes = v },
+		"global_namespace_pvc_requested_bytes":   func(item *NamespaceItem, v float64) { item.PVCRequestedBytes = v },
+		"global_namespace_pvc_used_bytes":        func(item *NamespaceItem, v float64) { item.PVCUsedBytes = v },
+		"global_namespace_pod_total":             func(item *NamespaceItem, v float64) { item.PodTotal = v },
+		"global_namespace_running_pod_total":     func(item *NamespaceItem, v float64) { item.RunningPodTotal = v },
+		"global_namespace_workload_total":        func(item *NamespaceItem, v float64) { item.WorkloadTotal = v },
 	}
 
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (fleet, workspace, namespace) (%s%s)", metric, matchers(selector))
+		expr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace) (%s%s)", metric, matchers(selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -91,6 +103,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 					Fleet:     fallbackLabel(s.Metric["fleet"]),
 					Workspace: fallbackLabel(s.Metric["workspace"]),
 					Namespace: fallbackLabel(s.Metric["namespace"]),
+					Cluster:   fallbackLabel(s.Metric["cluster"]),
 					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
 				}
@@ -99,7 +112,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	phaseExpr := fmt.Sprintf("sum by (fleet, workspace, namespace, phase) (global_pod_phase%s)", matchers(selector))
+	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase%s)", matchers(selector))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {
@@ -113,6 +126,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 					Fleet:     fallbackLabel(s.Metric["fleet"]),
 					Workspace: fallbackLabel(s.Metric["workspace"]),
 					Namespace: fallbackLabel(s.Metric["namespace"]),
+					Cluster:   fallbackLabel(s.Metric["cluster"]),
 					PodPhases: make(map[string]float64),
 					UpdatedAt: base.UpdatedAt,
 				}
@@ -133,6 +147,9 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 		}
 		if result[i].Workspace != result[j].Workspace {
 			return result[i].Workspace < result[j].Workspace
+		}
+		if result[i].Cluster != result[j].Cluster {
+			return result[i].Cluster < result[j].Cluster
 		}
 		return result[i].Namespace < result[j].Namespace
 	})
@@ -155,11 +172,12 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 func namespaceKey(labels map[string]string) string {
 	fleet := labels["fleet"]
 	workspace := labels["workspace"]
+	cluster := labels["cluster"]
 	namespace := labels["namespace"]
-	if fleet == "" || workspace == "" || namespace == "" {
+	if fleet == "" || workspace == "" || cluster == "" || namespace == "" {
 		return ""
 	}
-	return fleet + "/" + workspace + "/" + namespace
+	return fleet + "/" + workspace + "/" + cluster + "/" + namespace
 }
 
 func fallbackLabel(v string) string {

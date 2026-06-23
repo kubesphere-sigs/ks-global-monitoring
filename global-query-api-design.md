@@ -40,7 +40,7 @@ Rules:
 - omitting a selector means that dimension is not filtered
 - multi-value selectors are comma-separated
 - the server normalizes selectors by trimming blanks, de-duplicating, and sorting
-- namespace identity remains `fleet + workspace + namespace`; same namespace names in different fleets are not auto-merged
+- namespace identity remains `fleet + workspace + cluster + namespace`; same namespace names in different clusters or fleets are not auto-merged
 
 ## 4. API Surface
 
@@ -148,6 +148,13 @@ Returns workspace usage summaries grouped by:
 
 - `fleet + workspace`
 
+Workspace summaries include both resource usage and object-count fields needed
+for workspace overview cards, including namespace, pod, deployment,
+statefulset, daemonset, job, cronjob, service, and route totals. In phase 1,
+`routeTotal` is backed by ingress info metrics. Workspace storage uses PVC
+semantics: `storageUsedBytes` and `pvcUsedBytes` are backed by PVC used bytes,
+and `pvcRequestedBytes` is backed by PVC requested bytes.
+
 Typical use:
 
 - `/workspaces?fleets=f1,f2`
@@ -159,13 +166,18 @@ Typical use:
 
 Returns namespace usage summaries grouped by:
 
-- `fleet + workspace + namespace`
+- `fleet + workspace + cluster + namespace`
 
 Typical use:
 
 - `/namespaces?fleets=f1`
 - `/namespaces?fleets=f1&workspaces=ws1`
 - `/namespaces?fleets=f1&workspaces=ws1&namespaces=ns1,ns2`
+
+Namespace summaries include CPU and memory usage, requests, and limits, plus
+PVC requested/used bytes. Namespace ingress and egress traffic are not part of
+phase 1 because the current Region query layer does not provide a stable
+namespace-level traffic source.
 
 ### 5.10 Resource Lists
 

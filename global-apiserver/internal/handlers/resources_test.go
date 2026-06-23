@@ -17,19 +17,27 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 			"global_namespace_info": {
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws2", "namespace": "ns3"}, Value: 1},
 			},
 			`global_namespace_info{workspace="ws1"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "ns2"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
 			},
-			"sum by (fleet, workspace, namespace) (global_namespace_cpu_used_cores)":     {},
-			"sum by (fleet, workspace, namespace) (global_namespace_memory_used_bytes)":  {},
-			"sum by (fleet, workspace, namespace) (global_namespace_storage_used_bytes)": {},
-			"sum by (fleet, workspace, namespace) (global_namespace_pod_total)":          {},
-			"sum by (fleet, workspace, namespace) (global_namespace_running_pod_total)":  {},
-			"sum by (fleet, workspace, namespace) (global_namespace_workload_total)":     {},
-			"sum by (fleet, workspace, namespace, phase) (global_pod_phase)":             {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores)":        {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores)":    {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_limits_cores)":      {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)":     {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)": {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)":   {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)":    {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)":   {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)":        {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total)":             {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_running_pod_total)":     {},
+			"sum by (fleet, cluster, workspace, namespace) (global_namespace_workload_total)":        {},
+			"sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase)":                {},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -41,7 +49,7 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 
 	var resp ListNamespacesResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, 3, resp.Total)
+	assert.Equal(t, 4, resp.Total)
 
 	req2 := httptest.NewRequest(http.MethodGet, "/namespaces?workspaces=ws1", nil)
 	rec2 := httptest.NewRecorder()
@@ -50,10 +58,68 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 
 	var resp2 ListNamespacesResponse
 	require.NoError(t, json.Unmarshal(rec2.Body.Bytes(), &resp2))
-	assert.Equal(t, 2, resp2.Total)
+	assert.Equal(t, 3, resp2.Total)
 	for _, item := range resp2.Items {
 		assert.Equal(t, "ws1", item.Workspace)
 	}
+}
+
+func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"global_namespace_info": {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
+			},
+			`global_namespace_info{namespace="default",workspace="ws1"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "zone": "z2", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 1},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores)`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 2},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores)`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 4},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_limits_cores)`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 5},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 6},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)`:     {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)`: {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)`:   {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)`:    {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 7},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 8},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 9},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 10},
+			},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total)`:         {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_running_pod_total)`: {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_workload_total)`:    {},
+			`sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase)`:            {},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/namespaces", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListNamespaces(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListNamespacesResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 2)
+	assert.Equal(t, "c1", resp.Items[0].Cluster)
+	assert.Equal(t, 3.0, resp.Items[0].CPURequestsCores)
+	assert.Equal(t, 7.0, resp.Items[0].PVCRequestedBytes)
+	assert.Equal(t, "c2", resp.Items[1].Cluster)
+	assert.Equal(t, 10.0, resp.Items[1].PVCUsedBytes)
 }
 
 func TestListPods_ReturnsPodList(t *testing.T) {

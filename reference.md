@@ -61,3 +61,24 @@ The following technical details remain unresolved at the design level. Do not si
 - exact workspace-to-namespace mapping source
 - exact compute-node or GPU-node definition
 - exact Vector Aggregator Secret contract details in the target environment
+
+## 7. Current Region Query-Layer Findings
+
+The currently validated Region query layer provides these metrics needed by the
+Global Relay path:
+
+- `kube_pod_container_resource_requests`
+- `kube_pod_container_resource_limits`
+- `kubelet_volume_stats_used_bytes`
+- `kube_persistentvolumeclaim_resource_requests_storage_bytes`
+- `kube_node_status_capacity{resource="pods"}`
+- `node:node_filesystem_used_bytes:sum`
+- `node:node_filesystem_bytes_total:sum`
+
+Current phase-1 implications:
+
+- namespace/workspace storage fields should use PVC requested/used semantics
+- cluster disk fields should use node filesystem used/total semantics
+- namespace ingress/egress traffic is not included in phase 1 because the
+  current Region query layer does not expose a stable namespace-level traffic
+  source

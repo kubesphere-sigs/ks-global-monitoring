@@ -103,8 +103,21 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "cpuLimitsCores": 16,
+                      "cpuRequestPercent": 52.21,
+                      "cpuRequestsCores": 8.2,
+                      "cpuUsageCores": 4.7,
+                      "diskCapacityBytes": 158342787072,
+                      "diskUsagePercent": 14.51,
+                      "diskUsedBytes": 22972657664,
                       "fleet": "fleet-28",
-                      "podTotal": 52,
+                      "memoryLimitsBytes": 171798691840,
+                      "memoryRequestPercent": 54.76,
+                      "memoryRequestsBytes": 25769803776,
+                      "memoryUsageBytes": 33715493273,
+                      "podCapacity": 110,
+                      "podTotal": 50,
+                      "podUsagePercent": 45.45,
                       "status": "healthy",
                       "zone": "host"
                     }
@@ -585,9 +598,15 @@
                   "items": [
                     {
                       "cluster": "host",
+                      "cpuLimitsCores": 1,
+                      "cpuRequestsCores": 0.5,
                       "fleet": "fleet-28",
+                      "memoryLimitsBytes": 1073741824,
+                      "memoryRequestsBytes": 536870912,
                       "namespace": "kube-system",
                       "podTotal": 10,
+                      "pvcRequestedBytes": 4294967296,
+                      "pvcUsedBytes": 2147483648,
                       "workspace": "system-workspace",
                       "zone": "host"
                     }
@@ -1347,13 +1366,26 @@
                 "example": {
                   "items": [
                     {
+                      "cpuLimitsCores": 8.1,
+                      "cpuRequestsCores": 3.9,
                       "cpuUsedCores": 0.4323,
+                      "cronJobTotal": 3,
+                      "daemonSetTotal": 3,
+                      "deploymentTotal": 18,
                       "fleet": "fleet-28",
+                      "jobTotal": 192,
+                      "memoryLimitsBytes": 17179869184,
+                      "memoryRequestsBytes": 8589934592,
                       "namespaceTotal": 10,
                       "podPhases": {
                         "Pending": 1,
                         "Running": 51
                       },
+                      "pvcRequestedBytes": 107374182400,
+                      "pvcUsedBytes": 74616664064,
+                      "routeTotal": 17,
+                      "serviceTotal": 423,
+                      "statefulSetTotal": 4,
                       "workspace": "system-workspace"
                     }
                   ],
@@ -1493,9 +1525,44 @@
             "example": 7.6,
             "type": "number"
           },
+          "cpuLimitPercent": {
+            "description": "CPU limits as a percentage of capacity.",
+            "example": 106.57,
+            "type": "number"
+          },
+          "cpuLimitsCores": {
+            "description": "CPU limits.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "cpuRequestPercent": {
+            "description": "CPU requests as a percentage of capacity.",
+            "example": 51.31,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "CPU requests.",
+            "example": 3.9,
+            "type": "number"
+          },
           "cpuUsageCores": {
             "description": "CPU usage.",
             "example": 0.4323,
+            "type": "number"
+          },
+          "diskCapacityBytes": {
+            "description": "Node filesystem capacity bytes aggregated by cluster.",
+            "example": 158342787072,
+            "type": "number"
+          },
+          "diskUsagePercent": {
+            "description": "Disk used as a percentage of capacity.",
+            "example": 14.51,
+            "type": "number"
+          },
+          "diskUsedBytes": {
+            "description": "Node filesystem used bytes aggregated by cluster.",
+            "example": 22972657664,
             "type": "number"
           },
           "fleet": {
@@ -1506,6 +1573,26 @@
           "memoryCapacityBytes": {
             "description": "Memory capacity.",
             "example": 15400210625,
+            "type": "number"
+          },
+          "memoryLimitPercent": {
+            "description": "Memory limits as a percentage of capacity.",
+            "example": 111.56,
+            "type": "number"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "memoryRequestPercent": {
+            "description": "Memory requests as a percentage of capacity.",
+            "example": 55.78,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Memory requests.",
+            "example": 8589934592,
             "type": "number"
           },
           "memoryUsageBytes": {
@@ -1523,6 +1610,11 @@
             "example": 1,
             "type": "number"
           },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
           "podPhases": {
             "additionalProperties": {
               "type": "number"
@@ -1536,6 +1628,11 @@
           "podTotal": {
             "description": "Pod count.",
             "example": 52,
+            "type": "number"
+          },
+          "podUsagePercent": {
+            "description": "Pod usage as a percentage of capacity.",
+            "example": 47.27,
             "type": "number"
           },
           "runningPodTotal": {
@@ -2361,6 +2458,16 @@
             "example": "host",
             "type": "string"
           },
+          "cpuLimitsCores": {
+            "description": "CPU limits.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "Requested CPU.",
+            "example": 0.5,
+            "type": "number"
+          },
           "cpuUsedCores": {
             "description": "Used CPU.",
             "example": 0.1,
@@ -2370,6 +2477,16 @@
             "description": "Fleet name.",
             "example": "fleet-28",
             "type": "string"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits.",
+            "example": 1073741824,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Requested memory.",
+            "example": 536870912,
+            "type": "number"
           },
           "memoryUsedBytes": {
             "description": "Used memory.",
@@ -2396,14 +2513,24 @@
             "example": 10,
             "type": "number"
           },
+          "pvcRequestedBytes": {
+            "description": "PVC requested bytes.",
+            "example": 4294967296,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes.",
+            "example": 2147483648,
+            "type": "number"
+          },
           "runningPodTotal": {
             "description": "Running pod count.",
             "example": 9,
             "type": "number"
           },
           "storageUsedBytes": {
-            "description": "Used storage.",
-            "example": 0,
+            "description": "PVC used bytes.",
+            "example": 2147483648,
             "type": "number"
           },
           "updatedAt": {
@@ -2747,15 +2874,55 @@
       },
       "WorkspaceItem": {
         "properties": {
+          "cpuLimitsCores": {
+            "description": "CPU limits in cores.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "Requested CPU in cores.",
+            "example": 3.9,
+            "type": "number"
+          },
           "cpuUsedCores": {
             "description": "Used CPU in cores.",
             "example": 0.4323,
+            "type": "number"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
             "type": "number"
           },
           "fleet": {
             "description": "Fleet name.",
             "example": "fleet-28",
             "type": "string"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits in bytes.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Requested memory in bytes.",
+            "example": 8589934592,
+            "type": "number"
           },
           "memoryUsedBytes": {
             "description": "Used memory in bytes.",
@@ -2782,14 +2949,39 @@
             "example": 52,
             "type": "number"
           },
+          "pvcRequestedBytes": {
+            "description": "PVC requested bytes aggregated by workspace.",
+            "example": 107374182400,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes aggregated by workspace.",
+            "example": 74616664064,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
           "runningPodTotal": {
             "description": "Running pod count.",
             "example": 51,
             "type": "number"
           },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
           "storageUsedBytes": {
-            "description": "Used storage in bytes.",
-            "example": 0,
+            "description": "PVC used bytes aggregated by workspace.",
+            "example": 74616664064,
             "type": "number"
           },
           "updatedAt": {
@@ -2798,7 +2990,7 @@
             "type": "integer"
           },
           "workloadTotal": {
-            "description": "Workload count.",
+            "description": "Deployment + StatefulSet + DaemonSet count.",
             "example": 28,
             "type": "number"
           },

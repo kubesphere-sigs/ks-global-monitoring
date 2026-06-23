@@ -221,6 +221,13 @@ func firstValue(samples []prometheus.Sample) float64 {
 	return samples[0].Value
 }
 
+func percent(numerator, denominator float64) float64 {
+	if denominator == 0 {
+		return 0
+	}
+	return numerator / denominator * 100
+}
+
 // errorResponse writes a JSON error response with the given HTTP status.
 func errorResponse(w http.ResponseWriter, status int, statusField response.Status, message string) {
 	response.JSON(w, status, response.Base{Status: statusField, Message: message, UpdatedAt: time.Now().Unix()})

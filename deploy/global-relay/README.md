@@ -72,6 +72,25 @@ helm template global-relay charts/global-relay \
 - `namespace_usage`：Namespace 聚合用量
 - `resource_listing`：资源清单类指标（如不需要可关闭）
 
+`workspace_usage` 当前除 CPU / 内存 / 存储 / Pod / Namespace / 常驻工作负载
+摘要外，还会产出 workspace 级对象总数：
+
+- Deployment
+- StatefulSet
+- DaemonSet
+- Job
+- CronJob
+- Service
+- Route（Phase 1 由 Ingress 指标提供）
+
+当前口径说明：
+
+- workspace / namespace 的存储字段采用 PVC 语义：
+  - used = `kubelet_volume_stats_used_bytes`
+  - requested = `kube_persistentvolumeclaim_resource_requests_storage_bytes`
+- cluster 的磁盘字段采用 node filesystem 语义
+- namespace 入/出站流量当前不在 Phase 1 内，因为 Region 查询层没有稳定的 namespace 级网络源指标
+
 ### Remote Write (`global-relay.config.remoteWrite`)
 
 | 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
