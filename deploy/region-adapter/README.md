@@ -114,7 +114,7 @@ global:
 
 region-adapter:
   image:
-    tag: "v0.1.3"
+    tag: "v0.2.0"
   resources:
     limits:
       cpu: 1000m
