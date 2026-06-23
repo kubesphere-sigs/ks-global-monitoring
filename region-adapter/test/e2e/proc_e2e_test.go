@@ -23,7 +23,7 @@ import (
 //   - Region Adapter querying a mock Region Prometheus
 //   - Region Adapter exposing global_* summary metrics on /metrics
 //   - Global API Server querying a mock Global Prometheus
-//   - Global API Server returning workspace cluster usage
+//   - Global API Server returning workspace summaries
 func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("process-level e2e is slow; run with -run TestProcE2E")
@@ -61,8 +61,8 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 	api := runCommand(t, binDir, "global-apiserver", []string{"-config", apiCfgPath})
 	waitForURL(t, "http://"+apiPort+"/kapis/global-monitoring/v1alpha1/healthz")
 
-	// 6. Call the new workspace cluster usage API.
-	url := "http://" + apiPort + "/kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters"
+	// 6. Call the workspace summary API.
+	url := "http://" + apiPort + "/kapis/global-monitoring/v1alpha1/workspaces?workspaces=system-workspace"
 	resp, err := http.Get(url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -73,20 +73,18 @@ func TestProcE2E_WorkspaceClusterUsage(t *testing.T) {
 	t.Logf("api response: %s", string(body))
 
 	var result struct {
-		Status    string `json:"status"`
-		Workspace string `json:"workspace"`
-		Items     []struct {
-			Fleet   string  `json:"fleet"`
-			Cluster string  `json:"cluster"`
-			CPUUsed float64 `json:"cpuUsedCores"`
+		Status string `json:"status"`
+		Items  []struct {
+			Fleet     string  `json:"fleet"`
+			Workspace string  `json:"workspace"`
+			CPUUsed   float64 `json:"cpuUsedCores"`
 		} `json:"items"`
 	}
 	require.NoError(t, json.Unmarshal(body, &result))
 	assert.Equal(t, "healthy", result.Status)
-	assert.Equal(t, "system-workspace", result.Workspace)
 	require.Len(t, result.Items, 1)
 	assert.Equal(t, "fleet-a", result.Items[0].Fleet)
-	assert.Equal(t, "cluster-a", result.Items[0].Cluster)
+	assert.Equal(t, "system-workspace", result.Items[0].Workspace)
 	assert.Greater(t, result.Items[0].CPUUsed, 0.0)
 
 	// Cleanup.
@@ -238,7 +236,7 @@ func mockPromResponse(query string) map[string]any {
 		strings.Contains(query, "global_workspace_namespace_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
-				"metric": map[string]string{"fleet": "fleet-a", "zone": "z1", "cluster": "cluster-a"},
+				"metric": map[string]string{"fleet": "fleet-a", "workspace": "system-workspace", "zone": "z1", "cluster": "cluster-a"},
 				"value":  []any{time.Now().Unix(), "1.5"},
 			},
 		}

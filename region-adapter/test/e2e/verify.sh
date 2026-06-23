@@ -73,14 +73,14 @@ echo "OK: Global Prometheus received ${count} global_* series"
 echo "=== Waiting for Global API Server ==="
 wait_for_url http://localhost:8081/kapis/global-monitoring/v1alpha1/healthz
 
-echo "=== Checking Global API Server workspace cluster usage ==="
-api_result=$(curl -sf 'http://localhost:8081/kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters')
+echo "=== Checking Global API Server workspace summaries ==="
+api_result=$(curl -sf 'http://localhost:8081/kapis/global-monitoring/v1alpha1/workspaces?workspaces=system-workspace')
 item_count=$(echo "${api_result}" | jq -r '.items | length // 0')
 if [[ "${item_count}" == "0" || -z "${item_count}" ]]; then
-  echo "ERROR: Global API Server returned empty workspace cluster usage"
+  echo "ERROR: Global API Server returned empty workspace summaries"
   echo "Response: ${api_result}"
   exit 1
 fi
-echo "OK: Global API Server returned ${item_count} cluster usage items"
+echo "OK: Global API Server returned ${item_count} workspace items"
 
 echo "=== All e2e checks passed ==="

@@ -22,7 +22,7 @@ make generate-api-docs
    - HTTP `200`
    - `items` contains at least one node
 
-3. `GET /kapis/global-monitoring/v1alpha1/workspaces/system-workspace/clusters?fleet=fleet-28`
+3. `GET /kapis/global-monitoring/v1alpha1/workspaces?workspaces=system-workspace&fleets=fleet-28`
    Expected:
    - HTTP `200`
    - `items` grouped by cluster
