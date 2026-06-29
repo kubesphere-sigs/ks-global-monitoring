@@ -49,6 +49,15 @@ func (p *promMock) responseFor(query string) map[string]any {
 	}
 
 	if strings.Contains(query, "global_workspace_cpu_used_cores") {
+		if strings.Contains(query, "sum by (fleet, cluster)") {
+			base["data"].(map[string]any)["result"] = []map[string]any{
+				{
+					"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
+					"value":  []any{time.Now().Unix(), "4.0"},
+				},
+			}
+			return base
+		}
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
 				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
@@ -58,6 +67,15 @@ func (p *promMock) responseFor(query string) map[string]any {
 		return base
 	}
 	if strings.Contains(query, "global_workspace_memory_used_bytes") {
+		if strings.Contains(query, "sum by (fleet, cluster)") {
+			base["data"].(map[string]any)["result"] = []map[string]any{
+				{
+					"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
+					"value":  []any{time.Now().Unix(), "3000"},
+				},
+			}
+			return base
+		}
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
 				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
@@ -67,6 +85,15 @@ func (p *promMock) responseFor(query string) map[string]any {
 		return base
 	}
 	if strings.Contains(query, "global_workspace_pod_total") {
+		if strings.Contains(query, "sum by (fleet, cluster)") {
+			base["data"].(map[string]any)["result"] = []map[string]any{
+				{
+					"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
+					"value":  []any{time.Now().Unix(), "30"},
+				},
+			}
+			return base
+		}
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
 				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
@@ -86,6 +113,33 @@ func (p *promMock) responseFor(query string) map[string]any {
 		}
 		return base
 	}
+	if strings.Contains(query, "global_workspace_pvc_total") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "6"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "global_workspace_pvc_used_bytes") && strings.Contains(query, "sum by (fleet, cluster)") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
+				"value":  []any{time.Now().Unix(), "1200"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "count by (fleet, cluster) (global_namespace_info") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
+				"value":  []any{time.Now().Unix(), "10"},
+			},
+		}
+		return base
+	}
 	if strings.Contains(query, "global_pod_phase") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
@@ -99,6 +153,28 @@ func (p *promMock) responseFor(query string) map[string]any {
 			{
 				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1", "phase": "Failed"},
 				"value":  []any{time.Now().Unix(), "2"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "global_pod_qos_class") {
+		if strings.Contains(query, "sum by (fleet, cluster, qos_class)") {
+			base["data"].(map[string]any)["result"] = []map[string]any{
+				{
+					"metric": map[string]string{"fleet": p.fleet, "cluster": "host", "qos_class": "Burstable"},
+					"value":  []any{time.Now().Unix(), "20"},
+				},
+			}
+			return base
+		}
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"qos_class": "Burstable"},
+				"value":  []any{time.Now().Unix(), "20"},
+			},
+			{
+				"metric": map[string]string{"qos_class": "BestEffort"},
+				"value":  []any{time.Now().Unix(), "10"},
 			},
 		}
 		return base
@@ -168,4 +244,27 @@ func TestListWorkspaces_Integration_FiltersByFleet(t *testing.T) {
 	for _, item := range result.Items {
 		assert.Equal(t, "fleet-a", item.Fleet)
 	}
+}
+
+func TestWorkspaceOverview_Integration(t *testing.T) {
+	api, _ := startTestServer(t)
+
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspace-overview?workspace=ws1", api.URL))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var result handlers.WorkspaceOverviewResponse
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
+	assert.Equal(t, "ws1", result.Workspace)
+	assert.Equal(t, 1, result.Topology.FleetTotal)
+	assert.Equal(t, 1, result.Topology.ClusterTotal)
+	assert.Equal(t, 10.0, result.Topology.NamespaceTotal)
+	assert.Equal(t, 6.0, result.ResourceStats.PVCTotal)
+	assert.Equal(t, 30.0, result.ResourceStats.PodTotal)
+	assert.Equal(t, 23.0, result.PodStatus.Phases["Running"])
+	assert.Equal(t, 20.0, result.PodQOS["Burstable"])
+	require.Len(t, result.Clusters, 1)
+	assert.Equal(t, "host", result.Clusters[0].Cluster)
+	assert.Equal(t, 20.0, result.Clusters[0].PodQOS["Burstable"])
 }

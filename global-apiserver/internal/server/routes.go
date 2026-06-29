@@ -35,6 +35,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET "+prefix+"/nodes", h.ListNodes)
 	s.mux.HandleFunc("GET "+prefix+"/control-plane", h.ControlPlaneOverview)
 	s.mux.HandleFunc("GET "+prefix+"/rankings", h.Rankings)
+	s.mux.HandleFunc("GET "+prefix+"/workspace-overview", h.WorkspaceOverview)
 	s.mux.HandleFunc("GET "+prefix+"/workspaces", h.ListWorkspaces)
 	s.mux.HandleFunc("GET "+prefix+"/namespaces", h.ListNamespaces)
 	s.mux.HandleFunc("GET "+prefix+"/pods", h.ListPods)

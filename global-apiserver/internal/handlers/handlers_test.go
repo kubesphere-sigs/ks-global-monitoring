@@ -520,3 +520,93 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	assert.Equal(t, 4.0, resp.Items[0].ServiceTotal)
 	assert.Equal(t, 6.0, resp.Items[0].RouteTotal)
 }
+
+func TestWorkspaceOverview_ReturnsOnePagePayload(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`count by (fleet, cluster) (global_namespace_info{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host"}, Value: 2},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1"}, Value: 3},
+			},
+			`sum(global_workspace_deployment_total{workspace="ws1"})`:      {{Value: 10}},
+			`sum(global_workspace_statefulset_total{workspace="ws1"})`:     {{Value: 2}},
+			`sum(global_workspace_daemonset_total{workspace="ws1"})`:       {{Value: 1}},
+			`sum(global_workspace_job_total{workspace="ws1"})`:             {{Value: 7}},
+			`sum(global_workspace_cronjob_total{workspace="ws1"})`:         {{Value: 3}},
+			`sum(global_workspace_service_total{workspace="ws1"})`:         {{Value: 11}},
+			`sum(global_workspace_ingress_total{workspace="ws1"})`:         {{Value: 4}},
+			`sum(global_workspace_pvc_total{workspace="ws1"})`:             {{Value: 6}},
+			`sum(global_workspace_pod_total{workspace="ws1"})`:             {{Value: 30}},
+			`sum(global_workspace_workload_total{workspace="ws1"})`:        {{Value: 13}},
+			`sum(global_workspace_cpu_used_cores{workspace="ws1"})`:        {{Value: 3.8}},
+			`sum(global_workspace_cpu_requests_cores{workspace="ws1"})`:    {{Value: 24}},
+			`sum(global_workspace_cpu_limits_cores{workspace="ws1"})`:      {{Value: 48}},
+			`sum(global_workspace_memory_used_bytes{workspace="ws1"})`:     {{Value: 1000}},
+			`sum(global_workspace_memory_requests_bytes{workspace="ws1"})`: {{Value: 2000}},
+			`sum(global_workspace_memory_limits_bytes{workspace="ws1"})`:   {{Value: 4000}},
+			`sum(global_workspace_pvc_used_bytes{workspace="ws1"})`:        {{Value: 3000}},
+			`sum(global_workspace_pvc_requested_bytes{workspace="ws1"})`:   {{Value: 6000}},
+			`sum by (phase) (global_pod_phase{workspace="ws1"})`: {
+				{Metric: map[string]string{"phase": "Running"}, Value: 25},
+				{Metric: map[string]string{"phase": "Pending"}, Value: 5},
+			},
+			`sum by (qos_class) (global_pod_qos_class{workspace="ws1"})`: {
+				{Metric: map[string]string{"qos_class": "Burstable"}, Value: 20},
+				{Metric: map[string]string{"qos_class": "BestEffort"}, Value: 10},
+			},
+			`sum by (fleet, cluster) (global_workspace_cpu_used_cores{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host"}, Value: 1.8},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1"}, Value: 2},
+			},
+			`sum by (fleet, cluster) (global_workspace_memory_used_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host"}, Value: 400},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1"}, Value: 600},
+			},
+			`sum by (fleet, cluster) (global_workspace_pvc_used_bytes{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host"}, Value: 1000},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1"}, Value: 2000},
+			},
+			`sum by (fleet, cluster) (global_workspace_pod_total{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host"}, Value: 12},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1"}, Value: 18},
+			},
+			`sum by (fleet, cluster, qos_class) (global_pod_qos_class{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "qos_class": "Burstable"}, Value: 8},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1", "qos_class": "BestEffort"}, Value: 10},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace-overview?workspace=ws1", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceOverview(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp WorkspaceOverviewResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, "ws1", resp.Workspace)
+	assert.Equal(t, 2, resp.Topology.FleetTotal)
+	assert.Equal(t, 2, resp.Topology.ClusterTotal)
+	assert.Equal(t, 5.0, resp.Topology.NamespaceTotal)
+	assert.Equal(t, 6.0, resp.ResourceStats.PVCTotal)
+	assert.Equal(t, 30.0, resp.ResourceStats.PodTotal)
+	assert.Equal(t, 3.8, resp.ResourceUsage.CPU.UsedCores)
+	assert.Equal(t, 25.0, resp.PodStatus.Phases["Running"])
+	assert.Equal(t, 20.0, resp.PodQOS["Burstable"])
+	require.Len(t, resp.Clusters, 2)
+	assert.Equal(t, "fleet-a", resp.Clusters[0].Fleet)
+	assert.Equal(t, 8.0, resp.Clusters[0].PodQOS["Burstable"])
+	assert.Equal(t, "fleet-b", resp.Clusters[1].Fleet)
+	assert.Equal(t, 10.0, resp.Clusters[1].PodQOS["BestEffort"])
+	assert.Contains(t, mock.InstantCalls, `sum by (qos_class) (global_pod_qos_class{workspace="ws1"})`)
+}
+
+func TestWorkspaceOverview_RequiresWorkspace(t *testing.T) {
+	h := New(testConfig(), &prometheus.MockClient{})
+	req := httptest.NewRequest(http.MethodGet, "/workspace-overview", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceOverview(rec, req)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+}

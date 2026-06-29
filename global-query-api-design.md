@@ -51,6 +51,7 @@ Implemented routes:
 - `GET /nodes`
 - `GET /control-plane`
 - `GET /rankings`
+- `GET /workspace-overview`
 - `GET /workspaces`
 - `GET /namespaces`
 - `GET /pods`
@@ -132,6 +133,21 @@ Optional parameters:
 
 ### 5.8 Workspaces
 
+`GET /workspace-overview`
+
+Returns all data needed by one workspace overview page. The `workspace`
+query parameter is required and represents a single workspace. By default the
+server aggregates that workspace across all fleets and clusters; `fleets` and
+`clusters` remain optional filters for drill-down or troubleshooting.
+
+The response includes topology, resource-count statistics, CPU/memory/PVC
+usage, pod phase distribution, pod QoS distribution, and per-fleet/per-cluster
+breakdown. Hard quota remains out of phase-1 scope and is returned as `null`.
+
+Typical use:
+
+- `/workspace-overview?workspace=system-workspace`
+
 `GET /workspaces`
 
 Returns workspace usage summaries grouped by:
@@ -206,6 +222,10 @@ Expected group keys:
 - namespaces: `fleet,workspace,namespace`
 - nodes: `fleet,cluster,node`
 
+Workspace overview also expects `global_pod_qos_class` grouped by
+`fleet,cluster,workspace,namespace,pod,qos_class` and
+`global_workspace_pvc_total` grouped by `fleet,cluster,workspace`.
+
 For resource list APIs, `global_namespace_info` is used as the namespace-to-workspace mapping source when resource identity metrics do not themselves carry `workspace`.
 
 ## 8. Completion Criteria
@@ -213,6 +233,7 @@ For resource list APIs, `global_namespace_info` is used as the namespace-to-work
 - [ ] query-only routes are registered and old path-scoped routes are removed
 - [ ] multi-value selector parsing is implemented for fleet/workspace/namespace/cluster/node
 - [ ] `/overview?fleets=f1,f2` returns correct aggregated data
+- [ ] `/workspace-overview?workspace=ws1` returns one page payload aggregated across fleets and clusters
 - [ ] `/workspaces` returns summaries grouped by `fleet+workspace`
 - [ ] `/namespaces` returns summaries grouped by `fleet+workspace+namespace`
 - [ ] `/nodes`, `/pods`, `/workloads` preserve source labels and do not cross-merge objects

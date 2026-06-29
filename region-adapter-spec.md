@@ -528,6 +528,7 @@ Required because phase-1 includes workspace or enterprise-space resource usage v
 - `global_workspace_running_pod_total`
 - `global_workspace_workload_total`
 - `global_workspace_namespace_total`
+- `global_workspace_pvc_total`
 
 Minimum labels:
 
@@ -630,7 +631,7 @@ Do not expose:
 - hard quota metrics in phase-1 monitoring implementation
 
 The resource listing group (`global_namespace_info`, `global_pod_info`, `global_pod_phase`,
-`global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`,
+`global_pod_qos_class`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`,
 `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`,
 `global_service_info`, `global_ingress_info`) is permitted. These are info-metrics
 (value=1 or status-value) carrying identity and status labels, not raw resource time
@@ -669,7 +670,7 @@ All of the following must work in a running adapter instance:
 - [ ] Collector executes all configured phase-1 metric groups in each collection cycle
 - [ ] Transformer normalizes labels correctly: injects `region` from config and drops high-cardinality labels
 - [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
-- [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
+- [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_qos_class`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
 - [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)
 - [ ] Self-metrics are present and semantically correct on `/metrics`
 - [ ] `/healthz` and `/readyz` endpoints respond with the correct HTTP status and body

@@ -358,6 +358,18 @@ func routeDocs() []routeDoc {
 			ResponseExample: rankingsExample(),
 		},
 		{
+			Path: apiPrefix + "/workspace-overview", Tag: "Workspaces", Summary: "Workspace Overview", OperationID: "workspaceOverview",
+			Description: "Returns the complete payload for one workspace overview page. `workspace` is required; fleets and clusters are optional filters, and omitted filters aggregate across all fleets and clusters.",
+			Parameters: []Parameter{
+				queryParam("workspace", true, "Workspace name.", "string", "system-workspace"),
+				queryParam("fleets", false, "Optional Fleet selector list.", "string", "fleet-28,fleet-31"),
+				queryParam("clusters", false, "Optional cluster selector list.", "string", "host,c1"),
+			},
+			ResponseSchema:  "WorkspaceOverviewResponse",
+			ResponseDesc:    "Workspace overview page payload.",
+			ResponseExample: workspaceOverviewExample(),
+		},
+		{
 			Path: apiPrefix + "/workspaces", Tag: "Workspaces", Summary: "List Workspaces", OperationID: "listWorkspaces",
 			Description:     "Lists workspace usage summaries grouped by fleet and workspace.",
 			Parameters:      selectorParams("fleets", "workspaces", "limit"),
@@ -625,6 +637,88 @@ func schemaComponents() map[string]any {
 			"metric":    strSchema("Ranking metric.", "cpu"),
 			"items":     arraySchema(ref("#/components/schemas/RankingItem")),
 		}, "status", "scope", "metric", "items"),
+		"WorkspaceTopologyCluster": obj(map[string]any{
+			"fleet":          strSchema("Fleet name.", "fleet-28"),
+			"cluster":        strSchema("Cluster name.", "host"),
+			"namespaceTotal": numSchema("Namespace count in this fleet/cluster.", 10),
+		}, "fleet", "cluster", "namespaceTotal"),
+		"WorkspaceTopology": obj(map[string]any{
+			"fleetTotal":     intSchema("Number of fleets containing this workspace.", 1),
+			"clusterTotal":   intSchema("Number of clusters containing this workspace.", 1),
+			"namespaceTotal": numSchema("Namespace count.", 10),
+			"clusters":       arraySchema(ref("#/components/schemas/WorkspaceTopologyCluster")),
+		}, "fleetTotal", "clusterTotal", "namespaceTotal", "clusters"),
+		"WorkspaceResourceStats": obj(map[string]any{
+			"clusterTotal":     intSchema("Cluster count.", 1),
+			"namespaceTotal":   numSchema("Namespace count.", 10),
+			"deploymentTotal":  numSchema("Deployment count.", 18),
+			"statefulSetTotal": numSchema("StatefulSet count.", 4),
+			"daemonSetTotal":   numSchema("DaemonSet count.", 3),
+			"jobTotal":         numSchema("Job count.", 192),
+			"cronJobTotal":     numSchema("CronJob count.", 3),
+			"serviceTotal":     numSchema("Service count.", 423),
+			"routeTotal":       numSchema("Application route count, backed by ingress info in phase 1.", 17),
+			"pvcTotal":         numSchema("PVC count.", 6),
+			"podTotal":         numSchema("Pod count.", 52),
+			"workloadTotal":    numSchema("Workload count.", 28),
+		}, "clusterTotal", "namespaceTotal", "podTotal"),
+		"WorkspaceCPUUsage": obj(map[string]any{
+			"usedCores":     numSchema("Used CPU in cores.", 0.4323),
+			"requestsCores": numSchema("Requested CPU in cores.", 3.9),
+			"limitsCores":   numSchema("CPU limits in cores.", 8.1),
+		}, "usedCores", "requestsCores", "limitsCores"),
+		"WorkspaceMemoryUsage": obj(map[string]any{
+			"usedBytes":     numSchema("Used memory in bytes.", 4252766208),
+			"requestsBytes": numSchema("Requested memory in bytes.", 8589934592),
+			"limitsBytes":   numSchema("Memory limits in bytes.", 17179869184),
+		}, "usedBytes", "requestsBytes", "limitsBytes"),
+		"WorkspaceStorageUsage": obj(map[string]any{
+			"usedBytes":      numSchema("PVC used bytes.", 74616664064),
+			"requestedBytes": numSchema("PVC requested bytes.", 107374182400),
+		}, "usedBytes", "requestedBytes"),
+		"WorkspaceResourceUsage": obj(map[string]any{
+			"cpu":     ref("#/components/schemas/WorkspaceCPUUsage"),
+			"memory":  ref("#/components/schemas/WorkspaceMemoryUsage"),
+			"storage": ref("#/components/schemas/WorkspaceStorageUsage"),
+		}, "cpu", "memory", "storage"),
+		"WorkspacePodStatus": obj(map[string]any{
+			"total": numSchema("Pod count.", 52),
+			"phases": map[string]any{
+				"type":                 "object",
+				"additionalProperties": map[string]any{"type": "number"},
+				"example":              map[string]any{"Running": 51, "Pending": 1},
+			},
+		}, "total", "phases"),
+		"WorkspaceClusterOverview": obj(map[string]any{
+			"fleet":           strSchema("Fleet name.", "fleet-28"),
+			"cluster":         strSchema("Cluster name.", "host"),
+			"namespaceTotal":  numSchema("Namespace count in this cluster.", 10),
+			"cpuUsedCores":    numSchema("Used CPU in cores.", 0.4323),
+			"memoryUsedBytes": numSchema("Used memory in bytes.", 4252766208),
+			"pvcUsedBytes":    numSchema("PVC used bytes.", 74616664064),
+			"podTotal":        numSchema("Pod count.", 52),
+			"podQOS": map[string]any{
+				"type":                 "object",
+				"additionalProperties": map[string]any{"type": "number"},
+				"example":              map[string]any{"Burstable": 43, "BestEffort": 6},
+			},
+		}, "fleet", "cluster"),
+		"WorkspaceOverviewResponse": obj(map[string]any{
+			"status":        strSchema("Logical response status.", "healthy"),
+			"updatedAt":     intSchema("Response timestamp.", 1782098089),
+			"workspace":     strSchema("Workspace name.", "system-workspace"),
+			"topology":      ref("#/components/schemas/WorkspaceTopology"),
+			"resourceStats": ref("#/components/schemas/WorkspaceResourceStats"),
+			"resourceUsage": ref("#/components/schemas/WorkspaceResourceUsage"),
+			"podStatus":     ref("#/components/schemas/WorkspacePodStatus"),
+			"podQOS": map[string]any{
+				"type":                 "object",
+				"additionalProperties": map[string]any{"type": "number"},
+				"example":              map[string]any{"Burstable": 43, "BestEffort": 6},
+			},
+			"clusters": arraySchema(ref("#/components/schemas/WorkspaceClusterOverview")),
+			"quota":    map[string]any{"nullable": true, "description": "Reserved for future hard quota data; null in phase 1."},
+		}, "status", "workspace", "topology", "resourceStats", "resourceUsage", "podStatus", "podQOS", "clusters"),
 		"WorkspaceItem": obj(map[string]any{
 			"fleet":               strSchema("Fleet name.", "fleet-28"),
 			"workspace":           strSchema("Workspace name.", "system-workspace"),
@@ -1099,6 +1193,59 @@ func listWorkspacesExample() map[string]any {
 			"routeTotal":          17,
 			"podPhases":           map[string]any{"Running": 51, "Pending": 1},
 		}},
+	}
+}
+
+func workspaceOverviewExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"workspace": "system-workspace",
+		"topology": map[string]any{
+			"fleetTotal":     1,
+			"clusterTotal":   1,
+			"namespaceTotal": 10,
+			"clusters": []map[string]any{{
+				"fleet":          "fleet-28",
+				"cluster":        "host",
+				"namespaceTotal": 10,
+			}},
+		},
+		"resourceStats": map[string]any{
+			"clusterTotal":     1,
+			"namespaceTotal":   10,
+			"deploymentTotal":  18,
+			"statefulSetTotal": 4,
+			"daemonSetTotal":   3,
+			"jobTotal":         192,
+			"cronJobTotal":     3,
+			"serviceTotal":     423,
+			"routeTotal":       17,
+			"pvcTotal":         6,
+			"podTotal":         52,
+			"workloadTotal":    28,
+		},
+		"resourceUsage": map[string]any{
+			"cpu":     map[string]any{"usedCores": 0.4323, "requestsCores": 3.9, "limitsCores": 8.1},
+			"memory":  map[string]any{"usedBytes": 4252766208, "requestsBytes": 8589934592, "limitsBytes": 17179869184},
+			"storage": map[string]any{"usedBytes": 74616664064, "requestedBytes": 107374182400},
+		},
+		"podStatus": map[string]any{
+			"total":  52,
+			"phases": map[string]any{"Running": 51, "Pending": 1},
+		},
+		"podQOS": map[string]any{"Burstable": 43, "BestEffort": 6},
+		"clusters": []map[string]any{{
+			"fleet":           "fleet-28",
+			"cluster":         "host",
+			"namespaceTotal":  10,
+			"cpuUsedCores":    0.4323,
+			"memoryUsedBytes": 4252766208,
+			"pvcUsedBytes":    74616664064,
+			"podTotal":        52,
+			"podQOS":          map[string]any{"Burstable": 43, "BestEffort": 6},
+		}},
+		"quota": nil,
 	}
 }
 

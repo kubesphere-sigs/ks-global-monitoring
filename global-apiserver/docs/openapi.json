@@ -1348,6 +1348,147 @@
         }
       }
     },
+    "/kapis/global-monitoring/v1alpha1/workspace-overview": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Workspace Overview",
+        "description": "Returns the complete payload for one workspace overview page. `workspace` is required; fleets and clusters are optional filters, and omitted filters aggregate across all fleets and clusters.",
+        "operationId": "workspaceOverview",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "description": "Workspace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Optional Fleet selector list.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Optional cluster selector list.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace overview page payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOverviewResponse"
+                },
+                "example": {
+                  "clusters": [
+                    {
+                      "cluster": "host",
+                      "cpuUsedCores": 0.4323,
+                      "fleet": "fleet-28",
+                      "memoryUsedBytes": 4252766208,
+                      "namespaceTotal": 10,
+                      "podQOS": {
+                        "BestEffort": 6,
+                        "Burstable": 43
+                      },
+                      "podTotal": 52,
+                      "pvcUsedBytes": 74616664064
+                    }
+                  ],
+                  "podQOS": {
+                    "BestEffort": 6,
+                    "Burstable": 43
+                  },
+                  "podStatus": {
+                    "phases": {
+                      "Pending": 1,
+                      "Running": 51
+                    },
+                    "total": 52
+                  },
+                  "quota": null,
+                  "resourceStats": {
+                    "clusterTotal": 1,
+                    "cronJobTotal": 3,
+                    "daemonSetTotal": 3,
+                    "deploymentTotal": 18,
+                    "jobTotal": 192,
+                    "namespaceTotal": 10,
+                    "podTotal": 52,
+                    "pvcTotal": 6,
+                    "routeTotal": 17,
+                    "serviceTotal": 423,
+                    "statefulSetTotal": 4,
+                    "workloadTotal": 28
+                  },
+                  "resourceUsage": {
+                    "cpu": {
+                      "limitsCores": 8.1,
+                      "requestsCores": 3.9,
+                      "usedCores": 0.4323
+                    },
+                    "memory": {
+                      "limitsBytes": 17179869184,
+                      "requestsBytes": 8589934592,
+                      "usedBytes": 4252766208
+                    },
+                    "storage": {
+                      "requestedBytes": 107374182400,
+                      "usedBytes": 74616664064
+                    }
+                  },
+                  "status": "healthy",
+                  "topology": {
+                    "clusterTotal": 1,
+                    "clusters": [
+                      {
+                        "cluster": "host",
+                        "fleet": "fleet-28",
+                        "namespaceTotal": 10
+                      }
+                    ],
+                    "fleetTotal": 1,
+                    "namespaceTotal": 10
+                  },
+                  "updatedAt": 1782098089,
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring/v1alpha1/workspaces": {
       "get": {
         "tags": [
@@ -2938,6 +3079,85 @@
         ],
         "type": "object"
       },
+      "WorkspaceCPUUsage": {
+        "properties": {
+          "limitsCores": {
+            "description": "CPU limits in cores.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "requestsCores": {
+            "description": "Requested CPU in cores.",
+            "example": 3.9,
+            "type": "number"
+          },
+          "usedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedCores",
+          "requestsCores",
+          "limitsCores"
+        ],
+        "type": "object"
+      },
+      "WorkspaceClusterOverview": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuUsedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count in this cluster.",
+            "example": 10,
+            "type": "number"
+          },
+          "podQOS": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "BestEffort": 6,
+              "Burstable": 43
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes.",
+            "example": 74616664064,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleet",
+          "cluster"
+        ],
+        "type": "object"
+      },
       "WorkspaceItem": {
         "properties": {
           "cpuLimitsCores": {
@@ -3069,6 +3289,282 @@
         "required": [
           "fleet",
           "workspace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceMemoryUsage": {
+        "properties": {
+          "limitsBytes": {
+            "description": "Memory limits in bytes.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "requestsBytes": {
+            "description": "Requested memory in bytes.",
+            "example": 8589934592,
+            "type": "number"
+          },
+          "usedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "requestsBytes",
+          "limitsBytes"
+        ],
+        "type": "object"
+      },
+      "WorkspaceOverviewResponse": {
+        "properties": {
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceClusterOverview"
+            },
+            "type": "array"
+          },
+          "podQOS": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "BestEffort": 6,
+              "Burstable": 43
+            },
+            "type": "object"
+          },
+          "podStatus": {
+            "$ref": "#/components/schemas/WorkspacePodStatus"
+          },
+          "quota": {
+            "description": "Reserved for future hard quota data; null in phase 1.",
+            "nullable": true
+          },
+          "resourceStats": {
+            "$ref": "#/components/schemas/WorkspaceResourceStats"
+          },
+          "resourceUsage": {
+            "$ref": "#/components/schemas/WorkspaceResourceUsage"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "topology": {
+            "$ref": "#/components/schemas/WorkspaceTopology"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "workspace",
+          "topology",
+          "resourceStats",
+          "resourceUsage",
+          "podStatus",
+          "podQOS",
+          "clusters"
+        ],
+        "type": "object"
+      },
+      "WorkspacePodStatus": {
+        "properties": {
+          "phases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "total": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "phases"
+        ],
+        "type": "object"
+      },
+      "WorkspaceResourceStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "integer"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
+            "type": "number"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcTotal": {
+            "description": "PVC count.",
+            "example": 6,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          }
+        },
+        "required": [
+          "clusterTotal",
+          "namespaceTotal",
+          "podTotal"
+        ],
+        "type": "object"
+      },
+      "WorkspaceResourceUsage": {
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/WorkspaceCPUUsage"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/WorkspaceMemoryUsage"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/WorkspaceStorageUsage"
+          }
+        },
+        "required": [
+          "cpu",
+          "memory",
+          "storage"
+        ],
+        "type": "object"
+      },
+      "WorkspaceStorageUsage": {
+        "properties": {
+          "requestedBytes": {
+            "description": "PVC requested bytes.",
+            "example": 107374182400,
+            "type": "number"
+          },
+          "usedBytes": {
+            "description": "PVC used bytes.",
+            "example": 74616664064,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "requestedBytes"
+        ],
+        "type": "object"
+      },
+      "WorkspaceTopology": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Number of clusters containing this workspace.",
+            "example": 1,
+            "type": "integer"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceTopologyCluster"
+            },
+            "type": "array"
+          },
+          "fleetTotal": {
+            "description": "Number of fleets containing this workspace.",
+            "example": 1,
+            "type": "integer"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleetTotal",
+          "clusterTotal",
+          "namespaceTotal",
+          "clusters"
+        ],
+        "type": "object"
+      },
+      "WorkspaceTopologyCluster": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count in this fleet/cluster.",
+            "example": 10,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleet",
+          "cluster",
+          "namespaceTotal"
         ],
         "type": "object"
       }

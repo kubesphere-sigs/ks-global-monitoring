@@ -39,6 +39,7 @@ var allowedLabels = map[string]bool{
 	"node":                  true,
 	"pod":                   true,
 	"phase":                 true,
+	"qos_class":             true,
 	"deployment":            true,
 	"statefulset":           true,
 	"daemonset":             true,
@@ -66,7 +67,7 @@ var metricIdentityLabels = []struct {
 	prefix string
 	labels map[string]bool
 }{
-	{prefix: "global_pod_", labels: map[string]bool{"pod": true, "phase": true}},
+	{prefix: "global_pod_", labels: map[string]bool{"pod": true, "phase": true, "qos_class": true}},
 	{prefix: "global_deployment_", labels: map[string]bool{"deployment": true}},
 	{prefix: "global_statefulset_", labels: map[string]bool{"statefulset": true}},
 	{prefix: "global_daemonset_", labels: map[string]bool{"daemonset": true}},
