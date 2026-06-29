@@ -758,6 +758,100 @@
         }
       }
     },
+    "/kapis/global-monitoring/v1alpha1/overview/timeseries": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Overview Timeseries",
+        "description": "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
+        "operationId": "overviewTimeseries",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Timeseries metric. Currently only `cpu_usage_rate` is supported. Defaults to `cpu_usage_rate`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpu_usage_rate"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Optional comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "time_range",
+            "in": "query",
+            "description": "Time window duration (e.g. `1h`, `24h`). Defaults to `1h`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1h"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Sample interval (e.g. `1m`, `5m`). Defaults to `5m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Single aggregate timeseries payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewTimeseriesResponse"
+                },
+                "example": {
+                  "metric": "cpu_usage_rate",
+                  "series": {
+                    "metric": {},
+                    "points": [
+                      {
+                        "timestamp": 1782097789,
+                        "value": 45.5
+                      },
+                      {
+                        "timestamp": 1782098089,
+                        "value": 46.2
+                      }
+                    ]
+                  },
+                  "status": "healthy",
+                  "unit": "%",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring/v1alpha1/pods": {
       "get": {
         "tags": [
@@ -2545,6 +2639,45 @@
         ],
         "type": "object"
       },
+      "OverviewTimeseriesResponse": {
+        "properties": {
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "metric": {
+            "description": "Requested metric name.",
+            "example": "cpu_usage_rate",
+            "type": "string"
+          },
+          "series": {
+            "$ref": "#/components/schemas/Timeseries"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit for the series values.",
+            "example": "%",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "metric",
+          "unit",
+          "series"
+        ],
+        "type": "object"
+      },
       "PodItem": {
         "properties": {
           "cluster": {
@@ -2713,6 +2846,50 @@
         "required": [
           "statefulset",
           "namespace"
+        ],
+        "type": "object"
+      },
+      "Timeseries": {
+        "properties": {
+          "metric": {
+            "properties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Prometheus metric labels for the series.",
+              "example": {},
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TimeseriesPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "type": "object"
+      },
+      "TimeseriesPoint": {
+        "properties": {
+          "timestamp": {
+            "description": "Unix timestamp for the sample.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "value": {
+            "description": "Sample value.",
+            "example": 45.5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "timestamp",
+          "value"
         ],
         "type": "object"
       },

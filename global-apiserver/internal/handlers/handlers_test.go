@@ -365,6 +365,68 @@ func TestListClusters_ReturnsRequestsLimitsAndDisk(t *testing.T) {
 	assert.Equal(t, 50.0, resp.Items[0].PodUsagePercent)
 }
 
+func TestOverviewTimeseries_ReturnsAggregateCPUsageRate(t *testing.T) {
+	step := 5 * time.Minute
+	end := time.Now().Truncate(time.Second)
+	start := end.Add(-time.Hour)
+
+	mock := &prometheus.MockClient{
+		RangeResults: map[string][]prometheus.Series{
+			fmt.Sprintf("sum(global_fleet_cpu_usage_cores) / sum(global_fleet_cpu_capacity_cores) * 100|%s|%s|%s", start.Format(time.RFC3339), end.Format(time.RFC3339), step): {
+				{
+					Metric: map[string]string{},
+					Points: []prometheus.Point{
+						{Timestamp: start, Value: 25.0},
+						{Timestamp: start.Add(step), Value: 30.0},
+					},
+				},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/overview/timeseries?metric=cpu_usage_rate&time_range=1h&step=5m", nil)
+	rec := httptest.NewRecorder()
+
+	h.OverviewTimeseries(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp OverviewTimeseriesResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, "cpu_usage_rate", resp.Metric)
+	assert.Equal(t, "%", resp.Unit)
+	require.Len(t, resp.Series.Points, 2)
+	assert.Equal(t, 25.0, resp.Series.Points[0].Value)
+	assert.Equal(t, 30.0, resp.Series.Points[1].Value)
+}
+
+func TestOverviewTimeseries_FiltersBySelectedFleets(t *testing.T) {
+	step := 5 * time.Minute
+	end := time.Now().Truncate(time.Second)
+	start := end.Add(-time.Hour)
+
+	mock := &prometheus.MockClient{
+		RangeResults: map[string][]prometheus.Series{
+			fmt.Sprintf("sum(global_fleet_cpu_usage_cores{fleet=~\"fleet-a|fleet-b\"}) / sum(global_fleet_cpu_capacity_cores{fleet=~\"fleet-a|fleet-b\"}) * 100|%s|%s|%s", start.Format(time.RFC3339), end.Format(time.RFC3339), step): {
+				{
+					Metric: map[string]string{"fleet": "fleet-a"},
+					Points: []prometheus.Point{
+						{Timestamp: start, Value: 50.0},
+					},
+				},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/overview/timeseries?metric=cpu_usage_rate&fleets=fleet-a,fleet-b&time_range=1h&step=5m", nil)
+	rec := httptest.NewRecorder()
+
+	h.OverviewTimeseries(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	require.Len(t, mock.RangeCalls, 1)
+	assert.Contains(t, mock.RangeCalls[0], `fleet=~"fleet-a|fleet-b"`)
+}
+
 func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{

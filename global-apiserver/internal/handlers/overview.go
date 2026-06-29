@@ -9,21 +9,41 @@ import (
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
+// TimeseriesPoint is a single timestamp/value pair in a time-series response.
+type TimeseriesPoint struct {
+	Timestamp int64   `json:"timestamp"`
+	Value     float64 `json:"value"`
+}
+
+// Timeseries is a single time-series with optional labels and data points.
+type Timeseries struct {
+	Metric map[string]string `json:"metric"`
+	Points []TimeseriesPoint `json:"points"`
+}
+
+// OverviewTimeseriesResponse is the response for OverviewTimeseries.
+type OverviewTimeseriesResponse struct {
+	response.Base
+	Metric string     `json:"metric"`
+	Unit   string     `json:"unit"`
+	Series Timeseries `json:"series"`
+}
+
 // FleetStats holds resource statistics for a single fleet.
 type FleetStats struct {
-	Name                   string  `json:"name"`
-	CPUUsageCores          float64 `json:"cpuUsageCores"`
-	CPUCapacityCores       float64 `json:"cpuCapacityCores"`
-	MemoryUsageBytes       float64 `json:"memoryUsageBytes"`
-	MemoryCapacityBytes    float64 `json:"memoryCapacityBytes"`
-	StorageUsageBytes      float64 `json:"storageUsageBytes"`
-	StorageCapacityBytes   float64 `json:"storageCapacityBytes"`
-	NodeTotal              float64 `json:"nodeTotal"`
-	NodeReadyTotal         float64 `json:"nodeReadyTotal"`
-	ClusterTotal           float64 `json:"clusterTotal"`
-	NamespaceTotal         float64 `json:"namespaceTotal"`
-	PodTotal               float64 `json:"podTotal"`
-	RunningPodTotal        float64 `json:"runningPodTotal"`
+	Name                 string  `json:"name"`
+	CPUUsageCores        float64 `json:"cpuUsageCores"`
+	CPUCapacityCores     float64 `json:"cpuCapacityCores"`
+	MemoryUsageBytes     float64 `json:"memoryUsageBytes"`
+	MemoryCapacityBytes  float64 `json:"memoryCapacityBytes"`
+	StorageUsageBytes    float64 `json:"storageUsageBytes"`
+	StorageCapacityBytes float64 `json:"storageCapacityBytes"`
+	NodeTotal            float64 `json:"nodeTotal"`
+	NodeReadyTotal       float64 `json:"nodeReadyTotal"`
+	ClusterTotal         float64 `json:"clusterTotal"`
+	NamespaceTotal       float64 `json:"namespaceTotal"`
+	PodTotal             float64 `json:"podTotal"`
+	RunningPodTotal      float64 `json:"runningPodTotal"`
 }
 
 // FleetOverviewResponse is the response for FleetOverview.
@@ -127,18 +147,18 @@ func (h *Handlers) fleetStats(ctx context.Context, selector map[string][]string,
 	}
 
 	metricMap := map[string]func(item *FleetStats, v float64){
-		"global_fleet_cpu_usage_cores":          func(item *FleetStats, v float64) { item.CPUUsageCores = v },
-		"global_fleet_cpu_capacity_cores":       func(item *FleetStats, v float64) { item.CPUCapacityCores = v },
-		"global_fleet_memory_usage_bytes":       func(item *FleetStats, v float64) { item.MemoryUsageBytes = v },
-		"global_fleet_memory_capacity_bytes":    func(item *FleetStats, v float64) { item.MemoryCapacityBytes = v },
-		"global_fleet_storage_usage_bytes":      func(item *FleetStats, v float64) { item.StorageUsageBytes = v },
-		"global_fleet_storage_capacity_bytes":   func(item *FleetStats, v float64) { item.StorageCapacityBytes = v },
-		"global_fleet_node_total":               func(item *FleetStats, v float64) { item.NodeTotal = v },
-		"global_fleet_node_ready_total":         func(item *FleetStats, v float64) { item.NodeReadyTotal = v },
-		"global_fleet_cluster_total":            func(item *FleetStats, v float64) { item.ClusterTotal = v },
-		"global_namespace_info":                 func(item *FleetStats, v float64) { item.NamespaceTotal = v },
-		"global_cluster_pod_total":              func(item *FleetStats, v float64) { item.PodTotal = v },
-		"global_cluster_running_pod_total":      func(item *FleetStats, v float64) { item.RunningPodTotal = v },
+		"global_fleet_cpu_usage_cores":        func(item *FleetStats, v float64) { item.CPUUsageCores = v },
+		"global_fleet_cpu_capacity_cores":     func(item *FleetStats, v float64) { item.CPUCapacityCores = v },
+		"global_fleet_memory_usage_bytes":     func(item *FleetStats, v float64) { item.MemoryUsageBytes = v },
+		"global_fleet_memory_capacity_bytes":  func(item *FleetStats, v float64) { item.MemoryCapacityBytes = v },
+		"global_fleet_storage_usage_bytes":    func(item *FleetStats, v float64) { item.StorageUsageBytes = v },
+		"global_fleet_storage_capacity_bytes": func(item *FleetStats, v float64) { item.StorageCapacityBytes = v },
+		"global_fleet_node_total":             func(item *FleetStats, v float64) { item.NodeTotal = v },
+		"global_fleet_node_ready_total":       func(item *FleetStats, v float64) { item.NodeReadyTotal = v },
+		"global_fleet_cluster_total":          func(item *FleetStats, v float64) { item.ClusterTotal = v },
+		"global_namespace_info":               func(item *FleetStats, v float64) { item.NamespaceTotal = v },
+		"global_cluster_pod_total":            func(item *FleetStats, v float64) { item.PodTotal = v },
+		"global_cluster_running_pod_total":    func(item *FleetStats, v float64) { item.RunningPodTotal = v },
 	}
 
 	for metric, setter := range metricMap {
@@ -167,4 +187,60 @@ func (h *Handlers) fleetStats(ctx context.Context, selector map[string][]string,
 		return result[i].Name < result[j].Name
 	})
 	return result
+}
+
+// OverviewTimeseries returns a single aggregate time-series for the requested
+// overview metric. Currently only "cpu_usage_rate" is supported and represents
+// overall CPU usage percentage across all selected fleets.
+func (h *Handlers) OverviewTimeseries(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	base := response.OKBase()
+	params := parseParams(r)
+	selector := selectorFromParams(params)
+
+	metric := r.URL.Query().Get("metric")
+	if metric == "" {
+		metric = "cpu_usage_rate"
+	}
+
+	var expr string
+	switch metric {
+	case "cpu_usage_rate":
+		m := matchers(selector)
+		expr = fmt.Sprintf("sum(global_fleet_cpu_usage_cores%s) / sum(global_fleet_cpu_capacity_cores%s) * 100", m, m)
+	default:
+		errorResponse(w, http.StatusBadRequest, response.StatusAdapterFailure, fmt.Sprintf("unsupported metric: %s", metric))
+		return
+	}
+
+	seriesList, err := h.rangeQuery(ctx, expr, params.start, params.end, params.step)
+	if err != nil {
+		base.Status = response.StatusAdapterFailure
+		base.Message = err.Error()
+		response.JSON(w, http.StatusOK, OverviewTimeseriesResponse{Base: base})
+		return
+	}
+
+	resp := OverviewTimeseriesResponse{
+		Base:   base,
+		Metric: metric,
+		Unit:   "%",
+	}
+
+	if len(seriesList) > 0 {
+		src := seriesList[0]
+		points := make([]TimeseriesPoint, 0, len(src.Points))
+		for _, p := range src.Points {
+			points = append(points, TimeseriesPoint{
+				Timestamp: p.Timestamp.Unix(),
+				Value:     p.Value,
+			})
+		}
+		resp.Series = Timeseries{
+			Metric: src.Metric,
+			Points: points,
+		}
+	}
+
+	response.JSON(w, http.StatusOK, resp)
 }

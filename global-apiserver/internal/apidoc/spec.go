@@ -301,6 +301,19 @@ func routeDocs() []routeDoc {
 			ResponseExample: fleetOverviewExample("all-fleets"),
 		},
 		{
+			Path: apiPrefix + "/overview/timeseries", Tag: "Overview", Summary: "Overview Timeseries", OperationID: "overviewTimeseries",
+			Description: "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
+			Parameters: []Parameter{
+				queryParam("metric", false, "Timeseries metric. Currently only `cpu_usage_rate` is supported. Defaults to `cpu_usage_rate`.", "string", "cpu_usage_rate"),
+				queryParam("fleets", false, "Optional comma-separated fleet selector.", "string", "fleet-28,fleet-31"),
+				queryParam("time_range", false, "Time window duration (e.g. `1h`, `24h`). Defaults to `1h`.", "string", "1h"),
+				queryParam("step", false, "Sample interval (e.g. `1m`, `5m`). Defaults to `5m`.", "string", "5m"),
+			},
+			ResponseSchema:  "OverviewTimeseriesResponse",
+			ResponseDesc:    "Single aggregate timeseries payload.",
+			ResponseExample: overviewTimeseriesExample(),
+		},
+		{
 			Path: apiPrefix + "/fleets", Tag: "Fleets", Summary: "List Fleets", OperationID: "listFleets",
 			Description:     "Lists Fleets discovered from metrics already stored in Global Prometheus.",
 			ResponseSchema:  "ListFleetsResponse",
@@ -462,19 +475,19 @@ func schemaComponents() map[string]any {
 			"items":     arraySchema(ref("#/components/schemas/FleetItem")),
 		}, "status", "items"),
 		"FleetStats": obj(map[string]any{
-			"name":                   strSchema("Fleet name.", "fleet-28"),
-			"cpuUsageCores":          numSchema("CPU usage in cores.", 0.4323),
-			"cpuCapacityCores":       numSchema("CPU capacity in cores.", 7.6),
-			"memoryUsageBytes":       numSchema("Memory usage in bytes.", 4252766208),
-			"memoryCapacityBytes":    numSchema("Memory capacity in bytes.", 15400210625),
-			"storageUsageBytes":      numSchema("Storage usage in bytes.", 0),
-			"storageCapacityBytes":   numSchema("Storage capacity in bytes.", 0),
-			"nodeTotal":              numSchema("Node count.", 1),
-			"nodeReadyTotal":         numSchema("Ready node count.", 1),
-			"clusterTotal":           numSchema("Cluster count.", 1),
-			"namespaceTotal":         numSchema("Namespace count.", 10),
-			"podTotal":               numSchema("Pod count.", 52),
-			"runningPodTotal":        numSchema("Running pod count.", 51),
+			"name":                 strSchema("Fleet name.", "fleet-28"),
+			"cpuUsageCores":        numSchema("CPU usage in cores.", 0.4323),
+			"cpuCapacityCores":     numSchema("CPU capacity in cores.", 7.6),
+			"memoryUsageBytes":     numSchema("Memory usage in bytes.", 4252766208),
+			"memoryCapacityBytes":  numSchema("Memory capacity in bytes.", 15400210625),
+			"storageUsageBytes":    numSchema("Storage usage in bytes.", 0),
+			"storageCapacityBytes": numSchema("Storage capacity in bytes.", 0),
+			"nodeTotal":            numSchema("Node count.", 1),
+			"nodeReadyTotal":       numSchema("Ready node count.", 1),
+			"clusterTotal":         numSchema("Cluster count.", 1),
+			"namespaceTotal":       numSchema("Namespace count.", 10),
+			"podTotal":             numSchema("Pod count.", 52),
+			"runningPodTotal":      numSchema("Running pod count.", 51),
 		}, "name", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal"),
 		"FleetOverviewResponse": obj(map[string]any{
 			"status":               strSchema("Logical response status.", "healthy"),
@@ -508,6 +521,27 @@ func schemaComponents() map[string]any {
 			},
 			"fleets": arraySchema(ref("#/components/schemas/FleetStats")),
 		}, "status", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal", "podPhases", "fleets"),
+		"TimeseriesPoint": obj(map[string]any{
+			"timestamp": intSchema("Unix timestamp for the sample.", 1782098089),
+			"value":     numSchema("Sample value.", 45.5),
+		}, "timestamp", "value"),
+		"Timeseries": obj(map[string]any{
+			"metric": obj(map[string]any{
+				"type":                 "object",
+				"description":          "Prometheus metric labels for the series.",
+				"additionalProperties": map[string]any{"type": "string"},
+				"example":              map[string]any{},
+			}),
+			"points": arraySchema(ref("#/components/schemas/TimeseriesPoint")),
+		}, "points"),
+		"OverviewTimeseriesResponse": obj(map[string]any{
+			"status":    strSchema("Logical response status.", "healthy"),
+			"message":   strSchema("Optional detail message.", ""),
+			"updatedAt": intSchema("Response timestamp.", 1782098089),
+			"metric":    strSchema("Requested metric name.", "cpu_usage_rate"),
+			"unit":      strSchema("Unit for the series values.", "%"),
+			"series":    ref("#/components/schemas/Timeseries"),
+		}, "status", "metric", "unit", "series"),
 		"ClusterItem": obj(map[string]any{
 			"fleet":                strSchema("Fleet name.", "fleet-28"),
 			"cluster":              strSchema("Cluster name.", "host"),
@@ -948,19 +982,19 @@ func fleetOverviewExample(fleet string) map[string]any {
 		"podPhases":            map[string]any{"Running": 51, "Pending": 1},
 		"fleets": []map[string]any{
 			{
-				"name":                   fleet,
-				"cpuUsageCores":          0.4323,
-				"cpuCapacityCores":       7.6,
-				"memoryUsageBytes":       4252766208,
-				"memoryCapacityBytes":    15400210625,
-				"storageUsageBytes":      0,
-				"storageCapacityBytes":   0,
-				"nodeTotal":              1,
-				"nodeReadyTotal":         1,
-				"clusterTotal":           1,
-				"namespaceTotal":         10,
-				"podTotal":               52,
-				"runningPodTotal":        51,
+				"name":                 fleet,
+				"cpuUsageCores":        0.4323,
+				"cpuCapacityCores":     7.6,
+				"memoryUsageBytes":     4252766208,
+				"memoryCapacityBytes":  15400210625,
+				"storageUsageBytes":    0,
+				"storageCapacityBytes": 0,
+				"nodeTotal":            1,
+				"nodeReadyTotal":       1,
+				"clusterTotal":         1,
+				"namespaceTotal":       10,
+				"podTotal":             52,
+				"runningPodTotal":      51,
 			},
 		},
 	}
@@ -1103,5 +1137,21 @@ func monitoringStatusExample() map[string]any {
 		"staleFleets":   0,
 		"failingFleets": 0,
 		"timestamp":     1782098089,
+	}
+}
+
+func overviewTimeseriesExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"metric":    "cpu_usage_rate",
+		"unit":      "%",
+		"series": map[string]any{
+			"metric": map[string]any{},
+			"points": []map[string]any{
+				{"timestamp": 1782097789, "value": 45.5},
+				{"timestamp": 1782098089, "value": 46.2},
+			},
+		},
 	}
 }

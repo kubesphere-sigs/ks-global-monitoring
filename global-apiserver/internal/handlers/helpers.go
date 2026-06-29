@@ -184,6 +184,11 @@ func (h *Handlers) instant(ctx context.Context, expr string) ([]prometheus.Sampl
 	return h.client.InstantQuery(ctx, expr)
 }
 
+// rangeQuery runs a range query through the Prometheus client.
+func (h *Handlers) rangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]prometheus.Series, error) {
+	return h.client.RangeQuery(ctx, expr, start, end, step)
+}
+
 // sumSamples returns the sum of all sample values.
 func sumSamples(samples []prometheus.Sample) float64 {
 	var total float64
