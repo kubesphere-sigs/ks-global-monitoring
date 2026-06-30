@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -119,6 +120,8 @@ func TestPlatformOverview_ReturnsAllPlatformPayloadWithoutSelectors(t *testing.T
 	assert.Equal(t, 1.0, resp.RegionStatus.Delayed)
 	assert.Equal(t, 3.0, resp.MemberClusterStatus.Total)
 	assert.Equal(t, 2.0, resp.MemberClusterStatus.Running)
+	assert.Contains(t, mock.InstantCalls, "count(global_cluster_node_ready_total > 0)")
+	assert.NotContains(t, mock.InstantCalls, "sum(global_cluster_node_ready_total > 0)")
 	assert.Nil(t, resp.MemberClusterStatus.Updating)
 	assert.Nil(t, resp.MemberClusterStatus.Unready)
 	assert.Nil(t, resp.MemberClusterStatus.Failed)
@@ -140,6 +143,25 @@ func TestPlatformOverview_ReturnsAllPlatformPayloadWithoutSelectors(t *testing.T
 	}
 }
 
+func TestPlatformMemberClusterStatus_UsesCountForRunningClusters(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"sum(global_fleet_cluster_total)":            {{Value: 100}},
+			"count(global_cluster_node_ready_total > 0)": {{Value: 100}},
+			"sum(global_cluster_node_ready_total > 0)":   {{Value: 1000}},
+		},
+	}
+	h := New(testConfig(), mock)
+	var lastErr error
+
+	status := h.platformMemberClusterStatus(context.Background(), &lastErr)
+	require.NoError(t, lastErr)
+	assert.Equal(t, 100.0, status.Total)
+	assert.Equal(t, 100.0, status.Running)
+	assert.Contains(t, mock.InstantCalls, "count(global_cluster_node_ready_total > 0)")
+	assert.NotContains(t, mock.InstantCalls, "sum(global_cluster_node_ready_total > 0)")
+}
+
 func TestPlatformOverviewLimit_DefaultsToFive(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/platform-overview", nil)
 	assert.Equal(t, 5, platformOverviewLimit(req))
@@ -149,6 +171,24 @@ func TestPlatformOverviewLimit_DefaultsToFive(t *testing.T) {
 
 	req = httptest.NewRequest(http.MethodGet, "/platform-overview?limit=bad", nil)
 	assert.Equal(t, 5, platformOverviewLimit(req))
+}
+
+func TestPlatformTopSorting_FiltersNaNAndInf(t *testing.T) {
+	regions := sortedTopRegions(map[string]*PlatformTopRegion{
+		"nan":   {Region: "nan", CPUUsagePercent: math.NaN(), MemoryUsagePercent: 10},
+		"inf":   {Region: "inf", CPUUsagePercent: math.Inf(1), MemoryUsagePercent: 10},
+		"valid": {Region: "valid", CPUUsagePercent: 50, MemoryUsagePercent: 40},
+	}, 5)
+	require.Len(t, regions, 1)
+	assert.Equal(t, "valid", regions[0].Region)
+
+	clusters := sortedTopClusters(map[string]*PlatformTopCluster{
+		"nan":   {Region: "r1", Cluster: "nan", CPUUsagePercent: math.NaN(), MemoryUsagePercent: 10},
+		"inf":   {Region: "r1", Cluster: "inf", CPUUsagePercent: math.Inf(-1), MemoryUsagePercent: 10},
+		"valid": {Region: "r1", Cluster: "valid", CPUUsagePercent: 50, MemoryUsagePercent: 40},
+	}, 5)
+	require.Len(t, clusters, 1)
+	assert.Equal(t, "valid", clusters[0].Cluster)
 }
 
 func TestPlatformOverview_CPUTrendEmptyOrErrorReturnsEmptyArray(t *testing.T) {

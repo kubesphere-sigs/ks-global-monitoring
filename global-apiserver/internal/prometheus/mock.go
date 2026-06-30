@@ -3,11 +3,14 @@ package prometheus
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 )
 
 // MockClient is a test double for Client.
 type MockClient struct {
+	mu sync.Mutex
+
 	InstantResponse []Sample
 	InstantErr      error
 	InstantResults  map[string][]Sample
@@ -24,6 +27,9 @@ var _ Client = (*MockClient)(nil)
 
 // InstantQuery records the call and returns the configured response.
 func (m *MockClient) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	m.InstantCalls = append(m.InstantCalls, expr)
 	if m.InstantErr != nil {
 		return nil, m.InstantErr
@@ -38,6 +44,9 @@ func (m *MockClient) InstantQuery(ctx context.Context, expr string) ([]Sample, e
 
 // RangeQuery records the call and returns the configured response.
 func (m *MockClient) RangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]Series, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	m.RangeCalls = append(m.RangeCalls, expr)
 	if m.RangeErr != nil {
 		return nil, m.RangeErr

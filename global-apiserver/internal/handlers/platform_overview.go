@@ -3,12 +3,16 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
+
+const platformOverviewTimeout = 10 * time.Second
 
 // PlatformResourceStats contains all count cards for the platform overview page.
 type PlatformResourceStats struct {
@@ -82,26 +86,13 @@ type PlatformOverviewResponse struct {
 // PlatformOverview returns the all-platform overview payload. It intentionally
 // does not accept business selectors; this page is always a global summary.
 func (h *Handlers) PlatformOverview(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), platformOverviewTimeout)
 	defer cancel()
 	base := response.OKBase()
 	params := parseParams(r)
 	limit := platformOverviewLimit(r)
 
-	resp := PlatformOverviewResponse{
-		ResourceStats:       PlatformResourceStats{},
-		RealtimeUsage:       PlatformRealtimeUsage{CPUUsagePercentSeries: []TimeseriesPoint{}},
-		RegionStatus:        RegionStatusSummary{},
-		MemberClusterStatus: MemberClusterStatusSummary{},
-	}
-
-	var lastErr error
-	h.fillPlatformResourceStats(ctx, &resp.ResourceStats, &lastErr)
-	h.fillPlatformRealtimeUsage(ctx, params, &resp.RealtimeUsage, &lastErr)
-	resp.RegionStatus = h.platformRegionStatus(ctx, &lastErr)
-	resp.MemberClusterStatus = h.platformMemberClusterStatus(ctx, &lastErr)
-	resp.TopRegions = h.platformTopRegions(ctx, limit, &lastErr)
-	resp.TopClusters = h.platformTopClusters(ctx, limit, &lastErr)
+	resp, lastErr := h.collectPlatformOverview(ctx, params, limit)
 
 	if lastErr != nil {
 		base.Status = response.StatusAdapterFailure
@@ -111,6 +102,47 @@ func (h *Handlers) PlatformOverview(w http.ResponseWriter, r *http.Request) {
 	resp.UpdatedAt = base.UpdatedAt
 
 	response.JSON(w, http.StatusOK, resp)
+}
+
+func (h *Handlers) collectPlatformOverview(ctx context.Context, params queryParams, limit int) (PlatformOverviewResponse, error) {
+	var resp PlatformOverviewResponse
+	errs := make([]error, 6)
+
+	var wg sync.WaitGroup
+	wg.Add(6)
+	go func() {
+		defer wg.Done()
+		h.fillPlatformResourceStats(ctx, &resp.ResourceStats, &errs[0])
+	}()
+	go func() {
+		defer wg.Done()
+		resp.RealtimeUsage = PlatformRealtimeUsage{CPUUsagePercentSeries: []TimeseriesPoint{}}
+		h.fillPlatformRealtimeUsage(ctx, params, &resp.RealtimeUsage, &errs[1])
+	}()
+	go func() {
+		defer wg.Done()
+		resp.RegionStatus = h.platformRegionStatus(ctx, &errs[2])
+	}()
+	go func() {
+		defer wg.Done()
+		resp.MemberClusterStatus = h.platformMemberClusterStatus(ctx, &errs[3])
+	}()
+	go func() {
+		defer wg.Done()
+		resp.TopRegions = h.platformTopRegions(ctx, limit, &errs[4])
+	}()
+	go func() {
+		defer wg.Done()
+		resp.TopClusters = h.platformTopClusters(ctx, limit, &errs[5])
+	}()
+	wg.Wait()
+
+	for _, err := range errs {
+		if err != nil {
+			return resp, err
+		}
+	}
+	return resp, nil
 }
 
 func platformOverviewLimit(r *http.Request) int {
@@ -304,11 +336,12 @@ func (h *Handlers) platformTopRegions(ctx context.Context, limit int, lastErr *e
 		if value.cpuCapacity <= 0 || value.memoryCapacity <= 0 {
 			continue
 		}
-		items[region] = &PlatformTopRegion{
-			Region:             region,
-			CPUUsagePercent:    percent(value.cpuUsage, value.cpuCapacity),
-			MemoryUsagePercent: percent(value.memoryUsage, value.memoryCapacity),
+		cpuUsagePercent := percent(value.cpuUsage, value.cpuCapacity)
+		memoryUsagePercent := percent(value.memoryUsage, value.memoryCapacity)
+		if !validPercent(cpuUsagePercent) || !validPercent(memoryUsagePercent) {
+			continue
 		}
+		items[region] = &PlatformTopRegion{Region: region, CPUUsagePercent: cpuUsagePercent, MemoryUsagePercent: memoryUsagePercent}
 	}
 	return sortedTopRegions(items, limit)
 }
@@ -357,12 +390,12 @@ func (h *Handlers) platformTopClusters(ctx context.Context, limit int, lastErr *
 		if value.cpuCapacity <= 0 || value.memoryCapacity <= 0 {
 			continue
 		}
-		items[key] = &PlatformTopCluster{
-			Region:             value.region,
-			Cluster:            value.cluster,
-			CPUUsagePercent:    percent(value.cpuUsage, value.cpuCapacity),
-			MemoryUsagePercent: percent(value.memoryUsage, value.memoryCapacity),
+		cpuUsagePercent := percent(value.cpuUsage, value.cpuCapacity)
+		memoryUsagePercent := percent(value.memoryUsage, value.memoryCapacity)
+		if !validPercent(cpuUsagePercent) || !validPercent(memoryUsagePercent) {
+			continue
 		}
+		items[key] = &PlatformTopCluster{Region: value.region, Cluster: value.cluster, CPUUsagePercent: cpuUsagePercent, MemoryUsagePercent: memoryUsagePercent}
 	}
 	return sortedTopClusters(items, limit)
 }
@@ -373,9 +406,16 @@ func recordFirstErr(target *error, err error) {
 	}
 }
 
+func validPercent(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
 func sortedTopRegions(items map[string]*PlatformTopRegion, limit int) []PlatformTopRegion {
 	result := make([]PlatformTopRegion, 0, len(items))
 	for _, item := range items {
+		if !validPercent(item.CPUUsagePercent) || !validPercent(item.MemoryUsagePercent) {
+			continue
+		}
 		result = append(result, *item)
 	}
 	sort.Slice(result, func(i, j int) bool {
@@ -393,6 +433,9 @@ func sortedTopRegions(items map[string]*PlatformTopRegion, limit int) []Platform
 func sortedTopClusters(items map[string]*PlatformTopCluster, limit int) []PlatformTopCluster {
 	result := make([]PlatformTopCluster, 0, len(items))
 	for _, item := range items {
+		if !validPercent(item.CPUUsagePercent) || !validPercent(item.MemoryUsagePercent) {
+			continue
+		}
 		result = append(result, *item)
 	}
 	sort.Slice(result, func(i, j int) bool {
