@@ -46,6 +46,7 @@ Rules:
 Implemented routes:
 
 - `GET /overview`
+- `GET /platform-overview`
 - `GET /fleets`
 - `GET /clusters`
 - `GET /nodes`
@@ -86,6 +87,24 @@ Typical use:
 
 - `/overview?fleets=f1,f2`
 - `/overview?fleets=f1&workspaces=ws1`
+
+### 5.1.1 Platform Overview
+
+`GET /platform-overview`
+
+Returns the complete payload for the platform overview page across all data
+stored in Global Prometheus. This endpoint does not support business scope
+selectors such as `fleets`, `clusters`, `workspaces`, or `namespaces`.
+
+Supported query parameters:
+
+- `time_range` for the CPU usage trend, default `1h`
+- `step` for the CPU usage trend, default `5m`
+- `limit` for Region and member-cluster Top lists, default `5`
+
+Fields that do not have a stable phase-1 monitoring source, such as global
+user count or detailed member-cluster lifecycle buckets, are returned as
+`null` instead of inferred values.
 
 ### 5.2 Fleets
 

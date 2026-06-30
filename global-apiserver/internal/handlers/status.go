@@ -106,7 +106,7 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 		if ts, ok := freshnessIndex[name]; ok {
 			rs.LastDataTimestamp = int64(ts)
 			rs.FreshnessSeconds = nowf - ts
-			if rs.FreshnessSeconds > 300 {
+			if rs.FreshnessSeconds > freshnessThreshold.Seconds() {
 				rs.Status = response.StatusDataDelayed
 				resp.StaleFleets++
 			}

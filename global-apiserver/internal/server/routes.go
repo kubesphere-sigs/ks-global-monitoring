@@ -30,6 +30,7 @@ func (s *Server) registerRoutes() {
 
 	s.mux.HandleFunc("GET "+prefix+"/overview", h.GlobalOverview)
 	s.mux.HandleFunc("GET "+prefix+"/overview/timeseries", h.OverviewTimeseries)
+	s.mux.HandleFunc("GET "+prefix+"/platform-overview", h.PlatformOverview)
 	s.mux.HandleFunc("GET "+prefix+"/fleets", h.ListFleets)
 	s.mux.HandleFunc("GET "+prefix+"/clusters", h.ListClusters)
 	s.mux.HandleFunc("GET "+prefix+"/nodes", h.ListNodes)

@@ -77,16 +77,18 @@ type MediaType struct {
 }
 
 type routeDoc struct {
-	Path            string
-	Tag             string
-	Summary         string
-	Description     string
-	OperationID     string
-	Parameters      []Parameter
-	ResponseSchema  string
-	ResponseDesc    string
-	ResponseExample any
-	TextResponse    string
+	Path              string
+	Tag               string
+	Summary           string
+	Description       string
+	OperationID       string
+	Parameters        []Parameter
+	ResponseSchema    string
+	ResponseDesc      string
+	ResponseExample   any
+	TextResponse      string
+	BadRequestDesc    string
+	BadRequestExample any
 }
 
 type postmanCollection struct {
@@ -301,6 +303,24 @@ func routeDocs() []routeDoc {
 			ResponseExample: fleetOverviewExample("all-fleets"),
 		},
 		{
+			Path: apiPrefix + "/platform-overview", Tag: "Overview", Summary: "Platform Overview", OperationID: "platformOverview",
+			Description: "Returns the all-platform page payload for the platform overview screen. This endpoint does not accept scope selectors; `time_range`, `step`, and `limit` only affect chart and Top-list presentation.",
+			Parameters: []Parameter{
+				queryParam("time_range", false, "CPU trend time window duration (e.g. `1h`, `24h`). Defaults to `1h`.", "string", "1h"),
+				queryParam("step", false, "CPU trend sample interval (e.g. `1m`, `5m`). Defaults to `5m`.", "string", "5m"),
+				queryParam("limit", false, "Maximum number of Top Regions and Top Clusters to return. Defaults to 5.", "integer", 5),
+			},
+			ResponseSchema:  "PlatformOverviewResponse",
+			ResponseDesc:    "All-platform overview page payload.",
+			ResponseExample: platformOverviewExample(),
+			BadRequestDesc:  "Bad request. Returned when non-scope presentation query parameters are invalid.",
+			BadRequestExample: map[string]any{
+				"status":    "healthy",
+				"message":   "invalid query parameter",
+				"updatedAt": 1782098089,
+			},
+		},
+		{
 			Path: apiPrefix + "/overview/timeseries", Tag: "Overview", Summary: "Overview Timeseries", OperationID: "overviewTimeseries",
 			Description: "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
 			Parameters: []Parameter{
@@ -455,12 +475,20 @@ func defaultResponses(route routeDoc) map[string]APIResponse {
 
 	responses := map[string]APIResponse{
 		"200": jsonResponse(route.ResponseSchema, route.ResponseDesc, route.ResponseExample),
-		"400": jsonResponse("Base", "Bad request. Returned when required query parameters are missing or unsupported values are used.", map[string]any{
+	}
+	badRequestDesc := route.BadRequestDesc
+	if badRequestDesc == "" {
+		badRequestDesc = "Bad request. Returned when required query parameters are missing or unsupported values are used."
+	}
+	badRequestExample := route.BadRequestExample
+	if badRequestExample == nil {
+		badRequestExample = map[string]any{
 			"status":    "healthy",
 			"message":   "workspace query parameter is required",
 			"updatedAt": 1782098089,
-		}),
+		}
 	}
+	responses["400"] = jsonResponse("Base", badRequestDesc, badRequestExample)
 	return responses
 }
 
@@ -554,6 +582,63 @@ func schemaComponents() map[string]any {
 			"unit":      strSchema("Unit for the series values.", "%"),
 			"series":    ref("#/components/schemas/Timeseries"),
 		}, "status", "metric", "unit", "series"),
+		"PlatformResourceStats": obj(map[string]any{
+			"regionTotal":    numSchema("Region count.", 30),
+			"clusterTotal":   numSchema("Member cluster count.", 138),
+			"nodeTotal":      numSchema("Node count.", 2436),
+			"workspaceTotal": numSchema("Workspace count.", 116),
+			"namespaceTotal": numSchema("Namespace count.", 116),
+			"workloadTotal":  numSchema("Workload count.", 146),
+			"podTotal":       numSchema("Pod count.", 76),
+			"userTotal":      map[string]any{"type": "number", "nullable": true, "description": "User count; null until a stable IAM source is added.", "example": nil},
+		}, "regionTotal", "clusterTotal", "nodeTotal", "workspaceTotal", "namespaceTotal", "workloadTotal", "podTotal", "userTotal"),
+		"PlatformRealtimeUsage": obj(map[string]any{
+			"cpuUsageCores":         numSchema("CPU usage in cores.", 3.8),
+			"cpuCapacityCores":      numSchema("CPU capacity in cores.", 24),
+			"cpuUsagePercent":       numSchema("CPU usage percentage.", 15.83),
+			"memoryUsageBytes":      numSchema("Memory usage in bytes.", 38356860928),
+			"memoryCapacityBytes":   numSchema("Memory capacity in bytes.", 65735213056),
+			"memoryUsagePercent":    numSchema("Memory usage percentage.", 58.35),
+			"storageUsageBytes":     numSchema("Storage usage in bytes.", 114396233728),
+			"storageCapacityBytes":  numSchema("Storage capacity in bytes.", 339999211520),
+			"storageUsagePercent":   numSchema("Storage usage percentage.", 33.65),
+			"cpuUsagePercentSeries": arraySchema(ref("#/components/schemas/TimeseriesPoint")),
+		}, "cpuUsageCores", "cpuCapacityCores", "cpuUsagePercent", "memoryUsageBytes", "memoryCapacityBytes", "memoryUsagePercent", "storageUsageBytes", "storageCapacityBytes", "storageUsagePercent", "cpuUsagePercentSeries"),
+		"RegionStatusSummary": obj(map[string]any{
+			"total":    numSchema("Region count.", 30),
+			"normal":   numSchema("Healthy Region count.", 24),
+			"abnormal": numSchema("Adapter failure Region count.", 2),
+			"delayed":  numSchema("Data-delayed Region count.", 4),
+		}, "total", "normal", "abnormal", "delayed"),
+		"MemberClusterStatusSummary": obj(map[string]any{
+			"total":    numSchema("Member cluster count.", 138),
+			"running":  numSchema("Running member cluster count from available monitoring signals.", 107),
+			"updating": map[string]any{"type": "number", "nullable": true, "description": "Unsupported until a stable lifecycle source is added.", "example": nil},
+			"unready":  map[string]any{"type": "number", "nullable": true, "description": "Unsupported until a stable lifecycle source is added.", "example": nil},
+			"failed":   map[string]any{"type": "number", "nullable": true, "description": "Unsupported until a stable lifecycle source is added.", "example": nil},
+		}, "total", "running", "updating", "unready", "failed"),
+		"PlatformTopRegion": obj(map[string]any{
+			"region":             strSchema("Region name.", "cn-east-prod"),
+			"cpuUsagePercent":    numSchema("CPU usage percentage.", 48.32),
+			"memoryUsagePercent": numSchema("Memory usage percentage.", 48.32),
+		}, "region", "cpuUsagePercent", "memoryUsagePercent"),
+		"PlatformTopCluster": obj(map[string]any{
+			"cluster":            strSchema("Cluster name.", "cloud-foundation"),
+			"region":             strSchema("Region name.", "cn-south-prod"),
+			"cpuUsagePercent":    numSchema("CPU usage percentage.", 48.32),
+			"memoryUsagePercent": numSchema("Memory usage percentage.", 48.32),
+		}, "cluster", "region", "cpuUsagePercent", "memoryUsagePercent"),
+		"PlatformOverviewResponse": obj(map[string]any{
+			"status":              strSchema("Logical response status.", "healthy"),
+			"message":             strSchema("Optional detail message.", ""),
+			"updatedAt":           intSchema("Response timestamp.", 1782098089),
+			"resourceStats":       ref("#/components/schemas/PlatformResourceStats"),
+			"realtimeUsage":       ref("#/components/schemas/PlatformRealtimeUsage"),
+			"regionStatus":        ref("#/components/schemas/RegionStatusSummary"),
+			"memberClusterStatus": ref("#/components/schemas/MemberClusterStatusSummary"),
+			"topRegions":          arraySchema(ref("#/components/schemas/PlatformTopRegion")),
+			"topClusters":         arraySchema(ref("#/components/schemas/PlatformTopCluster")),
+		}, "status", "resourceStats", "realtimeUsage", "regionStatus", "memberClusterStatus", "topRegions", "topClusters"),
 		"ClusterItem": obj(map[string]any{
 			"fleet":                strSchema("Fleet name.", "fleet-28"),
 			"cluster":              strSchema("Cluster name.", "host"),
@@ -1090,6 +1175,58 @@ func fleetOverviewExample(fleet string) map[string]any {
 				"podTotal":             52,
 				"runningPodTotal":      51,
 			},
+		},
+	}
+}
+
+func platformOverviewExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"message":   "",
+		"updatedAt": 1782098089,
+		"resourceStats": map[string]any{
+			"regionTotal":    30,
+			"clusterTotal":   138,
+			"nodeTotal":      2436,
+			"workspaceTotal": 116,
+			"namespaceTotal": 116,
+			"workloadTotal":  146,
+			"podTotal":       76,
+			"userTotal":      nil,
+		},
+		"realtimeUsage": map[string]any{
+			"cpuUsageCores":        3.8,
+			"cpuCapacityCores":     24,
+			"cpuUsagePercent":      15.83,
+			"memoryUsageBytes":     38356860928,
+			"memoryCapacityBytes":  65735213056,
+			"memoryUsagePercent":   58.35,
+			"storageUsageBytes":    114396233728,
+			"storageCapacityBytes": 339999211520,
+			"storageUsagePercent":  33.65,
+			"cpuUsagePercentSeries": []map[string]any{
+				{"timestamp": 1782097789, "value": 45.5},
+				{"timestamp": 1782098089, "value": 46.2},
+			},
+		},
+		"regionStatus": map[string]any{
+			"total":    30,
+			"normal":   24,
+			"abnormal": 2,
+			"delayed":  4,
+		},
+		"memberClusterStatus": map[string]any{
+			"total":    138,
+			"running":  107,
+			"updating": nil,
+			"unready":  nil,
+			"failed":   nil,
+		},
+		"topRegions": []map[string]any{
+			{"region": "cn-east-prod", "cpuUsagePercent": 48.32, "memoryUsagePercent": 48.32},
+		},
+		"topClusters": []map[string]any{
+			{"cluster": "cloud-foundation", "region": "cn-south-prod", "cpuUsagePercent": 48.32, "memoryUsagePercent": 48.32},
 		},
 	}
 }

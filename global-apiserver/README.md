@@ -71,6 +71,7 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | `GET /healthz`                                    | implemented | Liveness probe                               |
 | `GET /readyz`                                     | implemented | Readiness probe (queries Global Prometheus)  |
 | `GET /overview` | implemented | Query-only aggregated overview |
+| `GET /platform-overview` | implemented | All-platform overview page payload |
 | `GET /fleets` | implemented | List discovered Fleets |
 | `GET /clusters` | implemented | Cluster summaries grouped by `fleet+cluster` |
 | `GET /nodes` | implemented | Node summaries filtered by query selectors |
@@ -85,13 +86,15 @@ All routes are registered under `/kapis/global-monitoring/v1alpha1`.
 | `GET /workloads` | implemented | Combined workload list |
 | `GET /status` | implemented | Global dependency health |
 
-All business endpoints are query-only. Scope is expressed with comma-separated selectors such as:
+All business endpoints are query-only. Scope-aware endpoints express scope with comma-separated selectors such as:
 
 - `fleets=f1,f2`
 - `workspaces=ws1,ws2`
 - `namespaces=ns1,ns2`
 - `clusters=c1,c2`
 - `nodes=n1,n2`
+
+`GET /platform-overview` is intentionally all-platform and does not use scope selectors.
 
 ## Implemented Components
 
@@ -107,6 +110,7 @@ All business endpoints are query-only. Scope is expressed with comma-separated s
 | Cluster handlers              | implemented | ListClusters                                                 |
 | Node handlers                 | implemented | ListNodes                                                    |
 | Control plane handlers        | implemented | ControlPlaneOverview (etcd/apiserver/scheduler)              |
+| Platform overview handler     | implemented | All-platform overview payload                                |
 | Rankings handler              | implemented | CPU/memory top-N by cluster/workspace/namespace              |
 | Workspace handler             | implemented | ListWorkspaces                                               |
 | Namespace handler             | implemented | ListNamespaces                                               |

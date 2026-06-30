@@ -1,0 +1,1191 @@
+{
+  "info": {
+    "name": "global-apiserver",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "ControlPlane",
+      "item": [
+        {
+          "name": "Control Plane Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/control-plane?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "control-plane"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fleets",
+      "item": [
+        {
+          "name": "List Clusters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/clusters?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "clusters"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Fleets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "fleets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Healthz",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/healthz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "healthz"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Readyz",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/readyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "readyz"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Namespaces",
+      "item": [
+        {
+          "name": "List Namespaces",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "namespaces"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nodes",
+      "item": [
+        {
+          "name": "List Nodes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/nodes?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "nodes"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "i-bthds8e2,node-1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Overview",
+      "item": [
+        {
+          "name": "Global Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Overview Timeseries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/overview/timeseries?metric=cpu_usage_rate\u0026fleets=fleet-28,fleet-31\u0026time_range={{timeRange}}\u0026step={{step}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "overview",
+                "timeseries"
+              ],
+              "query": [
+                {
+                  "key": "metric",
+                  "value": "cpu_usage_rate"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "time_range",
+                  "value": "{{timeRange}}"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Platform Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/platform-overview?time_range={{timeRange}}\u0026step={{step}}\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "platform-overview"
+              ],
+              "query": [
+                {
+                  "key": "time_range",
+                  "value": "{{timeRange}}"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rankings",
+      "item": [
+        {
+          "name": "Rankings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "rankings"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "cluster"
+                },
+                {
+                  "key": "metric",
+                  "value": "cpu"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Resources",
+      "item": [
+        {
+          "name": "List DaemonSets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/daemonsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "daemonsets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Deployments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/deployments?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "deployments"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Pods",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/pods?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "pods"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "i-bthds8e2,node-1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List StatefulSets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/statefulsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "statefulsets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Workloads",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workloads?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "workloads"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Status",
+      "item": [
+        {
+          "name": "Monitoring Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workspaces",
+      "item": [
+        {
+          "name": "List Workspaces",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "workspaces"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspace-overview?workspace={{workspace}}\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring",
+                "v1alpha1",
+                "workspace-overview"
+              ],
+              "query": [
+                {
+                  "key": "workspace",
+                  "value": "{{workspace}}"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:18080",
+      "type": "string"
+    },
+    {
+      "key": "fleet",
+      "value": "fleet-28",
+      "type": "string"
+    },
+    {
+      "key": "cluster",
+      "value": "host",
+      "type": "string"
+    },
+    {
+      "key": "node",
+      "value": "i-bthds8e2",
+      "type": "string"
+    },
+    {
+      "key": "workspace",
+      "value": "system-workspace",
+      "type": "string"
+    },
+    {
+      "key": "namespace",
+      "value": "kube-system",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "timeRange",
+      "value": "1h",
+      "type": "string"
+    },
+    {
+      "key": "step",
+      "value": "5m",
+      "type": "string"
+    }
+  ]
+}

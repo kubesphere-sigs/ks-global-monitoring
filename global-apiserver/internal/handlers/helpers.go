@@ -14,6 +14,8 @@ import (
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
+const freshnessThreshold = 5 * time.Minute
+
 // queryParams holds commonly parsed request parameters.
 type queryParams struct {
 	fleets     []string
@@ -59,17 +61,20 @@ func parseParams(r *http.Request) queryParams {
 	p.end = time.Now()
 	p.start = p.end.Add(-dur)
 
-	limit := q.Get("limit")
-	if limit == "" {
-		p.limit = 10
-	} else {
-		p.limit, _ = strconv.Atoi(limit)
-		if p.limit <= 0 {
-			p.limit = 10
-		}
-	}
+	p.limit = parseLimit(q.Get("limit"), 10)
 
 	return p
+}
+
+func parseLimit(raw string, defaultLimit int) int {
+	if raw == "" {
+		return defaultLimit
+	}
+	limit, err := strconv.Atoi(raw)
+	if err != nil || limit <= 0 {
+		return defaultLimit
+	}
+	return limit
 }
 
 func parseCSV(raw string) []string {

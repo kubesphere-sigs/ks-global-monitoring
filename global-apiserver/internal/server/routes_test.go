@@ -23,6 +23,7 @@ func TestRoutes_Exist(t *testing.T) {
 		"/kapis/global-monitoring/v1alpha1/healthz",
 		"/kapis/global-monitoring/v1alpha1/readyz",
 		"/kapis/global-monitoring/v1alpha1/overview",
+		"/kapis/global-monitoring/v1alpha1/platform-overview",
 		"/kapis/global-monitoring/v1alpha1/fleets",
 		"/kapis/global-monitoring/v1alpha1/clusters",
 		"/kapis/global-monitoring/v1alpha1/nodes",

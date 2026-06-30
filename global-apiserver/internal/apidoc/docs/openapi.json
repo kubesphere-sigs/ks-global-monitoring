@@ -1,0 +1,4007 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KubeSphere Global Monitoring API",
+    "description": "Generated API documentation for global-apiserver. Import this OpenAPI document into Postman to create test requests. Regenerate this file after every route, parameter, or response change.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "{{baseUrl}}",
+      "description": "Replace with your NodePort, port-forward, or in-cluster service address."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Basic liveness and readiness checks."
+    },
+    {
+      "name": "Overview",
+      "description": "Cross-Fleet or Fleet-level summary views."
+    },
+    {
+      "name": "Fleets",
+      "description": "Fleet discovery and Fleet-scoped summary resources."
+    },
+    {
+      "name": "Nodes",
+      "description": "Node list and node summary APIs."
+    },
+    {
+      "name": "ControlPlane",
+      "description": "etcd, apiserver, and scheduler summaries."
+    },
+    {
+      "name": "Rankings",
+      "description": "Top-N ranking queries for CPU and memory."
+    },
+    {
+      "name": "Workspaces",
+      "description": "Workspace-level summary and cluster breakdown APIs."
+    },
+    {
+      "name": "Namespaces",
+      "description": "Namespace usage and Fleet namespace listing APIs."
+    },
+    {
+      "name": "Resources",
+      "description": "Namespace-scoped pod and workload listing APIs."
+    },
+    {
+      "name": "Status",
+      "description": "Global dependency health and Fleet freshness status."
+    }
+  ],
+  "paths": {
+    "/kapis/global-monitoring/v1alpha1/clusters": {
+      "get": {
+        "tags": [
+          "Fleets"
+        ],
+        "summary": "List Clusters",
+        "description": "Lists per-cluster resource summaries grouped by fleet and cluster.",
+        "operationId": "listClusters",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cluster summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListClustersResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "cpuLimitsCores": 16,
+                      "cpuRequestPercent": 52.21,
+                      "cpuRequestsCores": 8.2,
+                      "cpuUsageCores": 4.7,
+                      "diskCapacityBytes": 158342787072,
+                      "diskUsagePercent": 14.51,
+                      "diskUsedBytes": 22972657664,
+                      "fleet": "fleet-28",
+                      "memoryLimitsBytes": 171798691840,
+                      "memoryRequestPercent": 54.76,
+                      "memoryRequestsBytes": 25769803776,
+                      "memoryUsageBytes": 33715493273,
+                      "podCapacity": 110,
+                      "podTotal": 50,
+                      "podUsagePercent": 45.45,
+                      "status": "healthy"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/control-plane": {
+      "get": {
+        "tags": [
+          "ControlPlane"
+        ],
+        "summary": "Control Plane Overview",
+        "description": "Returns etcd, kube-apiserver, and scheduler summary metrics filtered by fleet and cluster selectors.",
+        "operationId": "controlPlaneOverview",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Control plane summary payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlPlaneResponse"
+                },
+                "example": {
+                  "apiserver": {
+                    "requestErrorsTotal": 0,
+                    "requestLatencyP99": 0.03,
+                    "requestQPS": 20
+                  },
+                  "etcd": {
+                    "commitLatencyP99": 0.02,
+                    "hasLeader": 1,
+                    "requestFailuresTotal": 0,
+                    "up": 1
+                  },
+                  "scheduler": {
+                    "scheduleAttemptsTotal": 10,
+                    "scheduleFailuresTotal": 0,
+                    "scheduleLatencyP99": 0.04
+                  },
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/daemonsets": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List DaemonSets",
+        "description": "Lists DaemonSets filtered by fleet, workspace, namespace, and cluster selectors.",
+        "operationId": "listDaemonSets",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DaemonSet list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDaemonSetsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "daemonset": "kube-proxy",
+                      "fleet": "fleet-28",
+                      "namespace": "kube-system",
+                      "replicasDesired": 1,
+                      "replicasReady": 1,
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/deployments": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Deployments",
+        "description": "Lists deployments filtered by fleet, workspace, namespace, and cluster selectors.",
+        "operationId": "listDeployments",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deployment list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDeploymentsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "deployment": "coredns",
+                      "fleet": "fleet-28",
+                      "namespace": "kube-system",
+                      "replicasAvailable": 2,
+                      "replicasDesired": 2,
+                      "replicasReady": 2,
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/fleets": {
+      "get": {
+        "tags": [
+          "Fleets"
+        ],
+        "summary": "List Fleets",
+        "description": "Lists Fleets discovered from metrics already stored in Global Prometheus.",
+        "operationId": "listFleets",
+        "responses": {
+          "200": {
+            "description": "Fleet list with freshness information.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListFleetsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "fleet-28",
+                      "freshnessSeconds": 45,
+                      "lastDataTimestamp": 1782098089,
+                      "monitoringEnabled": true,
+                      "name": "fleet-28",
+                      "status": "healthy"
+                    },
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "fleet-31",
+                      "freshnessSeconds": 46,
+                      "lastDataTimestamp": 1782098088,
+                      "monitoringEnabled": true,
+                      "name": "fleet-31",
+                      "status": "healthy"
+                    }
+                  ],
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Healthz",
+        "description": "Liveness probe. Returns plain text `ok` when the process is running.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/namespaces": {
+      "get": {
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "List Namespaces",
+        "description": "Lists namespace usage summaries grouped by fleet, workspace, and namespace.",
+        "operationId": "listNamespaces",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListNamespacesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "cpuLimitsCores": 1,
+                      "cpuRequestsCores": 0.5,
+                      "fleet": "fleet-28",
+                      "memoryLimitsBytes": 1073741824,
+                      "memoryRequestsBytes": 536870912,
+                      "namespace": "kube-system",
+                      "podTotal": 10,
+                      "pvcRequestedBytes": 4294967296,
+                      "pvcUsedBytes": 2147483648,
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 10
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/nodes": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "List Nodes",
+        "description": "Lists node summaries filtered by fleet, cluster, and node selectors.",
+        "operationId": "listNodes",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "i-bthds8e2,node-1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Node summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListNodesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "fleet": "fleet-28",
+                      "node": "i-bthds8e2",
+                      "nodeRoles": [
+                        "worker"
+                      ],
+                      "ready": true
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Global Overview",
+        "description": "Aggregated overview across the selected fleets/workspaces/namespaces represented in Global Prometheus.",
+        "operationId": "globalOverview",
+        "responses": {
+          "200": {
+            "description": "Cross-Fleet overview payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOverviewResponse"
+                },
+                "example": {
+                  "clusterTotal": 1,
+                  "cpuCapacityCores": 7.6,
+                  "cpuUsageCores": 0.4323,
+                  "cronJobTotal": 3,
+                  "daemonSetTotal": 3,
+                  "deploymentTotal": 18,
+                  "fleets": [
+                    {
+                      "clusterTotal": 1,
+                      "cpuCapacityCores": 7.6,
+                      "cpuUsageCores": 0.4323,
+                      "memoryCapacityBytes": 15400210625,
+                      "memoryUsageBytes": 4252766208,
+                      "name": "all-fleets",
+                      "namespaceTotal": 10,
+                      "nodeReadyTotal": 1,
+                      "nodeTotal": 1,
+                      "podTotal": 52,
+                      "runningPodTotal": 51,
+                      "storageCapacityBytes": 0,
+                      "storageUsageBytes": 0
+                    }
+                  ],
+                  "jobTotal": 192,
+                  "memoryCapacityBytes": 15400210625,
+                  "memoryUsageBytes": 4252766208,
+                  "namespaceTotal": 10,
+                  "nodeReadyTotal": 1,
+                  "nodeTotal": 1,
+                  "podPhases": {
+                    "Pending": 1,
+                    "Running": 51
+                  },
+                  "podTotal": 52,
+                  "pvcTotal": 73,
+                  "routeTotal": 17,
+                  "runningPodTotal": 51,
+                  "serviceTotal": 423,
+                  "statefulSetTotal": 4,
+                  "status": "healthy",
+                  "storageCapacityBytes": 0,
+                  "storageUsageBytes": 0,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/overview/timeseries": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Overview Timeseries",
+        "description": "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
+        "operationId": "overviewTimeseries",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Timeseries metric. Currently only `cpu_usage_rate` is supported. Defaults to `cpu_usage_rate`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpu_usage_rate"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Optional comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "time_range",
+            "in": "query",
+            "description": "Time window duration (e.g. `1h`, `24h`). Defaults to `1h`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1h"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Sample interval (e.g. `1m`, `5m`). Defaults to `5m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Single aggregate timeseries payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewTimeseriesResponse"
+                },
+                "example": {
+                  "metric": "cpu_usage_rate",
+                  "series": {
+                    "metric": {},
+                    "points": [
+                      {
+                        "timestamp": 1782097789,
+                        "value": 45.5
+                      },
+                      {
+                        "timestamp": 1782098089,
+                        "value": 46.2
+                      }
+                    ]
+                  },
+                  "status": "healthy",
+                  "unit": "%",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/platform-overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Platform Overview",
+        "description": "Returns the all-platform page payload for the platform overview screen. This endpoint does not accept scope selectors; `time_range`, `step`, and `limit` only affect chart and Top-list presentation.",
+        "operationId": "platformOverview",
+        "parameters": [
+          {
+            "name": "time_range",
+            "in": "query",
+            "description": "CPU trend time window duration (e.g. `1h`, `24h`). Defaults to `1h`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1h"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "CPU trend sample interval (e.g. `1m`, `5m`). Defaults to `5m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of Top Regions and Top Clusters to return. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All-platform overview page payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOverviewResponse"
+                },
+                "example": {
+                  "memberClusterStatus": {
+                    "failed": null,
+                    "running": 107,
+                    "total": 138,
+                    "unready": null,
+                    "updating": null
+                  },
+                  "message": "",
+                  "realtimeUsage": {
+                    "cpuCapacityCores": 24,
+                    "cpuUsageCores": 3.8,
+                    "cpuUsagePercent": 15.83,
+                    "cpuUsagePercentSeries": [
+                      {
+                        "timestamp": 1782097789,
+                        "value": 45.5
+                      },
+                      {
+                        "timestamp": 1782098089,
+                        "value": 46.2
+                      }
+                    ],
+                    "memoryCapacityBytes": 65735213056,
+                    "memoryUsageBytes": 38356860928,
+                    "memoryUsagePercent": 58.35,
+                    "storageCapacityBytes": 339999211520,
+                    "storageUsageBytes": 114396233728,
+                    "storageUsagePercent": 33.65
+                  },
+                  "regionStatus": {
+                    "abnormal": 2,
+                    "delayed": 4,
+                    "normal": 24,
+                    "total": 30
+                  },
+                  "resourceStats": {
+                    "clusterTotal": 138,
+                    "namespaceTotal": 116,
+                    "nodeTotal": 2436,
+                    "podTotal": 76,
+                    "regionTotal": 30,
+                    "userTotal": null,
+                    "workloadTotal": 146,
+                    "workspaceTotal": 116
+                  },
+                  "status": "healthy",
+                  "topClusters": [
+                    {
+                      "cluster": "cloud-foundation",
+                      "cpuUsagePercent": 48.32,
+                      "memoryUsagePercent": 48.32,
+                      "region": "cn-south-prod"
+                    }
+                  ],
+                  "topRegions": [
+                    {
+                      "cpuUsagePercent": 48.32,
+                      "memoryUsagePercent": 48.32,
+                      "region": "cn-east-prod"
+                    }
+                  ],
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when non-scope presentation query parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "invalid query parameter",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/pods": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Pods",
+        "description": "Lists pods filtered by fleet, workspace, namespace, cluster, and node selectors.",
+        "operationId": "listPods",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "i-bthds8e2,node-1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pod list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPodsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "fleet": "fleet-28",
+                      "namespace": "kube-system",
+                      "node": "i-bthds8e2",
+                      "phase": "Running",
+                      "pod": "kube-apiserver-i-bthds8e2",
+                      "restartCount": 0,
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 10
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/rankings": {
+      "get": {
+        "tags": [
+          "Rankings"
+        ],
+        "summary": "Rankings",
+        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
+        "operationId": "rankings",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "description": "Ranking scope: `cluster`, `workspace`, or `namespace`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "Ranking metric: `cpu` or `memory`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cpu"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Optional Fleet selector list.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-N ranking results.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "fleet": "fleet-28",
+                      "name": "host",
+                      "unit": "cores",
+                      "value": 0.4323
+                    },
+                    {
+                      "fleet": "fleet-31",
+                      "name": "host",
+                      "unit": "cores",
+                      "value": 0.4533
+                    }
+                  ],
+                  "metric": "cpu",
+                  "scope": "cluster",
+                  "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/readyz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readyz",
+        "description": "Readiness probe. Verifies that Global Prometheus is reachable by querying `prometheus_build_info`.",
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "description": "Plain text success response.",
+            "content": {
+              "text/plain": {
+                "example": "ok"
+              }
+            }
+          },
+          "503": {
+            "description": "Readiness failure when Prometheus is unreachable.",
+            "content": {
+              "text/plain": {
+                "example": "not ready: prometheus unreachable"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/statefulsets": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List StatefulSets",
+        "description": "Lists StatefulSets filtered by fleet, workspace, namespace, and cluster selectors.",
+        "operationId": "listStatefulSets",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "StatefulSet list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListStatefulSetsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "fleet": "fleet-28",
+                      "namespace": "kubesphere-logging-system",
+                      "replicasDesired": 1,
+                      "replicasReady": 1,
+                      "statefulset": "vector-aggregator",
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 4
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Monitoring Status",
+        "description": "Global dependency status. Returns whether Global Prometheus is reachable and a Fleet-by-Fleet freshness summary for all discovered Fleets.",
+        "operationId": "monitoringStatus",
+        "responses": {
+          "200": {
+            "description": "Global monitoring dependency status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringStatusResponse"
+                },
+                "example": {
+                  "failingFleets": 0,
+                  "fleets": [
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "fleet-28",
+                      "freshnessSeconds": 45,
+                      "lastDataTimestamp": 1782098089,
+                      "monitoringEnabled": true,
+                      "name": "fleet-28",
+                      "status": "healthy"
+                    },
+                    {
+                      "adapterUp": true,
+                      "connected": true,
+                      "displayName": "fleet-31",
+                      "freshnessSeconds": 46,
+                      "lastDataTimestamp": 1782098088,
+                      "monitoringEnabled": true,
+                      "name": "fleet-31",
+                      "status": "healthy"
+                    }
+                  ],
+                  "globalPrometheusReady": true,
+                  "staleFleets": 0,
+                  "status": "healthy",
+                  "timestamp": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/workloads": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "List Workloads",
+        "description": "Lists deployments, StatefulSets, and DaemonSets as a combined workload view filtered by query selectors.",
+        "operationId": "listWorkloads",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Combined workload list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWorkloadsResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cluster": "host",
+                      "fleet": "fleet-28",
+                      "kind": "Deployment",
+                      "name": "coredns",
+                      "namespace": "kube-system",
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 6
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/workspace-overview": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Workspace Overview",
+        "description": "Returns the complete payload for one workspace overview page. `workspace` is required; fleets and clusters are optional filters, and omitted filters aggregate across all fleets and clusters.",
+        "operationId": "workspaceOverview",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "description": "Workspace name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Optional Fleet selector list.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Optional cluster selector list.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace overview page payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOverviewResponse"
+                },
+                "example": {
+                  "clusters": [
+                    {
+                      "cluster": "host",
+                      "cpuUsedCores": 0.4323,
+                      "fleet": "fleet-28",
+                      "memoryUsedBytes": 4252766208,
+                      "namespaceTotal": 10,
+                      "podQOS": {
+                        "BestEffort": 6,
+                        "Burstable": 43
+                      },
+                      "podTotal": 52,
+                      "pvcUsedBytes": 74616664064
+                    }
+                  ],
+                  "podQOS": {
+                    "BestEffort": 6,
+                    "Burstable": 43
+                  },
+                  "podStatus": {
+                    "phases": {
+                      "Pending": 1,
+                      "Running": 51
+                    },
+                    "total": 52
+                  },
+                  "quota": null,
+                  "resourceStats": {
+                    "clusterTotal": 1,
+                    "cronJobTotal": 3,
+                    "daemonSetTotal": 3,
+                    "deploymentTotal": 18,
+                    "jobTotal": 192,
+                    "namespaceTotal": 10,
+                    "podTotal": 52,
+                    "pvcTotal": 6,
+                    "routeTotal": 17,
+                    "serviceTotal": 423,
+                    "statefulSetTotal": 4,
+                    "workloadTotal": 28
+                  },
+                  "resourceUsage": {
+                    "cpu": {
+                      "limitsCores": 8.1,
+                      "requestsCores": 3.9,
+                      "usedCores": 0.4323
+                    },
+                    "memory": {
+                      "limitsBytes": 17179869184,
+                      "requestsBytes": 8589934592,
+                      "usedBytes": 4252766208
+                    },
+                    "storage": {
+                      "requestedBytes": 107374182400,
+                      "usedBytes": 74616664064
+                    }
+                  },
+                  "status": "healthy",
+                  "topology": {
+                    "clusterTotal": 1,
+                    "clusters": [
+                      {
+                        "cluster": "host",
+                        "fleet": "fleet-28",
+                        "namespaceTotal": 10
+                      }
+                    ],
+                    "fleetTotal": 1,
+                    "namespaceTotal": 10
+                  },
+                  "updatedAt": 1782098089,
+                  "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring/v1alpha1/workspaces": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "List Workspaces",
+        "description": "Lists workspace usage summaries grouped by fleet and workspace.",
+        "operationId": "listWorkspaces",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace summary list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWorkspacesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cpuLimitsCores": 8.1,
+                      "cpuRequestsCores": 3.9,
+                      "cpuUsedCores": 0.4323,
+                      "cronJobTotal": 3,
+                      "daemonSetTotal": 3,
+                      "deploymentTotal": 18,
+                      "fleet": "fleet-28",
+                      "jobTotal": 192,
+                      "memoryLimitsBytes": 17179869184,
+                      "memoryRequestsBytes": 8589934592,
+                      "namespaceTotal": 10,
+                      "podPhases": {
+                        "Pending": 1,
+                        "Running": 51
+                      },
+                      "pvcRequestedBytes": 107374182400,
+                      "pvcUsedBytes": 74616664064,
+                      "routeTotal": 17,
+                      "serviceTotal": 423,
+                      "statefulSetTotal": 4,
+                      "workspace": "system-workspace"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Base": {
+        "properties": {
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "healthy",
+              "disconnected",
+              "monitoring_not_enabled",
+              "adapter_failure",
+              "data_delayed"
+            ],
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Unix timestamp for the response payload.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "ClusterItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuLimitPercent": {
+            "description": "CPU limits as a percentage of capacity.",
+            "example": 106.57,
+            "type": "number"
+          },
+          "cpuLimitsCores": {
+            "description": "CPU limits.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "cpuRequestPercent": {
+            "description": "CPU requests as a percentage of capacity.",
+            "example": 51.31,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "CPU requests.",
+            "example": 3.9,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "diskCapacityBytes": {
+            "description": "Node filesystem capacity bytes aggregated by cluster.",
+            "example": 158342787072,
+            "type": "number"
+          },
+          "diskUsagePercent": {
+            "description": "Disk used as a percentage of capacity.",
+            "example": 14.51,
+            "type": "number"
+          },
+          "diskUsedBytes": {
+            "description": "Node filesystem used bytes aggregated by cluster.",
+            "example": 22972657664,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryLimitPercent": {
+            "description": "Memory limits as a percentage of capacity.",
+            "example": 111.56,
+            "type": "number"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "memoryRequestPercent": {
+            "description": "Memory requests as a percentage of capacity.",
+            "example": 55.78,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Memory requests.",
+            "example": 8589934592,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "podUsagePercent": {
+            "description": "Pod usage as a percentage of capacity.",
+            "example": 47.27,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical cluster status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleet",
+          "cluster",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ControlPlaneResponse": {
+        "properties": {
+          "apiserver": {
+            "properties": {
+              "requestErrorsTotal": {
+                "description": "API server 5xx request count.",
+                "example": 0,
+                "type": "number"
+              },
+              "requestLatencyP99": {
+                "description": "API server request p99 latency in seconds.",
+                "example": 0.03,
+                "type": "number"
+              },
+              "requestQPS": {
+                "description": "API server request QPS.",
+                "example": 20,
+                "type": "number"
+              }
+            },
+            "required": [
+              "requestQPS"
+            ],
+            "type": "object"
+          },
+          "etcd": {
+            "properties": {
+              "commitLatencyP99": {
+                "description": "p99 etcd backend commit latency in seconds.",
+                "example": 0.02,
+                "type": "number"
+              },
+              "hasLeader": {
+                "description": "Count of etcd members that report leader presence.",
+                "example": 1,
+                "type": "number"
+              },
+              "requestFailuresTotal": {
+                "description": "etcd request failures.",
+                "example": 0,
+                "type": "number"
+              },
+              "up": {
+                "description": "Count of etcd targets up.",
+                "example": 1,
+                "type": "number"
+              }
+            },
+            "required": [
+              "up"
+            ],
+            "type": "object"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "scheduler": {
+            "properties": {
+              "scheduleAttemptsTotal": {
+                "description": "Scheduler attempts.",
+                "example": 10,
+                "type": "number"
+              },
+              "scheduleFailuresTotal": {
+                "description": "Scheduler failures.",
+                "example": 0,
+                "type": "number"
+              },
+              "scheduleLatencyP99": {
+                "description": "Scheduler p99 latency in seconds.",
+                "example": 0.04,
+                "type": "number"
+              }
+            },
+            "required": [
+              "scheduleAttemptsTotal"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "etcd",
+          "apiserver",
+          "scheduler"
+        ],
+        "type": "object"
+      },
+      "DaemonSetItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "daemonset": {
+            "description": "DaemonSet name.",
+            "example": "kube-proxy",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "daemonset",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "DeploymentItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "deployment": {
+            "description": "Deployment name.",
+            "example": "coredns",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "replicasAvailable": {
+            "description": "Available replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 2,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "FleetItem": {
+        "properties": {
+          "adapterUp": {
+            "description": "Whether the Fleet adapter is currently healthy.",
+            "example": true,
+            "type": "boolean"
+          },
+          "connected": {
+            "description": "Whether the Fleet is connected.",
+            "example": true,
+            "type": "boolean"
+          },
+          "displayName": {
+            "description": "Display name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "freshnessSeconds": {
+            "description": "Age of the latest successful collect result in seconds.",
+            "example": 45,
+            "type": "integer"
+          },
+          "lastDataTimestamp": {
+            "description": "Last successful collect timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "monitoringEnabled": {
+            "description": "Whether monitoring is enabled.",
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical Fleet monitoring status.",
+            "example": "healthy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "displayName",
+          "connected",
+          "monitoringEnabled",
+          "adapterUp",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FleetOverviewResponse": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
+            "type": "number"
+          },
+          "fleets": {
+            "items": {
+              "$ref": "#/components/schemas/FleetStats"
+            },
+            "type": "array"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Current pod phase distribution.",
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcTotal": {
+            "description": "PersistentVolumeClaim count.",
+            "example": 73,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "nodeTotal",
+          "nodeReadyTotal",
+          "clusterTotal",
+          "podTotal",
+          "runningPodTotal",
+          "podPhases",
+          "fleets"
+        ],
+        "type": "object"
+      },
+      "FleetStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "name": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "nodeReadyTotal": {
+            "description": "Ready node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 1,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 0,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "nodeTotal",
+          "nodeReadyTotal",
+          "clusterTotal",
+          "podTotal",
+          "runningPodTotal"
+        ],
+        "type": "object"
+      },
+      "ListClustersResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListDaemonSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DaemonSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListDeploymentsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListFleetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FleetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ListNamespacesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NamespaceItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListNodesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NodeItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListPodsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PodItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListStatefulSetsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatefulSetItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListWorkloadsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ListWorkspacesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceItem"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total item count.",
+            "example": 3,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "MemberClusterStatusSummary": {
+        "properties": {
+          "failed": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "running": {
+            "description": "Running member cluster count from available monitoring signals.",
+            "example": 107,
+            "type": "number"
+          },
+          "total": {
+            "description": "Member cluster count.",
+            "example": 138,
+            "type": "number"
+          },
+          "unready": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "updating": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "running",
+          "updating",
+          "unready",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "MonitoringStatusResponse": {
+        "properties": {
+          "failingFleets": {
+            "description": "Number of failing Fleets.",
+            "example": 0,
+            "type": "integer"
+          },
+          "fleets": {
+            "items": {
+              "$ref": "#/components/schemas/FleetItem"
+            },
+            "type": "array"
+          },
+          "globalPrometheusReady": {
+            "description": "Whether Global Prometheus is reachable.",
+            "example": true,
+            "type": "boolean"
+          },
+          "staleFleets": {
+            "description": "Number of stale Fleets.",
+            "example": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "timestamp": {
+            "description": "Current timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "globalPrometheusReady",
+          "fleets",
+          "staleFleets",
+          "failingFleets",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "NamespaceItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuLimitsCores": {
+            "description": "CPU limits.",
+            "example": 1,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "Requested CPU.",
+            "example": 0.5,
+            "type": "number"
+          },
+          "cpuUsedCores": {
+            "description": "Used CPU.",
+            "example": 0.1,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits.",
+            "example": 1073741824,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Requested memory.",
+            "example": 536870912,
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory.",
+            "example": 123456789,
+            "type": "number"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 9
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 10,
+            "type": "number"
+          },
+          "pvcRequestedBytes": {
+            "description": "PVC requested bytes.",
+            "example": 4294967296,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes.",
+            "example": 2147483648,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 9,
+            "type": "number"
+          },
+          "storageUsedBytes": {
+            "description": "PVC used bytes.",
+            "example": 2147483648,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 5,
+            "type": "number"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fleet",
+          "workspace",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "NodeItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuAllocatableCores": {
+            "description": "Allocatable CPU.",
+            "example": 7.6,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryAllocatableBytes": {
+            "description": "Allocatable memory.",
+            "example": 15400210625,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "nodeRoles": {
+            "items": {
+              "description": "Node role.",
+              "example": "worker",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "podCapacity": {
+            "description": "Pod capacity.",
+            "example": 110,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "ready": {
+            "description": "Node readiness.",
+            "example": true,
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fleet",
+          "node",
+          "cluster"
+        ],
+        "type": "object"
+      },
+      "OverviewTimeseriesResponse": {
+        "properties": {
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "metric": {
+            "description": "Requested metric name.",
+            "example": "cpu_usage_rate",
+            "type": "string"
+          },
+          "series": {
+            "$ref": "#/components/schemas/Timeseries"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit for the series values.",
+            "example": "%",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "metric",
+          "unit",
+          "series"
+        ],
+        "type": "object"
+      },
+      "PlatformOverviewResponse": {
+        "properties": {
+          "memberClusterStatus": {
+            "$ref": "#/components/schemas/MemberClusterStatusSummary"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "realtimeUsage": {
+            "$ref": "#/components/schemas/PlatformRealtimeUsage"
+          },
+          "regionStatus": {
+            "$ref": "#/components/schemas/RegionStatusSummary"
+          },
+          "resourceStats": {
+            "$ref": "#/components/schemas/PlatformResourceStats"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "topClusters": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformTopCluster"
+            },
+            "type": "array"
+          },
+          "topRegions": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformTopRegion"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "resourceStats",
+          "realtimeUsage",
+          "regionStatus",
+          "memberClusterStatus",
+          "topRegions",
+          "topClusters"
+        ],
+        "type": "object"
+      },
+      "PlatformRealtimeUsage": {
+        "properties": {
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 24,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 3.8,
+            "type": "number"
+          },
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 15.83,
+            "type": "number"
+          },
+          "cpuUsagePercentSeries": {
+            "items": {
+              "$ref": "#/components/schemas/TimeseriesPoint"
+            },
+            "type": "array"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 65735213056,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 38356860928,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 58.35,
+            "type": "number"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 339999211520,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 114396233728,
+            "type": "number"
+          },
+          "storageUsagePercent": {
+            "description": "Storage usage percentage.",
+            "example": 33.65,
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "cpuUsagePercent",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "memoryUsagePercent",
+          "storageUsageBytes",
+          "storageCapacityBytes",
+          "storageUsagePercent",
+          "cpuUsagePercentSeries"
+        ],
+        "type": "object"
+      },
+      "PlatformResourceStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Member cluster count.",
+            "example": 138,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 116,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 2436,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 76,
+            "type": "number"
+          },
+          "regionTotal": {
+            "description": "Region count.",
+            "example": 30,
+            "type": "number"
+          },
+          "userTotal": {
+            "description": "User count; null until a stable IAM source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 146,
+            "type": "number"
+          },
+          "workspaceTotal": {
+            "description": "Workspace count.",
+            "example": 116,
+            "type": "number"
+          }
+        },
+        "required": [
+          "regionTotal",
+          "clusterTotal",
+          "nodeTotal",
+          "workspaceTotal",
+          "namespaceTotal",
+          "workloadTotal",
+          "podTotal",
+          "userTotal"
+        ],
+        "type": "object"
+      },
+      "PlatformTopCluster": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "cloud-foundation",
+            "type": "string"
+          },
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "cn-south-prod",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cluster",
+          "region",
+          "cpuUsagePercent",
+          "memoryUsagePercent"
+        ],
+        "type": "object"
+      },
+      "PlatformTopRegion": {
+        "properties": {
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "cn-east-prod",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "cpuUsagePercent",
+          "memoryUsagePercent"
+        ],
+        "type": "object"
+      },
+      "PodItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node name.",
+            "example": "i-bthds8e2",
+            "type": "string"
+          },
+          "phase": {
+            "description": "Current pod phase.",
+            "example": "Running",
+            "type": "string"
+          },
+          "pod": {
+            "description": "Pod name.",
+            "example": "kube-apiserver-i-bthds8e2",
+            "type": "string"
+          },
+          "restartCount": {
+            "description": "Restart count.",
+            "example": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod",
+          "namespace",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "RankingItem": {
+        "properties": {
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "name": {
+            "description": "Ranked object name.",
+            "example": "host",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Metric unit.",
+            "example": "cores",
+            "type": "string"
+          },
+          "value": {
+            "description": "Metric value.",
+            "example": 0.4323,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "RankingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingItem"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "description": "Ranking metric.",
+            "example": "cpu",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Ranking scope.",
+            "example": "cluster",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "scope",
+          "metric",
+          "items"
+        ],
+        "type": "object"
+      },
+      "RegionStatusSummary": {
+        "properties": {
+          "abnormal": {
+            "description": "Adapter failure Region count.",
+            "example": 2,
+            "type": "number"
+          },
+          "delayed": {
+            "description": "Data-delayed Region count.",
+            "example": 4,
+            "type": "number"
+          },
+          "normal": {
+            "description": "Healthy Region count.",
+            "example": 24,
+            "type": "number"
+          },
+          "total": {
+            "description": "Region count.",
+            "example": 30,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "normal",
+          "abnormal",
+          "delayed"
+        ],
+        "type": "object"
+      },
+      "StatefulSetItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kubesphere-logging-system",
+            "type": "string"
+          },
+          "replicasDesired": {
+            "description": "Desired replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "replicasReady": {
+            "description": "Ready replicas.",
+            "example": 1,
+            "type": "number"
+          },
+          "statefulset": {
+            "description": "StatefulSet name.",
+            "example": "vector-aggregator",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statefulset",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "Timeseries": {
+        "properties": {
+          "metric": {
+            "properties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Prometheus metric labels for the series.",
+              "example": {},
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TimeseriesPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "type": "object"
+      },
+      "TimeseriesPoint": {
+        "properties": {
+          "timestamp": {
+            "description": "Unix timestamp for the sample.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "value": {
+            "description": "Sample value.",
+            "example": 45.5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "timestamp",
+          "value"
+        ],
+        "type": "object"
+      },
+      "WorkloadItem": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Workload kind.",
+            "example": "Deployment",
+            "type": "string"
+          },
+          "name": {
+            "description": "Workload name.",
+            "example": "coredns",
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Namespace name.",
+            "example": "kube-system",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "namespace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceCPUUsage": {
+        "properties": {
+          "limitsCores": {
+            "description": "CPU limits in cores.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "requestsCores": {
+            "description": "Requested CPU in cores.",
+            "example": 3.9,
+            "type": "number"
+          },
+          "usedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedCores",
+          "requestsCores",
+          "limitsCores"
+        ],
+        "type": "object"
+      },
+      "WorkspaceClusterOverview": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "cpuUsedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count in this cluster.",
+            "example": 10,
+            "type": "number"
+          },
+          "podQOS": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "BestEffort": 6,
+              "Burstable": 43
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes.",
+            "example": 74616664064,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleet",
+          "cluster"
+        ],
+        "type": "object"
+      },
+      "WorkspaceItem": {
+        "properties": {
+          "cpuLimitsCores": {
+            "description": "CPU limits in cores.",
+            "example": 8.1,
+            "type": "number"
+          },
+          "cpuRequestsCores": {
+            "description": "Requested CPU in cores.",
+            "example": 3.9,
+            "type": "number"
+          },
+          "cpuUsedCores": {
+            "description": "Used CPU in cores.",
+            "example": 0.4323,
+            "type": "number"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
+            "type": "number"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "memoryLimitsBytes": {
+            "description": "Memory limits in bytes.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "memoryRequestsBytes": {
+            "description": "Requested memory in bytes.",
+            "example": 8589934592,
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "podPhases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcRequestedBytes": {
+            "description": "PVC requested bytes aggregated by workspace.",
+            "example": 107374182400,
+            "type": "number"
+          },
+          "pvcUsedBytes": {
+            "description": "PVC used bytes aggregated by workspace.",
+            "example": 74616664064,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
+          "runningPodTotal": {
+            "description": "Running pod count.",
+            "example": 51,
+            "type": "number"
+          },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
+          "storageUsedBytes": {
+            "description": "PVC used bytes aggregated by workspace.",
+            "example": 74616664064,
+            "type": "number"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workloadTotal": {
+            "description": "Deployment + StatefulSet + DaemonSet count.",
+            "example": 28,
+            "type": "number"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fleet",
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceMemoryUsage": {
+        "properties": {
+          "limitsBytes": {
+            "description": "Memory limits in bytes.",
+            "example": 17179869184,
+            "type": "number"
+          },
+          "requestsBytes": {
+            "description": "Requested memory in bytes.",
+            "example": 8589934592,
+            "type": "number"
+          },
+          "usedBytes": {
+            "description": "Used memory in bytes.",
+            "example": 4252766208,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "requestsBytes",
+          "limitsBytes"
+        ],
+        "type": "object"
+      },
+      "WorkspaceOverviewResponse": {
+        "properties": {
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceClusterOverview"
+            },
+            "type": "array"
+          },
+          "podQOS": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "BestEffort": 6,
+              "Burstable": 43
+            },
+            "type": "object"
+          },
+          "podStatus": {
+            "$ref": "#/components/schemas/WorkspacePodStatus"
+          },
+          "quota": {
+            "description": "Reserved for future hard quota data; null in phase 1.",
+            "nullable": true
+          },
+          "resourceStats": {
+            "$ref": "#/components/schemas/WorkspaceResourceStats"
+          },
+          "resourceUsage": {
+            "$ref": "#/components/schemas/WorkspaceResourceUsage"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "topology": {
+            "$ref": "#/components/schemas/WorkspaceTopology"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "workspace": {
+            "description": "Workspace name.",
+            "example": "system-workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "workspace",
+          "topology",
+          "resourceStats",
+          "resourceUsage",
+          "podStatus",
+          "podQOS",
+          "clusters"
+        ],
+        "type": "object"
+      },
+      "WorkspacePodStatus": {
+        "properties": {
+          "phases": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "Pending": 1,
+              "Running": 51
+            },
+            "type": "object"
+          },
+          "total": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "phases"
+        ],
+        "type": "object"
+      },
+      "WorkspaceResourceStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Cluster count.",
+            "example": 1,
+            "type": "integer"
+          },
+          "cronJobTotal": {
+            "description": "CronJob count.",
+            "example": 3,
+            "type": "number"
+          },
+          "daemonSetTotal": {
+            "description": "DaemonSet count.",
+            "example": 3,
+            "type": "number"
+          },
+          "deploymentTotal": {
+            "description": "Deployment count.",
+            "example": 18,
+            "type": "number"
+          },
+          "jobTotal": {
+            "description": "Job count.",
+            "example": 192,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 52,
+            "type": "number"
+          },
+          "pvcTotal": {
+            "description": "PVC count.",
+            "example": 6,
+            "type": "number"
+          },
+          "routeTotal": {
+            "description": "Application route count, backed by ingress info in phase 1.",
+            "example": 17,
+            "type": "number"
+          },
+          "serviceTotal": {
+            "description": "Service count.",
+            "example": 423,
+            "type": "number"
+          },
+          "statefulSetTotal": {
+            "description": "StatefulSet count.",
+            "example": 4,
+            "type": "number"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 28,
+            "type": "number"
+          }
+        },
+        "required": [
+          "clusterTotal",
+          "namespaceTotal",
+          "podTotal"
+        ],
+        "type": "object"
+      },
+      "WorkspaceResourceUsage": {
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/WorkspaceCPUUsage"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/WorkspaceMemoryUsage"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/WorkspaceStorageUsage"
+          }
+        },
+        "required": [
+          "cpu",
+          "memory",
+          "storage"
+        ],
+        "type": "object"
+      },
+      "WorkspaceStorageUsage": {
+        "properties": {
+          "requestedBytes": {
+            "description": "PVC requested bytes.",
+            "example": 107374182400,
+            "type": "number"
+          },
+          "usedBytes": {
+            "description": "PVC used bytes.",
+            "example": 74616664064,
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "requestedBytes"
+        ],
+        "type": "object"
+      },
+      "WorkspaceTopology": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Number of clusters containing this workspace.",
+            "example": 1,
+            "type": "integer"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceTopologyCluster"
+            },
+            "type": "array"
+          },
+          "fleetTotal": {
+            "description": "Number of fleets containing this workspace.",
+            "example": 1,
+            "type": "integer"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 10,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleetTotal",
+          "clusterTotal",
+          "namespaceTotal",
+          "clusters"
+        ],
+        "type": "object"
+      },
+      "WorkspaceTopologyCluster": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "host",
+            "type": "string"
+          },
+          "fleet": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count in this fleet/cluster.",
+            "example": 10,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fleet",
+          "cluster",
+          "namespaceTotal"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

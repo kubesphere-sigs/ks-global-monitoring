@@ -852,6 +852,136 @@
         }
       }
     },
+    "/kapis/global-monitoring/v1alpha1/platform-overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Platform Overview",
+        "description": "Returns the all-platform page payload for the platform overview screen. This endpoint does not accept scope selectors; `time_range`, `step`, and `limit` only affect chart and Top-list presentation.",
+        "operationId": "platformOverview",
+        "parameters": [
+          {
+            "name": "time_range",
+            "in": "query",
+            "description": "CPU trend time window duration (e.g. `1h`, `24h`). Defaults to `1h`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1h"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "CPU trend sample interval (e.g. `1m`, `5m`). Defaults to `5m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of Top Regions and Top Clusters to return. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All-platform overview page payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOverviewResponse"
+                },
+                "example": {
+                  "memberClusterStatus": {
+                    "failed": null,
+                    "running": 107,
+                    "total": 138,
+                    "unready": null,
+                    "updating": null
+                  },
+                  "message": "",
+                  "realtimeUsage": {
+                    "cpuCapacityCores": 24,
+                    "cpuUsageCores": 3.8,
+                    "cpuUsagePercent": 15.83,
+                    "cpuUsagePercentSeries": [
+                      {
+                        "timestamp": 1782097789,
+                        "value": 45.5
+                      },
+                      {
+                        "timestamp": 1782098089,
+                        "value": 46.2
+                      }
+                    ],
+                    "memoryCapacityBytes": 65735213056,
+                    "memoryUsageBytes": 38356860928,
+                    "memoryUsagePercent": 58.35,
+                    "storageCapacityBytes": 339999211520,
+                    "storageUsageBytes": 114396233728,
+                    "storageUsagePercent": 33.65
+                  },
+                  "regionStatus": {
+                    "abnormal": 2,
+                    "delayed": 4,
+                    "normal": 24,
+                    "total": 30
+                  },
+                  "resourceStats": {
+                    "clusterTotal": 138,
+                    "namespaceTotal": 116,
+                    "nodeTotal": 2436,
+                    "podTotal": 76,
+                    "regionTotal": 30,
+                    "userTotal": null,
+                    "workloadTotal": 146,
+                    "workspaceTotal": 116
+                  },
+                  "status": "healthy",
+                  "topClusters": [
+                    {
+                      "cluster": "cloud-foundation",
+                      "cpuUsagePercent": 48.32,
+                      "memoryUsagePercent": 48.32,
+                      "region": "cn-south-prod"
+                    }
+                  ],
+                  "topRegions": [
+                    {
+                      "cpuUsagePercent": 48.32,
+                      "memoryUsagePercent": 48.32,
+                      "region": "cn-east-prod"
+                    }
+                  ],
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when non-scope presentation query parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "invalid query parameter",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring/v1alpha1/pods": {
       "get": {
         "tags": [
@@ -2553,6 +2683,46 @@
         ],
         "type": "object"
       },
+      "MemberClusterStatusSummary": {
+        "properties": {
+          "failed": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "running": {
+            "description": "Running member cluster count from available monitoring signals.",
+            "example": 107,
+            "type": "number"
+          },
+          "total": {
+            "description": "Member cluster count.",
+            "example": 138,
+            "type": "number"
+          },
+          "unready": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "updating": {
+            "description": "Unsupported until a stable lifecycle source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "running",
+          "updating",
+          "unready",
+          "failed"
+        ],
+        "type": "object"
+      },
       "MonitoringStatusResponse": {
         "properties": {
           "failingFleets": {
@@ -2819,6 +2989,239 @@
         ],
         "type": "object"
       },
+      "PlatformOverviewResponse": {
+        "properties": {
+          "memberClusterStatus": {
+            "$ref": "#/components/schemas/MemberClusterStatusSummary"
+          },
+          "message": {
+            "description": "Optional detail message.",
+            "example": "",
+            "type": "string"
+          },
+          "realtimeUsage": {
+            "$ref": "#/components/schemas/PlatformRealtimeUsage"
+          },
+          "regionStatus": {
+            "$ref": "#/components/schemas/RegionStatusSummary"
+          },
+          "resourceStats": {
+            "$ref": "#/components/schemas/PlatformResourceStats"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "topClusters": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformTopCluster"
+            },
+            "type": "array"
+          },
+          "topRegions": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformTopRegion"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "resourceStats",
+          "realtimeUsage",
+          "regionStatus",
+          "memberClusterStatus",
+          "topRegions",
+          "topClusters"
+        ],
+        "type": "object"
+      },
+      "PlatformRealtimeUsage": {
+        "properties": {
+          "cpuCapacityCores": {
+            "description": "CPU capacity in cores.",
+            "example": 24,
+            "type": "number"
+          },
+          "cpuUsageCores": {
+            "description": "CPU usage in cores.",
+            "example": 3.8,
+            "type": "number"
+          },
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 15.83,
+            "type": "number"
+          },
+          "cpuUsagePercentSeries": {
+            "items": {
+              "$ref": "#/components/schemas/TimeseriesPoint"
+            },
+            "type": "array"
+          },
+          "memoryCapacityBytes": {
+            "description": "Memory capacity in bytes.",
+            "example": 65735213056,
+            "type": "number"
+          },
+          "memoryUsageBytes": {
+            "description": "Memory usage in bytes.",
+            "example": 38356860928,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 58.35,
+            "type": "number"
+          },
+          "storageCapacityBytes": {
+            "description": "Storage capacity in bytes.",
+            "example": 339999211520,
+            "type": "number"
+          },
+          "storageUsageBytes": {
+            "description": "Storage usage in bytes.",
+            "example": 114396233728,
+            "type": "number"
+          },
+          "storageUsagePercent": {
+            "description": "Storage usage percentage.",
+            "example": 33.65,
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpuUsageCores",
+          "cpuCapacityCores",
+          "cpuUsagePercent",
+          "memoryUsageBytes",
+          "memoryCapacityBytes",
+          "memoryUsagePercent",
+          "storageUsageBytes",
+          "storageCapacityBytes",
+          "storageUsagePercent",
+          "cpuUsagePercentSeries"
+        ],
+        "type": "object"
+      },
+      "PlatformResourceStats": {
+        "properties": {
+          "clusterTotal": {
+            "description": "Member cluster count.",
+            "example": 138,
+            "type": "number"
+          },
+          "namespaceTotal": {
+            "description": "Namespace count.",
+            "example": 116,
+            "type": "number"
+          },
+          "nodeTotal": {
+            "description": "Node count.",
+            "example": 2436,
+            "type": "number"
+          },
+          "podTotal": {
+            "description": "Pod count.",
+            "example": 76,
+            "type": "number"
+          },
+          "regionTotal": {
+            "description": "Region count.",
+            "example": 30,
+            "type": "number"
+          },
+          "userTotal": {
+            "description": "User count; null until a stable IAM source is added.",
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "workloadTotal": {
+            "description": "Workload count.",
+            "example": 146,
+            "type": "number"
+          },
+          "workspaceTotal": {
+            "description": "Workspace count.",
+            "example": 116,
+            "type": "number"
+          }
+        },
+        "required": [
+          "regionTotal",
+          "clusterTotal",
+          "nodeTotal",
+          "workspaceTotal",
+          "namespaceTotal",
+          "workloadTotal",
+          "podTotal",
+          "userTotal"
+        ],
+        "type": "object"
+      },
+      "PlatformTopCluster": {
+        "properties": {
+          "cluster": {
+            "description": "Cluster name.",
+            "example": "cloud-foundation",
+            "type": "string"
+          },
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "cn-south-prod",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cluster",
+          "region",
+          "cpuUsagePercent",
+          "memoryUsagePercent"
+        ],
+        "type": "object"
+      },
+      "PlatformTopRegion": {
+        "properties": {
+          "cpuUsagePercent": {
+            "description": "CPU usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "memoryUsagePercent": {
+            "description": "Memory usage percentage.",
+            "example": 48.32,
+            "type": "number"
+          },
+          "region": {
+            "description": "Region name.",
+            "example": "cn-east-prod",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "cpuUsagePercent",
+          "memoryUsagePercent"
+        ],
+        "type": "object"
+      },
       "PodItem": {
         "properties": {
           "cluster": {
@@ -2938,6 +3341,37 @@
           "scope",
           "metric",
           "items"
+        ],
+        "type": "object"
+      },
+      "RegionStatusSummary": {
+        "properties": {
+          "abnormal": {
+            "description": "Adapter failure Region count.",
+            "example": 2,
+            "type": "number"
+          },
+          "delayed": {
+            "description": "Data-delayed Region count.",
+            "example": 4,
+            "type": "number"
+          },
+          "normal": {
+            "description": "Healthy Region count.",
+            "example": 24,
+            "type": "number"
+          },
+          "total": {
+            "description": "Region count.",
+            "example": 30,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "normal",
+          "abnormal",
+          "delayed"
         ],
         "type": "object"
       },
