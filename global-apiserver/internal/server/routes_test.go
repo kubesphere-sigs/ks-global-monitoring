@@ -13,64 +13,86 @@ import (
 
 func TestRoutes_Exist(t *testing.T) {
 	cfg := &config.Config{
-		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
 	srv, err := New(cfg, &prometheus.MockClient{})
 	require.NoError(t, err)
 
-	paths := []string{
-		"/kapis/global-monitoring/v1alpha1/healthz",
-		"/kapis/global-monitoring/v1alpha1/readyz",
-		"/kapis/global-monitoring/v1alpha1/overview",
-		"/kapis/global-monitoring/v1alpha1/platform-overview",
-		"/kapis/global-monitoring/v1alpha1/fleets",
-		"/kapis/global-monitoring/v1alpha1/clusters",
-		"/kapis/global-monitoring/v1alpha1/nodes",
-		"/kapis/global-monitoring/v1alpha1/control-plane",
-		"/kapis/global-monitoring/v1alpha1/rankings",
-		"/kapis/global-monitoring/v1alpha1/workspace-overview",
-		"/kapis/global-monitoring/v1alpha1/workspaces",
-		"/kapis/global-monitoring/v1alpha1/namespaces",
-		"/kapis/global-monitoring/v1alpha1/pods",
-		"/kapis/global-monitoring/v1alpha1/deployments",
-		"/kapis/global-monitoring/v1alpha1/statefulsets",
-		"/kapis/global-monitoring/v1alpha1/daemonsets",
-		"/kapis/global-monitoring/v1alpha1/workloads",
-		"/kapis/global-monitoring/v1alpha1/status",
+	endpoints := []string{
+		"/healthz",
+		"/readyz",
+		"/overview",
+		"/overview/timeseries",
+		"/platform-overview",
+		"/fleets",
+		"/clusters",
+		"/nodes",
+		"/control-plane",
+		"/rankings",
+		"/workspace-overview",
+		"/workspaces",
+		"/namespaces",
+		"/pods",
+		"/deployments",
+		"/statefulsets",
+		"/daemonsets",
+		"/workloads",
+		"/status",
 	}
 
-	for _, p := range paths {
+	for _, prefix := range []string{cfg.APIPrefix, ""} {
+		for _, endpoint := range endpoints {
+			p := prefix + endpoint
+			req := httptest.NewRequest(http.MethodGet, p, nil)
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, req)
+			require.NotEqual(t, http.StatusNotFound, rec.Code, "path %s should be registered", p)
+		}
+	}
+}
+
+func TestRoutes_UnknownPathNotRegistered(t *testing.T) {
+	cfg := &config.Config{
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
+		PrometheusURL: "http://prom:9090",
+	}
+	srv, err := New(cfg, &prometheus.MockClient{})
+	require.NoError(t, err)
+
+	for _, p := range []string{"/query", "/kapis/global-monitoring.kubesphere.io/v1alpha1/query"} {
 		req := httptest.NewRequest(http.MethodGet, p, nil)
 		rec := httptest.NewRecorder()
 		srv.Handler().ServeHTTP(rec, req)
-		require.NotEqual(t, http.StatusNotFound, rec.Code, "path %s should be registered", p)
+		require.Equal(t, http.StatusNotFound, rec.Code, "path %s should not be registered", p)
 	}
 }
 
 func TestRoutes_Ready_Healthy(t *testing.T) {
 	cfg := &config.Config{
-		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
 	srv, err := New(cfg, &prometheus.MockClient{})
 	require.NoError(t, err)
 
-	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-	require.Equal(t, http.StatusOK, rec.Code)
+	for _, p := range []string{"/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz", "/readyz"} {
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+	}
 }
 
 func TestRoutes_Ready_Unhealthy(t *testing.T) {
 	cfg := &config.Config{
-		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
 	srv, err := New(cfg, &prometheus.MockClient{InstantErr: fmt.Errorf("connection refused")})
 	require.NoError(t, err)
 
-	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring/v1alpha1/readyz", nil)
+	req := httptest.NewRequest(http.MethodGet, "/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz", nil)
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)

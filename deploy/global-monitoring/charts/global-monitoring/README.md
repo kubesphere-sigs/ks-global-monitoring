@@ -56,9 +56,12 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet �
 | `globalApiServer.config.listenAddress` | string | `":8080"` | 监听地址 |
 | `globalApiServer.config.prometheusUrl` | string | `""` | Global Prometheus 查询地址，留空自动生成 |
 | `globalApiServer.config.queryTimeout` | string | `"30s"` | PromQL 查询超时 |
-| `globalApiServer.config.apiPrefix` | string | `"/kapis/global-monitoring/v1alpha1"` | API 路由前缀 |
+| `globalApiServer.config.apiPrefix` | string | `"/kapis/global-monitoring.kubesphere.io/v1alpha1"` | API 路由前缀 |
 | `globalApiServer.probes.liveness.enabled` | bool | `true` | 是否启用存活探针 |
 | `globalApiServer.probes.readiness.enabled` | bool | `true` | 是否启用就绪探针 |
+
+Global API Server 同时注册 `globalApiServer.config.apiPrefix` 下的完整路径和去掉该前缀后的根路径。
+因此经由 KubeSphere API Server 转发并剥离 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 后，请求 `/workspaces`、`/overview` 等路径仍会命中同一组接口。
 
 ### Global Prometheus (`prometheus`)
 

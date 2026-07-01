@@ -64,7 +64,12 @@ A config path may be provided with `-config <path>` or via the
 
 ## Endpoints
 
-All routes are registered under `/kapis/global-monitoring/v1alpha1`.
+All routes are registered under `/kapis/global-monitoring.kubesphere.io/v1alpha1`.
+The same handlers are also registered without that prefix, for deployments where
+an upstream KubeSphere API Server forwards requests after stripping
+`/kapis/global-monitoring.kubesphere.io/v1alpha1`. For example, both
+`/kapis/global-monitoring.kubesphere.io/v1alpha1/workspaces` and `/workspaces`
+reach the workspace list handler.
 
 | Path                                              | Status      | Description                                  |
 |---------------------------------------------------|-------------|----------------------------------------------|

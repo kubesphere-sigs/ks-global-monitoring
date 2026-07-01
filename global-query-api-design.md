@@ -12,7 +12,8 @@ The API is query-only:
 
 ## 2. Design Rules
 
-- all business routes are under `/kapis/global-monitoring/v1alpha1`
+- all business routes are exposed under `/kapis/global-monitoring.kubesphere.io/v1alpha1`
+- the same routes also accept stripped paths such as `/overview` and `/workspaces` when an upstream KubeSphere API Server removes the `/kapis/global-monitoring.kubesphere.io/v1alpha1` prefix before forwarding
 - business routes are query-only; no path-scoped `fleet`, `workspace`, or `namespace` identifiers
 - filters are expressed with comma-separated query parameters
 - responses stay page-oriented and do not expose PromQL directly

@@ -68,9 +68,12 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | `globalApiServer.config.listenAddress` | API Server 监听地址 | 容器内特殊端口需求时修改 | `":8080"` |
 | `globalApiServer.config.prometheusUrl` | API Server 查询的 Global Prometheus 地址 | 默认自动生成本 chart 部署的 Prometheus 地址；Prometheus 独立部署时必须指定 | `"http://global-monitoring-prometheus:9090"` |
 | `globalApiServer.config.queryTimeout` | PromQL 查询超时时间 | 数据量大或网络延迟高时适当增大 | `"30s"` |
-| `globalApiServer.config.apiPrefix` | API 路由前缀 | 与 KubeSphere Gateway 路由约定保持一致；通常无需修改 | `"/kapis/global-monitoring/v1alpha1"` |
+| `globalApiServer.config.apiPrefix` | API 路由前缀 | 与 KubeSphere Gateway 路由约定保持一致；通常无需修改 | `"/kapis/global-monitoring.kubesphere.io/v1alpha1"` |
 | `globalApiServer.probes.liveness` | 存活探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
 | `globalApiServer.probes.readiness` | 就绪探针配置 | 生产保持启用；特殊调试场景可关闭 | 见默认值 |
+
+Global API Server 同时注册 `globalApiServer.config.apiPrefix` 下的完整路径和去掉该前缀后的根路径。
+因此经由 KubeSphere API Server 转发并剥离 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 后，请求 `/workspaces`、`/overview` 等路径仍会命中同一组接口。
 
 当 `globalApiServer.service.type=NodePort` 时，也可以显式指定 `globalApiServer.service.nodePort`。
 若留空，则由 Kubernetes 自动分配 NodePort 端口。

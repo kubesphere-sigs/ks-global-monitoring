@@ -16,7 +16,7 @@ func TestOpenAPICoversAllRegisteredRoutes(t *testing.T) {
 	routesGo, err := os.ReadFile(filepath.Join("..", "server", "routes.go"))
 	require.NoError(t, err)
 
-	re := regexp.MustCompile(`HandleFunc\("GET "\+prefix\+"([^"]+)"`)
+	re := regexp.MustCompile(`\{\s*"([^"]+)",`)
 	matches := re.FindAllStringSubmatch(string(routesGo), -1)
 	require.NotEmpty(t, matches)
 

@@ -54,7 +54,7 @@
     }
   ],
   "paths": {
-    "/kapis/global-monitoring/v1alpha1/clusters": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/clusters": {
       "get": {
         "tags": [
           "Fleets"
@@ -135,7 +135,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/control-plane": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/control-plane": {
       "get": {
         "tags": [
           "ControlPlane"
@@ -212,7 +212,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/daemonsets": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/daemonsets": {
       "get": {
         "tags": [
           "Resources"
@@ -311,7 +311,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/deployments": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/deployments": {
       "get": {
         "tags": [
           "Resources"
@@ -411,7 +411,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/fleets": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets": {
       "get": {
         "tags": [
           "Fleets"
@@ -479,7 +479,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/healthz": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/healthz": {
       "get": {
         "tags": [
           "Health"
@@ -507,7 +507,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/namespaces": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces": {
       "get": {
         "tags": [
           "Namespaces"
@@ -601,7 +601,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/nodes": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/nodes": {
       "get": {
         "tags": [
           "Nodes"
@@ -682,7 +682,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/overview": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/overview": {
       "get": {
         "tags": [
           "Overview"
@@ -764,7 +764,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/overview/timeseries": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/overview/timeseries": {
       "get": {
         "tags": [
           "Overview"
@@ -858,7 +858,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/platform-overview": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/platform-overview": {
       "get": {
         "tags": [
           "Overview"
@@ -988,7 +988,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/pods": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/pods": {
       "get": {
         "tags": [
           "Resources"
@@ -1097,7 +1097,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/rankings": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings": {
       "get": {
         "tags": [
           "Rankings"
@@ -1193,7 +1193,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/readyz": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz": {
       "get": {
         "tags": [
           "Health"
@@ -1221,7 +1221,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/statefulsets": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/statefulsets": {
       "get": {
         "tags": [
           "Resources"
@@ -1320,7 +1320,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/status": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/status": {
       "get": {
         "tags": [
           "Status"
@@ -1386,7 +1386,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/workloads": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/workloads": {
       "get": {
         "tags": [
           "Resources"
@@ -1484,7 +1484,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/workspace-overview": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace-overview": {
       "get": {
         "tags": [
           "Workspaces"
@@ -1625,7 +1625,7 @@
         }
       }
     },
-    "/kapis/global-monitoring/v1alpha1/workspaces": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/workspaces": {
       "get": {
         "tags": [
           "Workspaces"

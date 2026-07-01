@@ -189,7 +189,7 @@ func startTestServer(t *testing.T) (*httptest.Server, string) {
 	mock := httptest.NewServer(&promMock{fleet: "fleet-a"})
 
 	cfg := &config.Config{
-		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
 		PrometheusURL: mock.URL,
 		QueryTimeout:  10 * time.Second,
 	}
@@ -210,7 +210,7 @@ func startTestServer(t *testing.T) (*httptest.Server, string) {
 func TestListWorkspaces_Integration(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces?workspaces=ws1", api.URL))
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring.kubesphere.io/v1alpha1/workspaces?workspaces=ws1", api.URL))
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -232,7 +232,7 @@ func TestListWorkspaces_Integration(t *testing.T) {
 func TestListWorkspaces_Integration_FiltersByFleet(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	url := fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspaces?workspaces=ws1&fleets=fleet-a", api.URL)
+	url := fmt.Sprintf("%s/kapis/global-monitoring.kubesphere.io/v1alpha1/workspaces?workspaces=ws1&fleets=fleet-a", api.URL)
 	resp, err := http.Get(url)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -249,7 +249,7 @@ func TestListWorkspaces_Integration_FiltersByFleet(t *testing.T) {
 func TestWorkspaceOverview_Integration(t *testing.T) {
 	api, _ := startTestServer(t)
 
-	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring/v1alpha1/workspace-overview?workspace=ws1", api.URL))
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace-overview?workspace=ws1", api.URL))
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)

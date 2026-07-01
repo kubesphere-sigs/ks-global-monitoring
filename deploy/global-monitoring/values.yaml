@@ -34,18 +34,18 @@ global-monitoring:
       # outside this chart or accessed through a custom endpoint.
       prometheusUrl: ""
       queryTimeout: 30s
-      apiPrefix: "/kapis/global-monitoring/v1alpha1"
+      apiPrefix: "/kapis/global-monitoring.kubesphere.io/v1alpha1"
     probes:
       liveness:
         enabled: true
-        path: "/kapis/global-monitoring/v1alpha1/healthz"
+        path: "/kapis/global-monitoring.kubesphere.io/v1alpha1/healthz"
         initialDelaySeconds: 10
         periodSeconds: 10
         timeoutSeconds: 5
         failureThreshold: 3
       readiness:
         enabled: true
-        path: "/kapis/global-monitoring/v1alpha1/readyz"
+        path: "/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz"
         initialDelaySeconds: 5
         periodSeconds: 5
         timeoutSeconds: 3

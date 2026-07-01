@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	apiPrefix          = "/kapis/global-monitoring/v1alpha1"
+	apiPrefix          = "/kapis/global-monitoring.kubesphere.io/v1alpha1"
 	defaultDocFile     = "docs/openapi.json"
 	defaultPostmanFile = "docs/postman/global-apiserver.postman_collection.json"
 )

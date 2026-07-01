@@ -49,7 +49,7 @@ func (c *Config) applyDefaults() {
 		c.QueryTimeout = 30 * time.Second
 	}
 	if c.APIPrefix == "" {
-		c.APIPrefix = "/kapis/global-monitoring/v1alpha1"
+		c.APIPrefix = "/kapis/global-monitoring.kubesphere.io/v1alpha1"
 	}
 	if c.PrometheusCAFile == "" {
 		c.PrometheusCAFile = os.Getenv("GLOBAL_PROMETHEUS_CA_FILE")

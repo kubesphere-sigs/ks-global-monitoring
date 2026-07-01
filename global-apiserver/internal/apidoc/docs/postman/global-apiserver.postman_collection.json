@@ -19,7 +19,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/control-plane?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/control-plane?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -79,7 +79,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/clusters?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/clusters?fleets=fleet-28,fleet-31\u0026clusters=host,c1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -134,7 +134,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/fleets",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -184,7 +184,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/healthz",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/healthz",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -222,7 +222,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/readyz",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -265,7 +265,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -333,7 +333,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/nodes?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/nodes?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -397,7 +397,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/overview",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/overview",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -442,7 +442,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/overview/timeseries?metric=cpu_usage_rate\u0026fleets=fleet-28,fleet-31\u0026time_range={{timeRange}}\u0026step={{step}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/overview/timeseries?metric=cpu_usage_rate\u0026fleets=fleet-28,fleet-31\u0026time_range={{timeRange}}\u0026step={{step}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -506,7 +506,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/platform-overview?time_range={{timeRange}}\u0026step={{step}}\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/platform-overview?time_range={{timeRange}}\u0026step={{step}}\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -570,7 +570,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -638,7 +638,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/daemonsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/daemonsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -705,7 +705,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/deployments?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/deployments?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -772,7 +772,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/pods?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/pods?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026nodes=i-bthds8e2,node-1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -843,7 +843,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/statefulsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/statefulsets?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -910,7 +910,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workloads?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workloads?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026clusters=host,c1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -982,7 +982,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/status",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1032,7 +1032,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1091,7 +1091,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring/v1alpha1/workspace-overview?workspace={{workspace}}\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace-overview?workspace={{workspace}}\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1",
               "host": [
                 "{{baseUrl}}"
               ],

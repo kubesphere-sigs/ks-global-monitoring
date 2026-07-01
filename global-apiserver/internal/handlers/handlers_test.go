@@ -29,7 +29,7 @@ func (c *instantFuncClient) RangeQuery(ctx context.Context, expr string, start, 
 
 func testConfig() *config.Config {
 	return &config.Config{
-		APIPrefix:     "/kapis/global-monitoring/v1alpha1",
+		APIPrefix:     "/kapis/global-monitoring.kubesphere.io/v1alpha1",
 		PrometheusURL: "http://prom:9090",
 	}
 }

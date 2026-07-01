@@ -3,19 +3,19 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 )
 
 func (s *Server) registerRoutes() {
-	prefix := s.cfg.APIPrefix
 	h := s.handlers
 
-	s.mux.HandleFunc("GET "+prefix+"/healthz", func(w http.ResponseWriter, r *http.Request) {
+	healthz := func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
-	})
+	}
 
-	s.mux.HandleFunc("GET "+prefix+"/readyz", func(w http.ResponseWriter, r *http.Request) {
+	readyz := func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		// Use prometheus_build_info instead of up: up is empty when there are no
@@ -26,23 +26,44 @@ func (s *Server) registerRoutes() {
 		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
-	})
+	}
 
-	s.mux.HandleFunc("GET "+prefix+"/overview", h.GlobalOverview)
-	s.mux.HandleFunc("GET "+prefix+"/overview/timeseries", h.OverviewTimeseries)
-	s.mux.HandleFunc("GET "+prefix+"/platform-overview", h.PlatformOverview)
-	s.mux.HandleFunc("GET "+prefix+"/fleets", h.ListFleets)
-	s.mux.HandleFunc("GET "+prefix+"/clusters", h.ListClusters)
-	s.mux.HandleFunc("GET "+prefix+"/nodes", h.ListNodes)
-	s.mux.HandleFunc("GET "+prefix+"/control-plane", h.ControlPlaneOverview)
-	s.mux.HandleFunc("GET "+prefix+"/rankings", h.Rankings)
-	s.mux.HandleFunc("GET "+prefix+"/workspace-overview", h.WorkspaceOverview)
-	s.mux.HandleFunc("GET "+prefix+"/workspaces", h.ListWorkspaces)
-	s.mux.HandleFunc("GET "+prefix+"/namespaces", h.ListNamespaces)
-	s.mux.HandleFunc("GET "+prefix+"/pods", h.ListPods)
-	s.mux.HandleFunc("GET "+prefix+"/deployments", h.ListDeployments)
-	s.mux.HandleFunc("GET "+prefix+"/statefulsets", h.ListStatefulSets)
-	s.mux.HandleFunc("GET "+prefix+"/daemonsets", h.ListDaemonSets)
-	s.mux.HandleFunc("GET "+prefix+"/workloads", h.ListWorkloads)
-	s.mux.HandleFunc("GET "+prefix+"/status", h.MonitoringStatus)
+	routes := []struct {
+		path    string
+		handler http.HandlerFunc
+	}{
+		{"/healthz", healthz},
+		{"/readyz", readyz},
+		{"/overview", h.GlobalOverview},
+		{"/overview/timeseries", h.OverviewTimeseries},
+		{"/platform-overview", h.PlatformOverview},
+		{"/fleets", h.ListFleets},
+		{"/clusters", h.ListClusters},
+		{"/nodes", h.ListNodes},
+		{"/control-plane", h.ControlPlaneOverview},
+		{"/rankings", h.Rankings},
+		{"/workspace-overview", h.WorkspaceOverview},
+		{"/workspaces", h.ListWorkspaces},
+		{"/namespaces", h.ListNamespaces},
+		{"/pods", h.ListPods},
+		{"/deployments", h.ListDeployments},
+		{"/statefulsets", h.ListStatefulSets},
+		{"/daemonsets", h.ListDaemonSets},
+		{"/workloads", h.ListWorkloads},
+		{"/status", h.MonitoringStatus},
+	}
+
+	for _, prefix := range routePrefixes(s.cfg.APIPrefix) {
+		for _, route := range routes {
+			s.mux.HandleFunc("GET "+prefix+route.path, route.handler)
+		}
+	}
+}
+
+func routePrefixes(apiPrefix string) []string {
+	prefix := strings.TrimRight(apiPrefix, "/")
+	if prefix == "" {
+		return []string{""}
+	}
+	return []string{prefix, ""}
 }
