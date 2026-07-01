@@ -110,7 +110,11 @@ user count or detailed member-cluster lifecycle buckets, are returned as
 
 `GET /fleets`
 
-Returns discovered fleets and their freshness or adapter status.
+Returns discovered fleets, per-fleet cluster, namespace, and workspace counts,
+plus freshness or adapter status.
+
+`workspaceTotal` is deduplicated from workspace summary metrics currently
+visible in Global Prometheus.
 
 ### 5.3 Clusters
 

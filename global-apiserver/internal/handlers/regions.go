@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
@@ -12,6 +13,9 @@ import (
 type FleetItem struct {
 	Name              string          `json:"name"`
 	DisplayName       string          `json:"displayName"`
+	ClusterTotal      float64         `json:"clusterTotal"`
+	NamespaceTotal    float64         `json:"namespaceTotal"`
+	WorkspaceTotal    float64         `json:"workspaceTotal"`
 	Connected         bool            `json:"connected"`
 	MonitoringEnabled bool            `json:"monitoringEnabled"`
 	AdapterUp         bool            `json:"adapterUp"`
@@ -76,6 +80,10 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	clusterTotals := h.fleetValueIndex(ctx, fmt.Sprintf("sum by (fleet) (global_fleet_cluster_total%s)", matchers(selector)))
+	namespaceTotals := h.fleetValueIndex(ctx, fmt.Sprintf("count by (fleet) (global_namespace_info%s)", matchers(selector)))
+	workspaceTotals := h.fleetValueIndex(ctx, fmt.Sprintf("count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total%s))", matchers(selector)))
+
 	// Build fleet list.
 	now := time.Now().Unix()
 	items := make([]FleetItem, 0, len(fleetNames))
@@ -83,6 +91,9 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 		item := FleetItem{
 			Name:              name,
 			DisplayName:       name,
+			ClusterTotal:      clusterTotals[name],
+			NamespaceTotal:    namespaceTotals[name],
+			WorkspaceTotal:    workspaceTotals[name],
 			MonitoringEnabled: true,
 		}
 
@@ -106,4 +117,18 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.JSON(w, http.StatusOK, ListFleetsResponse{Base: base, Items: items})
+}
+
+func (h *Handlers) fleetValueIndex(ctx context.Context, expr string) map[string]float64 {
+	index := make(map[string]float64)
+	samples, err := h.instant(ctx, expr)
+	if err != nil {
+		return index
+	}
+	for _, s := range samples {
+		if name := s.Metric["fleet"]; name != "" {
+			index[name] += s.Value
+		}
+	}
+	return index
 }

@@ -45,6 +45,18 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 			},
 			"global_fleet_adapter_last_successful_collect_timestamp_seconds": {},
+			"sum by (fleet) (global_fleet_cluster_total)": {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 2},
+			},
+			"count by (fleet) (global_namespace_info)": {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 12},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 8},
+			},
+			"count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))": {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 4},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 2},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -58,7 +70,16 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Len(t, resp.Items, 2)
 	assert.Equal(t, "fleet-a", resp.Items[0].Name)
+	assert.Equal(t, 3.0, resp.Items[0].ClusterTotal)
+	assert.Equal(t, 12.0, resp.Items[0].NamespaceTotal)
+	assert.Equal(t, 4.0, resp.Items[0].WorkspaceTotal)
 	assert.Equal(t, "fleet-b", resp.Items[1].Name)
+	assert.Equal(t, 2.0, resp.Items[1].ClusterTotal)
+	assert.Equal(t, 8.0, resp.Items[1].NamespaceTotal)
+	assert.Equal(t, 2.0, resp.Items[1].WorkspaceTotal)
+	assert.Contains(t, mock.InstantCalls, "sum by (fleet) (global_fleet_cluster_total)")
+	assert.Contains(t, mock.InstantCalls, "count by (fleet) (global_namespace_info)")
+	assert.Contains(t, mock.InstantCalls, "count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))")
 }
 
 func TestOverview_FiltersBySelectedFleets(t *testing.T) {

@@ -335,9 +335,9 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/fleets", Tag: "Fleets", Summary: "List Fleets", OperationID: "listFleets",
-			Description:     "Lists Fleets discovered from metrics already stored in Global Prometheus.",
+			Description:     "Lists Fleets discovered from metrics already stored in Global Prometheus, including per-Fleet cluster, namespace, and workspace counts.",
 			ResponseSchema:  "ListFleetsResponse",
-			ResponseDesc:    "Fleet list with freshness information.",
+			ResponseDesc:    "Fleet list with resource counts and freshness information.",
 			ResponseExample: listFleetsExample(),
 		},
 		{
@@ -502,13 +502,16 @@ func schemaComponents() map[string]any {
 		"FleetItem": obj(map[string]any{
 			"name":              strSchema("Fleet name.", "fleet-28"),
 			"displayName":       strSchema("Display name.", "fleet-28"),
+			"clusterTotal":      numSchema("Member cluster count in this Fleet.", 3),
+			"namespaceTotal":    numSchema("Namespace count in this Fleet.", 136),
+			"workspaceTotal":    numSchema("Workspace count in this Fleet, deduplicated from workspace summary metrics.", 24),
 			"connected":         boolSchema("Whether the Fleet is connected.", true),
 			"monitoringEnabled": boolSchema("Whether monitoring is enabled.", true),
 			"adapterUp":         boolSchema("Whether the Fleet adapter is currently healthy.", true),
 			"lastDataTimestamp": intSchema("Last successful collect timestamp.", 1782098089),
 			"freshnessSeconds":  intSchema("Age of the latest successful collect result in seconds.", 45),
 			"status":            strSchema("Logical Fleet monitoring status.", "healthy"),
-		}, "name", "displayName", "connected", "monitoringEnabled", "adapterUp", "status"),
+		}, "name", "displayName", "clusterTotal", "namespaceTotal", "workspaceTotal", "connected", "monitoringEnabled", "adapterUp", "status"),
 		"ListFleetsResponse": obj(map[string]any{
 			"status":    strSchema("Logical response status.", "healthy"),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
@@ -1238,6 +1241,9 @@ func listFleetsExample() map[string]any {
 			{
 				"name":              "fleet-28",
 				"displayName":       "fleet-28",
+				"clusterTotal":      3,
+				"namespaceTotal":    136,
+				"workspaceTotal":    24,
 				"connected":         true,
 				"monitoringEnabled": true,
 				"adapterUp":         true,
@@ -1248,6 +1254,9 @@ func listFleetsExample() map[string]any {
 			{
 				"name":              "fleet-31",
 				"displayName":       "fleet-31",
+				"clusterTotal":      2,
+				"namespaceTotal":    118,
+				"workspaceTotal":    11,
 				"connected":         true,
 				"monitoringEnabled": true,
 				"adapterUp":         true,
