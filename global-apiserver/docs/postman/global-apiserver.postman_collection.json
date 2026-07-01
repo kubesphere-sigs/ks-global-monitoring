@@ -1,6 +1,7 @@
 {
   "info": {
     "name": "global-apiserver",
+    "description": "Requests use the canonical API group prefix /kapis/global-monitoring.kubesphere.io/v1alpha1. The server also accepts stripped compatibility paths such as /overview and /workspaces when an upstream KubeSphere API Server removes the prefix before forwarding; those aliases are not documented as a separate API version.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

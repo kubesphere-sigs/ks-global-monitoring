@@ -98,8 +98,9 @@ type postmanCollection struct {
 }
 
 type postmanInfo struct {
-	Name   string `json:"name"`
-	Schema string `json:"schema"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Schema      string `json:"schema"`
 }
 
 type postmanFolder struct {
@@ -166,10 +167,10 @@ func BuildOpenAPI() OpenAPI {
 		Info: Info{
 			Title:       "KubeSphere Global Monitoring API",
 			Version:     "0.1.0",
-			Description: "Generated API documentation for global-apiserver. Import this OpenAPI document into Postman to create test requests. Regenerate this file after every route, parameter, or response change.",
+			Description: "Generated API documentation for global-apiserver. Documented paths use the canonical API group prefix `/kapis/global-monitoring.kubesphere.io/v1alpha1`. The server also accepts the same routes without that prefix, such as `/overview` and `/workspaces`, for upstream KubeSphere API Server forwarding that strips the prefix. The stripped paths are compatibility aliases, not a separate API version. Regenerate this file after every route, parameter, or response change.",
 		},
 		Servers: []Server{
-			{URL: "{{baseUrl}}", Description: "Replace with your NodePort, port-forward, or in-cluster service address."},
+			{URL: "{{baseUrl}}", Description: "Replace with your NodePort, port-forward, or in-cluster service address. Requests below include the canonical API group prefix."},
 		},
 		Tags: []Tag{
 			{Name: "Health", Description: "Basic liveness and readiness checks."},
@@ -223,8 +224,9 @@ func BuildPostmanCollection() postmanCollection {
 
 	return postmanCollection{
 		Info: postmanInfo{
-			Name:   "global-apiserver",
-			Schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+			Name:        "global-apiserver",
+			Description: "Requests use the canonical API group prefix /kapis/global-monitoring.kubesphere.io/v1alpha1. The server also accepts stripped compatibility paths such as /overview and /workspaces when an upstream KubeSphere API Server removes the prefix before forwarding; those aliases are not documented as a separate API version.",
+			Schema:      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		},
 		Item: folders,
 		Variable: []postmanVariable{

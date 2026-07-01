@@ -1,6 +1,7 @@
 {
   "info": {
     "name": "global-apiserver",
+    "description": "Requests use the canonical API group prefix /kapis/global-monitoring.kubesphere.io/v1alpha1. The server also accepts stripped compatibility paths such as /overview and /workspaces when an upstream KubeSphere API Server removes the prefix before forwarding; those aliases are not documented as a separate API version.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -25,7 +26,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "control-plane"
               ],
@@ -85,7 +86,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "clusters"
               ],
@@ -140,7 +141,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "fleets"
               ]
@@ -190,7 +191,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "healthz"
               ]
@@ -228,7 +229,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "readyz"
               ]
@@ -271,7 +272,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "namespaces"
               ],
@@ -339,7 +340,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "nodes"
               ],
@@ -403,7 +404,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "overview"
               ]
@@ -448,7 +449,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "overview",
                 "timeseries"
@@ -512,7 +513,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "platform-overview"
               ],
@@ -576,7 +577,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "rankings"
               ],
@@ -644,7 +645,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "daemonsets"
               ],
@@ -711,7 +712,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "deployments"
               ],
@@ -778,7 +779,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "pods"
               ],
@@ -849,7 +850,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "statefulsets"
               ],
@@ -916,7 +917,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "workloads"
               ],
@@ -988,7 +989,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "status"
               ]
@@ -1038,7 +1039,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "workspaces"
               ],
@@ -1097,7 +1098,7 @@
               ],
               "path": [
                 "kapis",
-                "global-monitoring",
+                "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "workspace-overview"
               ],

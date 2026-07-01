@@ -38,14 +38,16 @@ global-monitoring:
     probes:
       liveness:
         enabled: true
-        path: "/kapis/global-monitoring.kubesphere.io/v1alpha1/healthz"
+        # Use the stripped health route so probes do not drift when apiPrefix changes.
+        path: "/healthz"
         initialDelaySeconds: 10
         periodSeconds: 10
         timeoutSeconds: 5
         failureThreshold: 3
       readiness:
         enabled: true
-        path: "/kapis/global-monitoring.kubesphere.io/v1alpha1/readyz"
+        # Use the stripped readiness route so probes do not drift when apiPrefix changes.
+        path: "/readyz"
         initialDelaySeconds: 5
         periodSeconds: 5
         timeoutSeconds: 3

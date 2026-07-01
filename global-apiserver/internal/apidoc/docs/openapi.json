@@ -2,13 +2,13 @@
   "openapi": "3.0.3",
   "info": {
     "title": "KubeSphere Global Monitoring API",
-    "description": "Generated API documentation for global-apiserver. Import this OpenAPI document into Postman to create test requests. Regenerate this file after every route, parameter, or response change.",
+    "description": "Generated API documentation for global-apiserver. Documented paths use the canonical API group prefix `/kapis/global-monitoring.kubesphere.io/v1alpha1`. The server also accepts the same routes without that prefix, such as `/overview` and `/workspaces`, for upstream KubeSphere API Server forwarding that strips the prefix. The stripped paths are compatibility aliases, not a separate API version. Regenerate this file after every route, parameter, or response change.",
     "version": "0.1.0"
   },
   "servers": [
     {
       "url": "{{baseUrl}}",
-      "description": "Replace with your NodePort, port-forward, or in-cluster service address."
+      "description": "Replace with your NodePort, port-forward, or in-cluster service address. Requests below include the canonical API group prefix."
     }
   ],
   "tags": [
@@ -417,11 +417,11 @@
           "Fleets"
         ],
         "summary": "List Fleets",
-        "description": "Lists Fleets discovered from metrics already stored in Global Prometheus.",
+        "description": "Lists Fleets discovered from metrics already stored in Global Prometheus, including per-Fleet cluster, namespace, and workspace counts.",
         "operationId": "listFleets",
         "responses": {
           "200": {
-            "description": "Fleet list with freshness information.",
+            "description": "Fleet list with resource counts and freshness information.",
             "content": {
               "application/json": {
                 "schema": {
@@ -431,23 +431,29 @@
                   "items": [
                     {
                       "adapterUp": true,
+                      "clusterTotal": 3,
                       "connected": true,
                       "displayName": "fleet-28",
                       "freshnessSeconds": 45,
                       "lastDataTimestamp": 1782098089,
                       "monitoringEnabled": true,
                       "name": "fleet-28",
-                      "status": "healthy"
+                      "namespaceTotal": 136,
+                      "status": "healthy",
+                      "workspaceTotal": 24
                     },
                     {
                       "adapterUp": true,
+                      "clusterTotal": 2,
                       "connected": true,
                       "displayName": "fleet-31",
                       "freshnessSeconds": 46,
                       "lastDataTimestamp": 1782098088,
                       "monitoringEnabled": true,
                       "name": "fleet-31",
-                      "status": "healthy"
+                      "namespaceTotal": 118,
+                      "status": "healthy",
+                      "workspaceTotal": 11
                     }
                   ],
                   "status": "healthy"
@@ -2106,6 +2112,11 @@
             "example": true,
             "type": "boolean"
           },
+          "clusterTotal": {
+            "description": "Member cluster count in this Fleet.",
+            "example": 3,
+            "type": "number"
+          },
           "connected": {
             "description": "Whether the Fleet is connected.",
             "example": true,
@@ -2136,15 +2147,28 @@
             "example": "fleet-28",
             "type": "string"
           },
+          "namespaceTotal": {
+            "description": "Namespace count in this Fleet.",
+            "example": 136,
+            "type": "number"
+          },
           "status": {
             "description": "Logical Fleet monitoring status.",
             "example": "healthy",
             "type": "string"
+          },
+          "workspaceTotal": {
+            "description": "Workspace count in this Fleet, deduplicated from workspace summary metrics.",
+            "example": 24,
+            "type": "number"
           }
         },
         "required": [
           "name",
           "displayName",
+          "clusterTotal",
+          "namespaceTotal",
+          "workspaceTotal",
           "connected",
           "monitoringEnabled",
           "adapterUp",
