@@ -33,6 +33,7 @@ This module now ships generated API documentation for Postman-driven testing:
 - `docs/openapi.json` - OpenAPI 3 document
 - `docs/postman/global-apiserver.postman_collection.json` - import directly into Postman
 - `docs/test-cases.md` - recommended happy-path and negative-path test cases
+- `docs/frontend-agent-resource-metrics-guide.md` - frontend agent guide for choosing resource metrics APIs, composing parameters, and building page data
 
 Regenerate the generated artifacts after every route, parameter, or response change:
 

@@ -223,6 +223,135 @@ Typical use:
 For `workload_kind=pod`, the default metric selection includes `pod_info`,
 `pod_phase`, `pod_qos_class`, and `pod_restart_count`.
 
+### 5.0.1 Target Metadata APIs
+
+The target metadata APIs are discovery helpers for UI filters and diagnostics.
+They query Global Prometheus series metadata for existing `global_*` summary
+metrics. They do not query Kubernetes resources directly and should not be
+treated as an inventory source independent of metrics storage.
+
+Common rules:
+
+- `metric` should be a concrete `global_*` metric name, such as
+  `global_cluster_cpu_usage_cores`, `global_node_cpu_usage_cores`, or
+  `global_namespace_cpu_used_cores`.
+- `fleets`, `regions`, `clusters`, `nodes`, `workspaces`, `namespaces`, and
+  `workloads` are converted to Prometheus label matchers. `regions` is a
+  backward-compatible alias for `fleets`; both map to the `fleet` label.
+- a single selector value becomes an equality matcher, for example
+  `clusters=host` becomes `cluster="host"`.
+- multiple selector values become a regex matcher, for example
+  `clusters=host,c1` becomes `cluster=~"c1|host"`.
+- `start` and `end` define the metadata lookup window and must be supplied
+  together. If both are omitted, the default window is the last hour.
+- returned data depends on series that exist in Global Prometheus during the
+  selected time window. Missing or stale remote-write data may produce empty
+  results even when Kubernetes resources still exist.
+
+`GET /targets/metadata`
+
+Lists metric names from Global Prometheus. It is mainly useful for diagnostics,
+dynamic metric selection, or checking whether expected `global_*` metrics have
+arrived.
+
+Typical use:
+
+- `/targets/metadata`
+- `/targets/metadata?metric=global_cluster_cpu_usage_cores&fleets=f1`
+
+When `metric` and selectors are supplied, the server queries metric names that
+match the rendered expression, for example:
+
+- request:
+  `/targets/metadata?metric=global_cluster_cpu_usage_cores&fleets=f1`
+- Prometheus lookup:
+  `/api/v1/label/__name__/values?match[]=global_cluster_cpu_usage_cores{fleet="f1"}`
+
+`GET /targets/labelvalues`
+
+Lists distinct values for one label among series that match the selected
+metric and selectors. It is used when the UI needs values for one filter
+dimension, such as available clusters, nodes, workspaces, or namespaces.
+
+Required parameters:
+
+- `label`: the label name to discover, such as `fleet`, `cluster`, `node`,
+  `workspace`, `namespace`, or `workload`.
+
+Typical use:
+
+- list clusters:
+  `/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores`
+- list nodes in one cluster:
+  `/targets/labelvalues?label=node&metric=global_node_cpu_usage_cores&clusters=host`
+- list namespaces in one cluster:
+  `/targets/labelvalues?label=namespace&metric=global_namespace_cpu_used_cores&clusters=host`
+- list namespaces in one workspace:
+  `/targets/labelvalues?label=namespace&metric=global_namespace_cpu_used_cores&workspaces=ws-a`
+
+The selected `metric` must contain the requested `label`. For example,
+`label=node` should be used with node-level metrics such as
+`global_node_cpu_usage_cores`; using `label=node` with a cluster-level metric
+such as `global_cluster_cpu_usage_cores` may return an empty list because that
+metric does not carry the `node` label.
+
+Internally, a request such as:
+
+- `/targets/labelvalues?label=namespace&metric=global_namespace_cpu_used_cores&clusters=host`
+
+is converted to:
+
+- `/api/v1/label/namespace/values?match[]=global_namespace_cpu_used_cores{cluster="host"}`
+
+Use `/targets/labelvalues` when only a single dimension is needed. It is a good
+fit for cascading filter options, for example selecting `cluster` first and
+then listing `namespace` values under that cluster.
+
+`GET /targets/labelsets`
+
+Lists complete label sets for series that match a selected metric and
+selectors. It is used when the caller needs valid label combinations, not just
+values from one label.
+
+Required parameters:
+
+- `metric`: the metric name used as the Prometheus series match expression.
+
+Typical use:
+
+- list namespace identities:
+  `/targets/labelsets?metric=global_namespace_cpu_used_cores`
+- list namespace identities in one cluster:
+  `/targets/labelsets?metric=global_namespace_cpu_used_cores&clusters=host`
+- list node identities in one Fleet:
+  `/targets/labelsets?metric=global_node_cpu_usage_cores&fleets=f1`
+
+Example response:
+
+```json
+{
+  "status": "healthy",
+  "updatedAt": 1782098089,
+  "data": [
+    {
+      "fleet": "f1",
+      "cluster": "host",
+      "workspace": "system-workspace",
+      "namespace": "kube-system"
+    }
+  ]
+}
+```
+
+The server removes the Prometheus `__name__` label from returned label sets.
+
+Use `/targets/labelsets` when a page must preserve real identity combinations,
+such as `fleet + cluster + workspace + namespace`. This avoids constructing
+invalid combinations from separate label value lists. For example, two clusters
+may both have a namespace named `default`; `labelvalues?label=namespace` only
+returns `default`, while `labelsets` can show which Fleet and cluster each
+namespace belongs to.
+
 ### 5.1 Overview
 
 `GET /overview`
