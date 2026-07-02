@@ -62,6 +62,7 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | --- | --- | --- | --- |
 | `globalApiServer.enabled` | 是否部署 Global API Server | 需要提供 Global 查询接口时启用；仅需要 Prometheus 接收端时可关闭 | `true` |
 | `globalApiServer.replicaCount` | API Server Pod 副本数 | 生产环境可配置 2 以上保证高可用；单节点测试可保持 1 | `1` |
+| `globalApiServer.apiService.enabled` | 是否创建 Nexus APIService | 需要通过 Nexus/KubeSphere API Server 访问 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 时启用 | `true` |
 | `globalApiServer.image` | API Server 镜像信息 | 使用私有镜像或固定版本时修改 | 见默认值 |
 | `globalApiServer.service` | Service 类型、端口和可选固定 NodePort | 默认 ClusterIP；若需外部访问可改为 NodePort / LoadBalancer | 见默认值 |
 | `globalApiServer.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 500m, memory: 256Mi } }` |
@@ -75,6 +76,7 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 Global API Server 同时注册 `globalApiServer.config.apiPrefix` 下的完整路径和去掉该前缀后的根路径。
 因此经由 KubeSphere API Server 转发并剥离 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 后，请求 `/workspaces`、`/overview` 等路径仍会命中同一组接口。
 Chart 默认探针使用根路径 `/healthz` 和 `/readyz`，因为这两个路径不依赖对外 API group 前缀。
+当 `globalApiServer.apiService.enabled=true` 时，chart 会创建 `extension.nexus.kubesphere.io/v1alpha1` 的 `APIService`，注册 `global-monitoring.kubesphere.io/v1alpha1` 到 Global API Server Service。
 
 当 `globalApiServer.service.type=NodePort` 时，也可以显式指定 `globalApiServer.service.nodePort`。
 若留空，则由 Kubernetes 自动分配 NodePort 端口。

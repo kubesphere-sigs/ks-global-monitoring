@@ -45,6 +45,7 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet �
 | --- | --- | --- | --- |
 | `globalApiServer.enabled` | bool | `true` | 是否部署 Global API Server |
 | `globalApiServer.replicaCount` | int | `1` | Pod 副本数 |
+| `globalApiServer.apiService.enabled` | bool | `true` | 是否创建 Nexus APIService，将 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 转发到 Global API Server |
 | `globalApiServer.image.registry` | string | `"docker.io"` | 镜像仓库 |
 | `globalApiServer.image.repository` | string | `"birdhk/global-apiserver"` | 镜像名 |
 | `globalApiServer.image.tag` | string | `"main"` | 镜像标签 |
@@ -63,6 +64,7 @@ Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet �
 Global API Server 同时注册 `globalApiServer.config.apiPrefix` 下的完整路径和去掉该前缀后的根路径。
 因此经由 KubeSphere API Server 转发并剥离 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 后，请求 `/workspaces`、`/overview` 等路径仍会命中同一组接口。
 Chart 默认探针使用根路径 `/healthz` 和 `/readyz`，因为这两个路径不依赖对外 API group 前缀。
+当 `globalApiServer.apiService.enabled=true` 时，chart 会创建 `extension.nexus.kubesphere.io/v1alpha1` 的 `APIService`，注册 `global-monitoring.kubesphere.io/v1alpha1` 到 Global API Server Service。
 
 ### Global Prometheus (`prometheus`)
 

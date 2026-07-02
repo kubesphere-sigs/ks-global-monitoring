@@ -39,3 +39,15 @@ rules:
       - extensions.kubesphere.io
     resources:
       - '*'
+  - verbs:
+      - create
+      - patch
+      - update
+      - get
+      - list
+      - watch
+      - delete
+    apiGroups:
+      - extension.nexus.kubesphere.io
+    resources:
+      - apiservices

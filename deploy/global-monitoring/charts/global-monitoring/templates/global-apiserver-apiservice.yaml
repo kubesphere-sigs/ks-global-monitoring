@@ -1,0 +1,15 @@
+{{- if and .Values.globalApiServer.enabled .Values.globalApiServer.apiService.enabled }}
+apiVersion: extension.nexus.kubesphere.io/v1alpha1
+kind: APIService
+metadata:
+  name: v1alpha1.global-monitoring.kubesphere.io
+  labels:
+    {{- include "global-monitoring.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api-server
+spec:
+  group: global-monitoring.kubesphere.io
+  version: v1alpha1
+  url: http://{{ include "global-monitoring.fullname" . }}-api-server.{{ .Release.Namespace }}.svc:{{ .Values.globalApiServer.service.port }}
+status:
+  state: Available
+{{- end }}
