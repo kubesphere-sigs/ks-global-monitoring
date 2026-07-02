@@ -33,7 +33,7 @@ type queryParams struct {
 func parseParams(r *http.Request) queryParams {
 	q := r.URL.Query()
 	p := queryParams{
-		fleets:     parseCSV(q.Get("fleets") + "," + q.Get("regions")),
+		fleets:     parseFleetSelector(q.Get("fleets"), q.Get("regions")),
 		clusters:   parseCSV(q.Get("clusters")),
 		workspaces: parseCSV(q.Get("workspaces")),
 		namespaces: parseCSV(q.Get("namespaces")),
@@ -64,6 +64,10 @@ func parseParams(r *http.Request) queryParams {
 	p.limit = parseLimit(q.Get("limit"), 10)
 
 	return p
+}
+
+func parseFleetSelector(fleets, regions string) []string {
+	return parseCSV(fleets + "," + regions)
 }
 
 func parseLimit(raw string, defaultLimit int) int {

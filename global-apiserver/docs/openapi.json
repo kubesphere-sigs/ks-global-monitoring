@@ -64,18 +64,9 @@
         "operationId": "clusterMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -362,18 +353,9 @@
         "operationId": "componentMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -961,18 +943,9 @@
         "operationId": "namespaceMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -1178,15 +1151,6 @@
         "operationId": "listNamespaces",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
             "description": "Comma-separated fleet selector.",
@@ -1312,18 +1276,9 @@
         "operationId": "nodeMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -2045,15 +2000,6 @@
             "example": "cpu_usage_percent"
           },
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Optional Region selector list. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
             "description": "Optional Fleet selector list.",
@@ -2154,22 +2100,13 @@
           "ResourceMetrics"
         ],
         "summary": "Region Metrics",
-        "description": "Queries Region-level summary metrics from Global Prometheus. Use `regions` or `fleets` as the Region selector.",
+        "description": "Queries Region-level summary metrics from Global Prometheus. Use `fleets` as the Fleet selector.",
         "operationId": "regionMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -2550,18 +2487,9 @@
             "example": "global_cluster_cpu_usage_cores"
           },
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -2671,18 +2599,9 @@
             "example": "global_cluster_cpu_usage_cores"
           },
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -2800,18 +2719,9 @@
             "example": "global_cluster_cpu_usage_cores"
           },
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -2914,18 +2824,9 @@
         "operationId": "workloadMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },
@@ -3370,18 +3271,9 @@
         "operationId": "workspaceMetrics",
         "parameters": [
           {
-            "name": "regions",
-            "in": "query",
-            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
-            "schema": {
-              "type": "string"
-            },
-            "example": "fleet-28,fleet-31"
-          },
-          {
             "name": "fleets",
             "in": "query",
-            "description": "Backward-compatible comma-separated Fleet selector.",
+            "description": "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.",
             "schema": {
               "type": "string"
             },

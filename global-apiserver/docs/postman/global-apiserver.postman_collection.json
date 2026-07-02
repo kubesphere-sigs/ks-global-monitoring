@@ -266,7 +266,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026page=1\u0026limit={{limit}}\u0026sort_metric=namespace_cpu_used_cores\u0026sort_type=desc",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026page=1\u0026limit={{limit}}\u0026sort_metric=namespace_cpu_used_cores\u0026sort_type=desc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -277,10 +277,6 @@
                 "namespaces"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -587,7 +583,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu_usage_percent\u0026regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu_usage_percent\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -605,10 +601,6 @@
                 {
                   "key": "metric",
                   "value": "cpu_usage_percent"
-                },
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "fleets",
@@ -659,7 +651,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -670,10 +662,6 @@
                 "cluster_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -774,7 +762,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}\u0026component=etcd",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}\u0026component=etcd",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -785,10 +773,6 @@
                 "component_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -893,7 +877,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -904,10 +888,6 @@
                 "namespace_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -1008,7 +988,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1019,10 +999,6 @@
                 "node_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -1123,7 +1099,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1134,10 +1110,6 @@
                 "region_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -1238,7 +1210,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelsets?metric=global_cluster_cpu_usage_cores\u0026regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelsets?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1253,10 +1225,6 @@
                 {
                   "key": "metric",
                   "value": "global_cluster_cpu_usage_cores"
-                },
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "fleets",
@@ -1318,7 +1286,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelvalues?metric=global_cluster_cpu_usage_cores\u0026regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089\u0026label=cluster",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelvalues?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089\u0026label=cluster",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1333,10 +1301,6 @@
                 {
                   "key": "metric",
                   "value": "global_cluster_cpu_usage_cores"
-                },
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "fleets",
@@ -1402,7 +1366,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/metadata?metric=global_cluster_cpu_usage_cores\u0026regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/metadata?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1417,10 +1381,6 @@
                 {
                   "key": "metric",
                   "value": "global_cluster_cpu_usage_cores"
-                },
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "fleets",
@@ -1482,7 +1442,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1493,10 +1453,6 @@
                 "workload_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -1597,7 +1553,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1608,10 +1564,6 @@
                 "workspace_metrics"
               ],
               "query": [
-                {
-                  "key": "regions",
-                  "value": "fleet-28,fleet-31"
-                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"

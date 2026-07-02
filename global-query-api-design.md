@@ -74,7 +74,7 @@ Metadata routes:
 
 Common resource metrics parameters:
 
-- `regions` or backward-compatible `fleets`
+- `fleets`
 - `clusters`
 - `nodes`
 - `workspaces`
@@ -95,8 +95,10 @@ Common resource metrics parameters:
 
 Rules:
 
-- `regions` maps to the existing `fleet` label while the storage label remains
-  unchanged for compatibility.
+- `fleets` is the canonical Fleet selector. `regions` is retained as a
+  backward-compatible hidden alias. Both selectors are de-duplicated and mapped
+  to the existing `fleet` label while the storage label remains unchanged for
+  compatibility.
 - `metrics_filter` selects named metrics in the endpoint's template set.
 - `time` is mutually exclusive with `start/end/step`.
 - `sort_metric`, `sort_type`, `page`, and `limit` apply to instant vector
@@ -155,7 +157,7 @@ Returns named cluster metrics grouped by `fleet + cluster`.
 
 Typical use:
 
-- `/cluster_metrics?regions=r1,r2&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes`
+- `/cluster_metrics?fleets=f1,f2&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes`
 - `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&sort_metric=cluster_cpu_usage_cores&limit=5`
 - `/cluster_metrics?metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent&limit=5`
 
@@ -182,7 +184,7 @@ Returns named namespace metrics grouped by `fleet + cluster + workspace + namesp
 
 Typical use:
 
-- `/namespace_metrics?regions=r1&workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_memory_used_bytes`
+- `/namespace_metrics?fleets=f1&workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_memory_used_bytes`
 - `/namespace_metrics?workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_usage_percent&sort_metric=namespace_cpu_requests_usage_percent&page=1&limit=10`
 
 Namespace metric templates include namespace identity, CPU/memory used,
@@ -324,7 +326,7 @@ Required parameters:
 
 Optional parameters:
 
-- `regions` or backward-compatible `fleets`
+- `fleets`
 - `limit`
 
 Compatibility ranking keeps `cpu` and `memory` as absolute usage metrics.
@@ -397,7 +399,6 @@ Returns namespace usage summaries grouped by:
 Typical use:
 
 - `/namespaces?fleets=f1`
-- `/namespaces?regions=r1`
 - `/namespaces?fleets=f1&workspaces=ws1`
 - `/namespaces?fleets=f1&workspaces=ws1&namespaces=ns1,ns2`
 - `/namespaces?workspaces=ws1&sort_metric=namespace_cpu_used_cores&sort_type=desc&page=1&limit=10`

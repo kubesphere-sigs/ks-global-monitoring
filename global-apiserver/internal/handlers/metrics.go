@@ -457,10 +457,7 @@ func parseMetricsQuery(r *http.Request) (metricsQuery, error) {
 func selectorFromMetricsRequest(r *http.Request) map[string][]string {
 	q := r.URL.Query()
 	selector := map[string][]string{}
-	if values := parseCSV(q.Get("regions")); len(values) > 0 {
-		selector["fleet"] = values
-	}
-	if values := parseCSV(q.Get("fleets")); len(values) > 0 {
+	if values := parseFleetSelector(q.Get("fleets"), q.Get("regions")); len(values) > 0 {
 		selector["fleet"] = values
 	}
 	if values := parseCSV(q.Get("clusters")); len(values) > 0 {

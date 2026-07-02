@@ -26,7 +26,7 @@ func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?regions=fleet-a&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes&sort_metric=cluster_cpu_usage_cores&limit=1", nil)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?fleets=fleet-a&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes&sort_metric=cluster_cpu_usage_cores&limit=1", nil)
 	rec := httptest.NewRecorder()
 
 	h.ClusterMetrics(rec, req)
@@ -57,7 +57,7 @@ func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?regions=fleet-a&metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent", nil)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?fleets=fleet-a&metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent", nil)
 	rec := httptest.NewRecorder()
 
 	h.ClusterMetrics(rec, req)
@@ -71,6 +71,47 @@ func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`,
 		`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})) * 100`,
+	}, mock.InstantCalls)
+}
+
+func TestClusterMetrics_SupportsBackwardCompatibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?regions=fleet-a&metrics_filter=cluster_cpu_usage_cores", nil)
+	rec := httptest.NewRecorder()
+
+	h.ClusterMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	assert.Equal(t, []string{
+		`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"})`,
+	}, mock.InstantCalls)
+}
+
+func TestClusterMetrics_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c2"}, Value: 2},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?fleets=fleet-a&regions=fleet-b,fleet-a&metrics_filter=cluster_cpu_usage_cores", nil)
+	rec := httptest.NewRecorder()
+
+	h.ClusterMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	assert.Equal(t, []string{
+		`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`,
 	}, mock.InstantCalls)
 }
 
@@ -151,7 +192,7 @@ func TestWorkloadMetrics_WorkloadKindNarrowsTemplatesWithoutLabelMatcher(t *test
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/workload_metrics?regions=fleet-a&workload_kind=deployment", nil)
+	req := httptest.NewRequest(http.MethodGet, "/workload_metrics?fleets=fleet-a&workload_kind=deployment", nil)
 	rec := httptest.NewRecorder()
 
 	h.WorkloadMetrics(rec, req)
@@ -167,7 +208,7 @@ func TestWorkloadMetrics_WorkloadKindNarrowsTemplatesWithoutLabelMatcher(t *test
 func TestTargetLabelValues(t *testing.T) {
 	mock := &prometheus.MockClient{LabelValuesResponse: []string{"host", "member-a"}}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores&regions=fleet-a&start=1000&end=1600", nil)
+	req := httptest.NewRequest(http.MethodGet, "/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores&fleets=fleet-a&start=1000&end=1600", nil)
 	rec := httptest.NewRecorder()
 
 	h.TargetLabelValues(rec, req)
@@ -178,6 +219,47 @@ func TestTargetLabelValues(t *testing.T) {
 	assert.Equal(t, []string{"host", "member-a"}, resp.Data)
 	require.Len(t, mock.LabelValuesCalls, 1)
 	assert.Contains(t, mock.LabelValuesCalls[0], `global_cluster_cpu_usage_cores{fleet="fleet-a"}`)
+}
+
+func TestTargetLabelValues_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{LabelValuesResponse: []string{"host", "member-a"}}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores&fleets=fleet-a&regions=fleet-b,fleet-a&start=1000&end=1600", nil)
+	rec := httptest.NewRecorder()
+
+	h.TargetLabelValues(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	require.Len(t, mock.LabelValuesCalls, 1)
+	assert.Contains(t, mock.LabelValuesCalls[0], `global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"}`)
+}
+
+func TestTargetMetadata_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{LabelValuesResponse: []string{"global_cluster_cpu_usage_cores"}}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/targets/metadata?metric=global_cluster_cpu_usage_cores&fleets=fleet-a&regions=fleet-b,fleet-a&start=1000&end=1600", nil)
+	rec := httptest.NewRecorder()
+
+	h.TargetMetadata(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	require.Len(t, mock.LabelValuesCalls, 1)
+	assert.Contains(t, mock.LabelValuesCalls[0], `global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"}`)
+}
+
+func TestTargetLabelSets_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
+	mock := &prometheus.MockClient{
+		SeriesResponse: []map[string]string{{"fleet": "fleet-a", "cluster": "c1"}},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/targets/labelsets?metric=global_cluster_cpu_usage_cores&fleets=fleet-a&regions=fleet-b,fleet-a&start=1000&end=1600", nil)
+	rec := httptest.NewRecorder()
+
+	h.TargetLabelSets(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	require.Len(t, mock.SeriesCalls, 1)
+	assert.Contains(t, mock.SeriesCalls[0], `global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"}`)
 }
 
 func TestWorkloadMetrics_PodKindIncludesPhaseQOSAndRestarts(t *testing.T) {

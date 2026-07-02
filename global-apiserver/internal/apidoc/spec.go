@@ -322,7 +322,7 @@ func routeDocs() []routeDoc {
 				"updatedAt": 1782098089,
 			},
 		},
-		metricsRoute("/region_metrics", "regionMetrics", "Region Metrics", "ResourceMetrics", "Queries Region-level summary metrics from Global Prometheus. Use `regions` or `fleets` as the Region selector."),
+		metricsRoute("/region_metrics", "regionMetrics", "Region Metrics", "ResourceMetrics", "Queries Region-level summary metrics from Global Prometheus. Use `fleets` as the Fleet selector."),
 		metricsRoute("/cluster_metrics", "clusterMetrics", "Cluster Metrics", "ResourceMetrics", "Queries cluster-level summary metrics grouped by Region/Fleet and cluster."),
 		metricsRoute("/node_metrics", "nodeMetrics", "Node Metrics", "ResourceMetrics", "Queries node-level summary metrics grouped by Region/Fleet, cluster, and node."),
 		metricsRoute("/workspace_metrics", "workspaceMetrics", "Workspace Metrics", "ResourceMetrics", "Queries workspace-level summary metrics grouped by Region/Fleet and workspace."),
@@ -402,7 +402,6 @@ func routeDocs() []routeDoc {
 			Parameters: []Parameter{
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
 				queryParam("metric", true, "Ranking metric: `cpu`, `memory`, `cpu_usage_percent`, `memory_usage_percent`, or explicit request/limit percent variants where supported.", "string", "cpu_usage_percent"),
-				queryParam("regions", false, "Optional Region selector list. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
 				queryParam("fleets", false, "Optional Fleet selector list.", "string", "fleet-28,fleet-31"),
 				queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 5),
 			},
@@ -433,7 +432,7 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
 			Description:     "Lists namespace usage summaries grouped by fleet, workspace, cluster, and namespace. This compatibility endpoint supports the same sort metric names as `/namespace_metrics` for project table fallback.",
-			Parameters:      selectorParams("regions", "fleets", "workspaces", "namespaces", "page", "limit", "sort_metric", "sort_type"),
+			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "page", "limit", "sort_metric", "sort_type"),
 			ResponseSchema:  "ListNamespacesResponse",
 			ResponseDesc:    "Namespace list.",
 			ResponseExample: listNamespacesExample(),
@@ -1119,8 +1118,7 @@ func metricsRoute(path, operationID, summary, tag, description string) routeDoc 
 
 func metricsParams() []Parameter {
 	return []Parameter{
-		queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
-		queryParam("fleets", false, "Backward-compatible comma-separated Fleet selector.", "string", "fleet-28,fleet-31"),
+		queryParam("fleets", false, "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
 		queryParam("clusters", false, "Comma-separated cluster selector.", "string", "host,c1"),
 		queryParam("nodes", false, "Comma-separated node selector.", "string", "node-1,node-2"),
 		queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"),
@@ -1142,8 +1140,7 @@ func metricsParams() []Parameter {
 func metadataParams(requireMetric bool) []Parameter {
 	return []Parameter{
 		queryParam("metric", requireMetric, "Metric name used as Prometheus match expression.", "string", "global_cluster_cpu_usage_cores"),
-		queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
-		queryParam("fleets", false, "Backward-compatible comma-separated Fleet selector.", "string", "fleet-28,fleet-31"),
+		queryParam("fleets", false, "Comma-separated Fleet selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
 		queryParam("clusters", false, "Comma-separated cluster selector.", "string", "host,c1"),
 		queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"),
 		queryParam("namespaces", false, "Comma-separated namespace selector.", "string", "kube-system,ns-a"),
@@ -1156,8 +1153,6 @@ func selectorParams(names ...string) []Parameter {
 	params := make([]Parameter, 0, len(names))
 	for _, name := range names {
 		switch name {
-		case "regions":
-			params = append(params, queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"))
 		case "fleets":
 			params = append(params, queryParam("fleets", false, "Comma-separated fleet selector.", "string", "fleet-28,fleet-31"))
 		case "workspaces":
