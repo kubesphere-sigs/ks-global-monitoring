@@ -23,7 +23,19 @@ func (c *instantFuncClient) InstantQuery(ctx context.Context, expr string) ([]pr
 	return c.instant(ctx, expr)
 }
 
+func (c *instantFuncClient) InstantQueryAt(ctx context.Context, expr string, ts time.Time) ([]prometheus.Sample, error) {
+	return c.instant(ctx, expr)
+}
+
 func (c *instantFuncClient) RangeQuery(ctx context.Context, expr string, start, end time.Time, step time.Duration) ([]prometheus.Series, error) {
+	return nil, nil
+}
+
+func (c *instantFuncClient) LabelValues(ctx context.Context, label string, matches []string, start, end time.Time) ([]string, error) {
+	return nil, nil
+}
+
+func (c *instantFuncClient) Series(ctx context.Context, matches []string, start, end time.Time) ([]map[string]string, error) {
 	return nil, nil
 }
 

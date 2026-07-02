@@ -54,6 +54,223 @@
     }
   ],
   "paths": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Cluster Metrics",
+        "description": "Queries cluster-level summary metrics grouped by Region/Fleet and cluster.",
+        "operationId": "clusterMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring.kubesphere.io/v1alpha1/clusters": {
       "get": {
         "tags": [
@@ -113,6 +330,233 @@
                     }
                   ],
                   "status": "healthy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Component Metrics",
+        "description": "Queries built-in control-plane component metrics. Supported components are `etcd`, `apiserver`, and `scheduler`.",
+        "operationId": "componentMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          },
+          {
+            "name": "component",
+            "in": "query",
+            "required": true,
+            "description": "Component name: `etcd`, `apiserver`, or `scheduler`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "etcd"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
                 }
               }
             }
@@ -507,6 +951,223 @@
         }
       }
     },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Namespace Metrics",
+        "description": "Queries namespace-level summary metrics grouped by Region/Fleet, cluster, workspace, and namespace.",
+        "operationId": "namespaceMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces": {
       "get": {
         "tags": [
@@ -579,6 +1240,223 @@
                   ],
                   "status": "healthy",
                   "total": 10
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Node Metrics",
+        "description": "Queries node-level summary metrics grouped by Region/Fleet, cluster, and node.",
+        "operationId": "nodeMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
                 }
               }
             }
@@ -1221,6 +2099,223 @@
         }
       }
     },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Region Metrics",
+        "description": "Queries Region-level summary metrics from Global Prometheus. Use `regions` or `fleets` as the Region selector.",
+        "operationId": "regionMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring.kubesphere.io/v1alpha1/statefulsets": {
       "get": {
         "tags": [
@@ -1364,6 +2459,597 @@
                   "staleFleets": 0,
                   "status": "healthy",
                   "timestamp": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelsets": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Target Label Sets",
+        "description": "Lists label sets for a metric within a time window.",
+        "operationId": "targetLabelSets",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "Metric name used as Prometheus match expression.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "global_cluster_cpu_usage_cores"
+          },
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Query window start in Unix seconds. Defaults to one hour ago.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Query window end in Unix seconds. Defaults to now.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Label sets response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelSetsResponse"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "cluster": "host",
+                      "fleet": "fleet-28"
+                    }
+                  ],
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelvalues": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Target Label Values",
+        "description": "Lists all values for one Prometheus label within a time window.",
+        "operationId": "targetLabelValues",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Metric name used as Prometheus match expression.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "global_cluster_cpu_usage_cores"
+          },
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Query window start in Unix seconds. Defaults to one hour ago.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Query window end in Unix seconds. Defaults to now.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "required": true,
+            "description": "Label name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Label values response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelValuesResponse"
+                },
+                "example": {
+                  "data": [
+                    "host",
+                    "member-a"
+                  ],
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/metadata": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Target Metadata",
+        "description": "Lists metric names visible in Global Prometheus for optional selectors.",
+        "operationId": "targetMetadata",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "Metric name used as Prometheus match expression.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "global_cluster_cpu_usage_cores"
+          },
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Query window start in Unix seconds. Defaults to one hour ago.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Query window end in Unix seconds. Defaults to now.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metric metadata response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataResponse"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "metric": "global_cluster_cpu_usage_cores"
+                    },
+                    {
+                      "metric": "global_cluster_memory_usage_bytes"
+                    }
+                  ],
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Workload Metrics",
+        "description": "Queries phase-1 workload identity and status metrics without exposing full raw pod/container metrics.",
+        "operationId": "workloadMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
                 }
               }
             }
@@ -1603,6 +3289,223 @@
                   },
                   "updatedAt": 1782098089,
                   "workspace": "system-workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Workspace Metrics",
+        "description": "Queries workspace-level summary metrics grouped by Region/Fleet and workspace.",
+        "operationId": "workspaceMetrics",
+        "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Backward-compatible comma-separated Fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "nodes",
+            "in": "query",
+            "description": "Comma-separated node selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "node-1,node-2"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "workloads",
+            "in": "query",
+            "description": "Comma-separated workload selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deploy-a,deploy-b"
+          },
+          {
+            "name": "workload_kind",
+            "in": "query",
+            "description": "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "deployment"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over named metric names in this resource template set.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Range query start in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782094489
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Range query end in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Range query step duration such as `5m`. Defaults to `10m`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "5m"
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used to sort instant vector results.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cluster_cpu_usage_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number used with sort_metric pagination. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size used with sort_metric pagination. Defaults to 5.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "cluster": "host",
+                              "fleet": "fleet-28"
+                            },
+                            "value": [
+                              1782098089,
+                              "4.7"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "cluster_cpu_usage_cores"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
                 }
               }
             }
@@ -2409,6 +4312,67 @@
         ],
         "type": "object"
       },
+      "LabelSetsResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "properties": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "example": {
+                  "cluster": "host",
+                  "fleet": "fleet-28"
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabelValuesResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "example": "host",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "type": "object"
+      },
       "ListClustersResponse": {
         "properties": {
           "items": {
@@ -2744,6 +4708,174 @@
           "updating",
           "unready",
           "failed"
+        ],
+        "type": "object"
+      },
+      "MetadataResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "properties": {
+                "help": {
+                  "description": "Metric help text, when available.",
+                  "example": "",
+                  "type": "string"
+                },
+                "metric": {
+                  "description": "Metric name.",
+                  "example": "global_cluster_cpu_usage_cores",
+                  "type": "string"
+                },
+                "type": {
+                  "description": "Metric type, when available.",
+                  "example": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "type": "object"
+      },
+      "MetricData": {
+        "properties": {
+          "result": {
+            "items": {
+              "$ref": "#/components/schemas/MetricValue"
+            },
+            "type": "array"
+          },
+          "resultType": {
+            "enum": [
+              "vector",
+              "matrix"
+            ],
+            "example": "vector",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resultType",
+          "result"
+        ],
+        "type": "object"
+      },
+      "MetricPoint": {
+        "items": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "type": "array"
+      },
+      "MetricResult": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MetricData"
+          },
+          "error": {
+            "description": "Per-metric query error, when one metric fails but the response can still include other metrics.",
+            "example": "",
+            "type": "string"
+          },
+          "metric_name": {
+            "description": "Named metric selected from the resource template set.",
+            "example": "cluster_cpu_usage_cores",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric_name"
+        ],
+        "type": "object"
+      },
+      "MetricValue": {
+        "properties": {
+          "metric": {
+            "properties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Prometheus labels for this series or sample.",
+              "example": {
+                "cluster": "host",
+                "fleet": "fleet-28"
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "value": {
+            "$ref": "#/components/schemas/MetricPoint"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/MetricPoint"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MetricsResponse": {
+        "properties": {
+          "page": {
+            "description": "Current page when sort_metric pagination is used.",
+            "example": 1,
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResult"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Logical response status.",
+            "example": "healthy",
+            "type": "string"
+          },
+          "total_item": {
+            "description": "Total resource identities in the selected result.",
+            "example": 2,
+            "type": "integer"
+          },
+          "total_page": {
+            "description": "Total pages when sort_metric pagination is used.",
+            "example": 1,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "Response timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "results",
+          "total_item"
         ],
         "type": "object"
       },

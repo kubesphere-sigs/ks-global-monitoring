@@ -19,18 +19,32 @@ type MockClient struct {
 	RangeErr      error
 	RangeResults  map[string][]Series
 
-	InstantCalls []string
-	RangeCalls   []string
+	LabelValuesResponse []string
+	LabelValuesErr      error
+	SeriesResponse      []map[string]string
+	SeriesErr           error
+
+	InstantCalls     []string
+	InstantAtCalls   []string
+	RangeCalls       []string
+	LabelValuesCalls []string
+	SeriesCalls      []string
 }
 
 var _ Client = (*MockClient)(nil)
 
 // InstantQuery records the call and returns the configured response.
 func (m *MockClient) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
+	return m.InstantQueryAt(ctx, expr, time.Now())
+}
+
+// InstantQueryAt records the call and returns the configured response.
+func (m *MockClient) InstantQueryAt(_ context.Context, expr string, ts time.Time) ([]Sample, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	m.InstantCalls = append(m.InstantCalls, expr)
+	m.InstantAtCalls = append(m.InstantAtCalls, fmt.Sprintf("%s|%d", expr, ts.Unix()))
 	if m.InstantErr != nil {
 		return nil, m.InstantErr
 	}
@@ -58,4 +72,28 @@ func (m *MockClient) RangeQuery(ctx context.Context, expr string, start, end tim
 		}
 	}
 	return m.RangeResponse, nil
+}
+
+// LabelValues records the call and returns the configured response.
+func (m *MockClient) LabelValues(_ context.Context, label string, matches []string, start, end time.Time) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.LabelValuesCalls = append(m.LabelValuesCalls, fmt.Sprintf("%s|%v|%s|%s", label, matches, start.Format(time.RFC3339), end.Format(time.RFC3339)))
+	if m.LabelValuesErr != nil {
+		return nil, m.LabelValuesErr
+	}
+	return append([]string(nil), m.LabelValuesResponse...), nil
+}
+
+// Series records the call and returns the configured response.
+func (m *MockClient) Series(_ context.Context, matches []string, start, end time.Time) ([]map[string]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.SeriesCalls = append(m.SeriesCalls, fmt.Sprintf("%v|%s|%s", matches, start.Format(time.RFC3339), end.Format(time.RFC3339)))
+	if m.SeriesErr != nil {
+		return nil, m.SeriesErr
+	}
+	return append([]map[string]string(nil), m.SeriesResponse...), nil
 }

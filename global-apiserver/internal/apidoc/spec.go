@@ -322,6 +322,36 @@ func routeDocs() []routeDoc {
 				"updatedAt": 1782098089,
 			},
 		},
+		metricsRoute("/region_metrics", "regionMetrics", "Region Metrics", "ResourceMetrics", "Queries Region-level summary metrics from Global Prometheus. Use `regions` or `fleets` as the Region selector."),
+		metricsRoute("/cluster_metrics", "clusterMetrics", "Cluster Metrics", "ResourceMetrics", "Queries cluster-level summary metrics grouped by Region/Fleet and cluster."),
+		metricsRoute("/node_metrics", "nodeMetrics", "Node Metrics", "ResourceMetrics", "Queries node-level summary metrics grouped by Region/Fleet, cluster, and node."),
+		metricsRoute("/workspace_metrics", "workspaceMetrics", "Workspace Metrics", "ResourceMetrics", "Queries workspace-level summary metrics grouped by Region/Fleet and workspace."),
+		metricsRoute("/namespace_metrics", "namespaceMetrics", "Namespace Metrics", "ResourceMetrics", "Queries namespace-level summary metrics grouped by Region/Fleet, cluster, workspace, and namespace."),
+		metricsRoute("/workload_metrics", "workloadMetrics", "Workload Metrics", "ResourceMetrics", "Queries phase-1 workload identity and status metrics without exposing full raw pod/container metrics."),
+		{
+			Path: apiPrefix + "/component_metrics", Tag: "ResourceMetrics", Summary: "Component Metrics", OperationID: "componentMetrics",
+			Description:    "Queries built-in control-plane component metrics. Supported components are `etcd`, `apiserver`, and `scheduler`.",
+			Parameters:     append(metricsParams(), queryParam("component", true, "Component name: `etcd`, `apiserver`, or `scheduler`.", "string", "etcd")),
+			ResponseSchema: "MetricsResponse", ResponseDesc: "Named metrics query response.", ResponseExample: metricsResponseExample(),
+		},
+		{
+			Path: apiPrefix + "/targets/metadata", Tag: "ResourceMetrics", Summary: "Target Metadata", OperationID: "targetMetadata",
+			Description:    "Lists metric names visible in Global Prometheus for optional selectors.",
+			Parameters:     metadataParams(false),
+			ResponseSchema: "MetadataResponse", ResponseDesc: "Metric metadata response.", ResponseExample: metadataResponseExample(),
+		},
+		{
+			Path: apiPrefix + "/targets/labelvalues", Tag: "ResourceMetrics", Summary: "Target Label Values", OperationID: "targetLabelValues",
+			Description:    "Lists all values for one Prometheus label within a time window.",
+			Parameters:     append(metadataParams(false), queryParam("label", true, "Label name.", "string", "cluster")),
+			ResponseSchema: "LabelValuesResponse", ResponseDesc: "Label values response.", ResponseExample: labelValuesResponseExample(),
+		},
+		{
+			Path: apiPrefix + "/targets/labelsets", Tag: "ResourceMetrics", Summary: "Target Label Sets", OperationID: "targetLabelSets",
+			Description:    "Lists label sets for a metric within a time window.",
+			Parameters:     metadataParams(true),
+			ResponseSchema: "LabelSetsResponse", ResponseDesc: "Label sets response.", ResponseExample: labelSetsResponseExample(),
+		},
 		{
 			Path: apiPrefix + "/overview/timeseries", Tag: "Overview", Summary: "Overview Timeseries", OperationID: "overviewTimeseries",
 			Description: "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
@@ -501,6 +531,57 @@ func schemaComponents() map[string]any {
 			"message":   strSchema("Optional detail message.", ""),
 			"updatedAt": intSchema("Unix timestamp for the response payload.", 1782098089),
 		}, "status"),
+		"MetricPoint": arraySchema(map[string]any{"oneOf": []any{map[string]any{"type": "number"}, map[string]any{"type": "string"}}}),
+		"MetricValue": obj(map[string]any{
+			"metric": obj(map[string]any{
+				"type":                 "object",
+				"description":          "Prometheus labels for this series or sample.",
+				"additionalProperties": map[string]any{"type": "string"},
+				"example":              map[string]any{"fleet": "fleet-28", "cluster": "host"},
+			}),
+			"value":  ref("#/components/schemas/MetricPoint"),
+			"values": arraySchema(ref("#/components/schemas/MetricPoint")),
+		}),
+		"MetricData": obj(map[string]any{
+			"resultType": enumString([]string{"vector", "matrix"}, "vector"),
+			"result":     arraySchema(ref("#/components/schemas/MetricValue")),
+		}, "resultType", "result"),
+		"MetricResult": obj(map[string]any{
+			"metric_name": strSchema("Named metric selected from the resource template set.", "cluster_cpu_usage_cores"),
+			"data":        ref("#/components/schemas/MetricData"),
+			"error":       strSchema("Per-metric query error, when one metric fails but the response can still include other metrics.", ""),
+		}, "metric_name"),
+		"MetricsResponse": obj(map[string]any{
+			"status":     strSchema("Logical response status.", "healthy"),
+			"updatedAt":  intSchema("Response timestamp.", 1782098089),
+			"results":    arraySchema(ref("#/components/schemas/MetricResult")),
+			"page":       intSchema("Current page when sort_metric pagination is used.", 1),
+			"total_page": intSchema("Total pages when sort_metric pagination is used.", 1),
+			"total_item": intSchema("Total resource identities in the selected result.", 2),
+		}, "status", "results", "total_item"),
+		"MetadataResponse": obj(map[string]any{
+			"status":    strSchema("Logical response status.", "healthy"),
+			"updatedAt": intSchema("Response timestamp.", 1782098089),
+			"data": arraySchema(obj(map[string]any{
+				"metric": strSchema("Metric name.", "global_cluster_cpu_usage_cores"),
+				"type":   strSchema("Metric type, when available.", ""),
+				"help":   strSchema("Metric help text, when available.", ""),
+			})),
+		}, "status", "data"),
+		"LabelValuesResponse": obj(map[string]any{
+			"status":    strSchema("Logical response status.", "healthy"),
+			"updatedAt": intSchema("Response timestamp.", 1782098089),
+			"data":      arraySchema(map[string]any{"type": "string", "example": "host"}),
+		}, "status", "data"),
+		"LabelSetsResponse": obj(map[string]any{
+			"status":    strSchema("Logical response status.", "healthy"),
+			"updatedAt": intSchema("Response timestamp.", 1782098089),
+			"data": arraySchema(obj(map[string]any{
+				"type":                 "object",
+				"additionalProperties": map[string]any{"type": "string"},
+				"example":              map[string]any{"fleet": "fleet-28", "cluster": "host"},
+			})),
+		}, "status", "data"),
 		"FleetItem": obj(map[string]any{
 			"name":              strSchema("Fleet name.", "fleet-28"),
 			"displayName":       strSchema("Display name.", "fleet-28"),
@@ -1013,6 +1094,52 @@ func queryParam(name string, required bool, description, typ string, example any
 	return Parameter{Name: name, In: "query", Required: required, Description: description, Schema: map[string]any{"type": typ}, Example: example}
 }
 
+func metricsRoute(path, operationID, summary, tag, description string) routeDoc {
+	return routeDoc{
+		Path: apiPrefix + path, Tag: tag, Summary: summary, OperationID: operationID,
+		Description:     description,
+		Parameters:      metricsParams(),
+		ResponseSchema:  "MetricsResponse",
+		ResponseDesc:    "Named metrics query response.",
+		ResponseExample: metricsResponseExample(),
+	}
+}
+
+func metricsParams() []Parameter {
+	return []Parameter{
+		queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
+		queryParam("fleets", false, "Backward-compatible comma-separated Fleet selector.", "string", "fleet-28,fleet-31"),
+		queryParam("clusters", false, "Comma-separated cluster selector.", "string", "host,c1"),
+		queryParam("nodes", false, "Comma-separated node selector.", "string", "node-1,node-2"),
+		queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"),
+		queryParam("namespaces", false, "Comma-separated namespace selector.", "string", "kube-system,ns-a"),
+		queryParam("workloads", false, "Comma-separated workload selector.", "string", "deploy-a,deploy-b"),
+		queryParam("workload_kind", false, "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.", "string", "deployment"),
+		queryParam("metrics_filter", false, "Regular expression over named metric names in this resource template set.", "string", "cluster_cpu_usage_cores|cluster_memory_usage_bytes"),
+		queryParam("time", false, "Instant query timestamp in Unix seconds. Mutually exclusive with start/end.", "integer", 1782098089),
+		queryParam("start", false, "Range query start in Unix seconds.", "integer", 1782094489),
+		queryParam("end", false, "Range query end in Unix seconds.", "integer", 1782098089),
+		queryParam("step", false, "Range query step duration such as `5m`. Defaults to `10m`.", "string", "5m"),
+		queryParam("sort_metric", false, "Metric name used to sort instant vector results.", "string", "cluster_cpu_usage_cores"),
+		queryParam("sort_type", false, "Sort order: `asc` or `desc`. Defaults to `desc`.", "string", "desc"),
+		queryParam("page", false, "Page number used with sort_metric pagination. Defaults to 1.", "integer", 1),
+		queryParam("limit", false, "Page size used with sort_metric pagination. Defaults to 5.", "integer", 5),
+	}
+}
+
+func metadataParams(requireMetric bool) []Parameter {
+	return []Parameter{
+		queryParam("metric", requireMetric, "Metric name used as Prometheus match expression.", "string", "global_cluster_cpu_usage_cores"),
+		queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
+		queryParam("fleets", false, "Backward-compatible comma-separated Fleet selector.", "string", "fleet-28,fleet-31"),
+		queryParam("clusters", false, "Comma-separated cluster selector.", "string", "host,c1"),
+		queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"),
+		queryParam("namespaces", false, "Comma-separated namespace selector.", "string", "kube-system,ns-a"),
+		queryParam("start", false, "Query window start in Unix seconds. Defaults to one hour ago.", "integer", 1782094489),
+		queryParam("end", false, "Query window end in Unix seconds. Defaults to now.", "integer", 1782098089),
+	}
+}
+
 func selectorParams(names ...string) []Parameter {
 	params := make([]Parameter, 0, len(names))
 	for _, name := range names {
@@ -1232,6 +1359,57 @@ func platformOverviewExample() map[string]any {
 		},
 		"topClusters": []map[string]any{
 			{"cluster": "cloud-foundation", "region": "cn-south-prod", "cpuUsagePercent": 48.32, "memoryUsagePercent": 48.32},
+		},
+	}
+}
+
+func metricsResponseExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"results": []map[string]any{
+			{
+				"metric_name": "cluster_cpu_usage_cores",
+				"data": map[string]any{
+					"resultType": "vector",
+					"result": []map[string]any{
+						{
+							"metric": map[string]any{"fleet": "fleet-28", "cluster": "host"},
+							"value":  []any{1782098089, "4.7"},
+						},
+					},
+				},
+			},
+		},
+		"total_item": 1,
+	}
+}
+
+func metadataResponseExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"data": []map[string]any{
+			{"metric": "global_cluster_cpu_usage_cores"},
+			{"metric": "global_cluster_memory_usage_bytes"},
+		},
+	}
+}
+
+func labelValuesResponseExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"data":      []string{"host", "member-a"},
+	}
+}
+
+func labelSetsResponseExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"data": []map[string]any{
+			{"fleet": "fleet-28", "cluster": "host"},
 		},
 	}
 }

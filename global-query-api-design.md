@@ -44,6 +44,63 @@ Rules:
 
 ## 4. API Surface
 
+### 4.1 Core Resource Metrics APIs
+
+The long-term API contract follows the WhizardTelemetry monitoring API model:
+stable resource-level metrics endpoints plus named metric selection. New
+monitoring panels should be added by registering metrics in the server-side
+template registry, not by adding a page-specific route.
+
+Core routes:
+
+- `GET /region_metrics`
+- `GET /cluster_metrics`
+- `GET /node_metrics`
+- `GET /workspace_metrics`
+- `GET /namespace_metrics`
+- `GET /workload_metrics`
+- `GET /component_metrics`
+
+Metadata routes:
+
+- `GET /targets/metadata`
+- `GET /targets/labelvalues`
+- `GET /targets/labelsets`
+
+Common resource metrics parameters:
+
+- `regions` or backward-compatible `fleets`
+- `clusters`
+- `nodes`
+- `workspaces`
+- `namespaces`
+- `workloads`
+- `workload_kind` for narrowing `/workload_metrics` default metric selection; it
+  is not injected as a Prometheus label matcher
+- `component=etcd|apiserver|scheduler` for `/component_metrics`
+- `metrics_filter`
+- `time`
+- `start`
+- `end`
+- `step`
+- `sort_metric`
+- `sort_type`
+- `page`
+- `limit`
+
+Rules:
+
+- `regions` maps to the existing `fleet` label while the storage label remains
+  unchanged for compatibility.
+- `metrics_filter` selects named metrics in the endpoint's template set.
+- `time` is mutually exclusive with `start/end/step`.
+- `sort_metric`, `sort_type`, `page`, and `limit` apply to instant vector
+  responses only.
+- The API still queries only Global Prometheus and still depends on `global_*`
+  summary metrics.
+
+### 4.2 Compatibility Page APIs
+
 Implemented routes:
 
 - `GET /overview`
@@ -68,6 +125,13 @@ Health routes remain:
 - `GET /healthz`
 - `GET /readyz`
 
+The routes above are retained as compatibility/BFF APIs for existing pages.
+They must not become the extension mechanism for new monitoring functionality.
+New metrics should be added to the resource metrics template registry and then
+consumed through the resource metrics APIs. Compatibility handlers may shape
+responses for old clients, but should reuse the same Global Prometheus metric
+definitions as the resource metrics APIs.
+
 Removed from the current design:
 
 - `/fleets/{fleet}/...`
@@ -78,11 +142,70 @@ Removed from the current design:
 
 ## 5. Endpoint Semantics
 
+### 5.0 Resource Metrics APIs
+
+`GET /cluster_metrics`
+
+Returns named cluster metrics grouped by `fleet + cluster`.
+
+Typical use:
+
+- `/cluster_metrics?regions=r1,r2&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes`
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&sort_metric=cluster_cpu_usage_cores&limit=5`
+
+`GET /workspace_metrics`
+
+Returns named workspace metrics grouped by `fleet + workspace`.
+
+Typical use:
+
+- `/workspace_metrics?workspaces=system-workspace&metrics_filter=workspace_.*`
+
+`GET /namespace_metrics`
+
+Returns named namespace metrics grouped by `fleet + cluster + workspace + namespace`.
+
+Typical use:
+
+- `/namespace_metrics?regions=r1&workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_memory_used_bytes`
+
+`GET /node_metrics`
+
+Returns named node metrics grouped by `fleet + cluster + node`.
+
+Typical use:
+
+- `/node_metrics?clusters=host&metrics_filter=node_.*`
+
+`GET /component_metrics`
+
+Returns built-in control plane component metrics.
+
+Typical use:
+
+- `/component_metrics?component=etcd&metrics_filter=etcd_.*`
+- `/component_metrics?component=apiserver&metrics_filter=apiserver_.*`
+- `/component_metrics?component=scheduler&metrics_filter=scheduler_.*`
+
+`GET /workload_metrics`
+
+Returns phase-1 workload identity and status metrics. It must not expose full
+raw pod or container time series.
+
+Typical use:
+
+- `/workload_metrics?workload_kind=deployment&metrics_filter=deployment_info`
+
 ### 5.1 Overview
 
 `GET /overview`
 
 Returns one aggregate summary for the current selector set.
+
+Replacement using core APIs:
+
+- `/region_metrics?metrics_filter=region_cpu_usage_cores|region_memory_usage_bytes|region_cluster_total|region_namespace_total|region_workspace_total`
+- `/cluster_metrics?metrics_filter=cluster_pod_total|cluster_running_pod_total`
 
 Typical use:
 
@@ -107,6 +230,12 @@ Fields that do not have a stable phase-1 monitoring source, such as global
 user count or detailed member-cluster lifecycle buckets, are returned as
 `null` instead of inferred values.
 
+Replacement using core APIs:
+
+- `/region_metrics?metrics_filter=region_.*`
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes&sort_metric=cluster_cpu_usage_cores&limit=5`
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&start=...&end=...&step=5m`
+
 ### 5.2 Fleets
 
 `GET /fleets`
@@ -117,6 +246,10 @@ plus freshness or adapter status.
 `workspaceTotal` is deduplicated from workspace summary metrics currently
 visible in Global Prometheus.
 
+Replacement using core APIs:
+
+- `/region_metrics?metrics_filter=region_cluster_total|region_namespace_total|region_workspace_total|region_adapter_up|region_freshness_timestamp_seconds`
+
 ### 5.3 Clusters
 
 `GET /clusters`
@@ -124,6 +257,10 @@ visible in Global Prometheus.
 Returns cluster summaries grouped by:
 
 - `fleet + cluster`
+
+Replacement using core APIs:
+
+- `/cluster_metrics?metrics_filter=cluster_.*`
 
 ### 5.4 Nodes
 
@@ -135,11 +272,21 @@ Returns node summaries grouped by:
 
 This is a list endpoint, not a detail endpoint. Single-node views are done through exact query filters.
 
+Replacement using core APIs:
+
+- `/node_metrics?metrics_filter=node_.*`
+
 ### 5.6 Control Plane
 
 `GET /control-plane`
 
 Returns etcd, API server, and scheduler summaries for the selected scope.
+
+Replacement using core APIs:
+
+- `/component_metrics?component=etcd&metrics_filter=etcd_.*`
+- `/component_metrics?component=apiserver&metrics_filter=apiserver_.*`
+- `/component_metrics?component=scheduler&metrics_filter=scheduler_.*`
 
 ### 5.7 Rankings
 
@@ -154,6 +301,12 @@ Optional parameters:
 
 - `fleets`
 - `limit`
+
+Replacement using core APIs:
+
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&sort_metric=cluster_cpu_usage_cores&limit=10`
+- `/workspace_metrics?metrics_filter=workspace_memory_used_bytes&sort_metric=workspace_memory_used_bytes&limit=10`
+- `/namespace_metrics?metrics_filter=namespace_cpu_used_cores&sort_metric=namespace_cpu_used_cores&limit=10`
 
 ### 5.8 Workspaces
 
@@ -171,6 +324,12 @@ breakdown. Hard quota remains out of phase-1 scope and is returned as `null`.
 Typical use:
 
 - `/workspace-overview?workspace=system-workspace`
+
+Replacement using core APIs:
+
+- `/workspace_metrics?workspaces=system-workspace&metrics_filter=workspace_.*`
+- `/namespace_metrics?workspaces=system-workspace&metrics_filter=namespace_.*`
+- `/cluster_metrics?workspaces=system-workspace&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes`
 
 `GET /workspaces`
 
@@ -190,6 +349,10 @@ Typical use:
 - `/workspaces?fleets=f1,f2`
 - `/workspaces?workspaces=ws1,ws2`
 
+Replacement using core APIs:
+
+- `/workspace_metrics?metrics_filter=workspace_.*`
+
 ### 5.9 Namespaces
 
 `GET /namespaces`
@@ -203,6 +366,10 @@ Typical use:
 - `/namespaces?fleets=f1`
 - `/namespaces?fleets=f1&workspaces=ws1`
 - `/namespaces?fleets=f1&workspaces=ws1&namespaces=ns1,ns2`
+
+Replacement using core APIs:
+
+- `/namespace_metrics?metrics_filter=namespace_.*`
 
 Namespace summaries include CPU and memory usage, requests, and limits, plus
 PVC requested/used bytes. Namespace ingress and egress traffic are not part of
@@ -220,6 +387,14 @@ List endpoints:
 - `GET /workloads`
 
 These endpoints support multi-fleet queries but do not merge different source objects into one. Each returned item preserves its source labels such as `fleet`, `workspace`, `namespace`, and `cluster`.
+
+Replacement using core APIs:
+
+- `/workload_metrics?metrics_filter=pod_info|pod_phase`
+- `/workload_metrics?metrics_filter=deployment_info`
+- `/workload_metrics?metrics_filter=statefulset_info`
+- `/workload_metrics?metrics_filter=daemonset_info`
+- `/workload_metrics?metrics_filter=workload_.*`
 
 ## 6. Response Shape Rules
 

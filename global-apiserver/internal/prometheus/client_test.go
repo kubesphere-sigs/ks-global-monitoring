@@ -69,6 +69,7 @@ func TestClient_InstantQuery(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, samples, 1)
 	require.Equal(t, "r1", samples[0].Metric["fleet"])
+	require.Equal(t, int64(1718630000), samples[0].Timestamp.Unix())
 	require.InDelta(t, 12.5, samples[0].Value, 1e-9)
 }
 
@@ -109,6 +110,42 @@ func TestClient_RangeQuery(t *testing.T) {
 	require.Equal(t, "c1", series[0].Metric["cluster"])
 	require.Len(t, series[0].Points, 2)
 	require.InDelta(t, 2.0, series[0].Points[1].Value, 1e-9)
+}
+
+func TestClient_LabelValues(t *testing.T) {
+	body := `{"status":"success","data":{"result":["host","member-a"]}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/api/v1/label/cluster/values", r.URL.Path)
+		require.Equal(t, []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, r.URL.Query()["match[]"])
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	c, err := NewClient(&config.Config{PrometheusURL: srv.URL, QueryTimeout: 5 * time.Second})
+	require.NoError(t, err)
+
+	values, err := c.LabelValues(context.Background(), "cluster", []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, time.Unix(1000, 0), time.Unix(1600, 0))
+	require.NoError(t, err)
+	require.Equal(t, []string{"host", "member-a"}, values)
+}
+
+func TestClient_Series(t *testing.T) {
+	body := `{"status":"success","data":{"result":[{"__name__":"global_cluster_cpu_usage_cores","fleet":"fleet-a","cluster":"host"}]}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/api/v1/series", r.URL.Path)
+		require.Equal(t, []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, r.URL.Query()["match[]"])
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	c, err := NewClient(&config.Config{PrometheusURL: srv.URL, QueryTimeout: 5 * time.Second})
+	require.NoError(t, err)
+
+	series, err := c.Series(context.Background(), []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, time.Unix(1000, 0), time.Unix(1600, 0))
+	require.NoError(t, err)
+	require.Equal(t, []map[string]string{{"fleet": "fleet-a", "cluster": "host"}}, series)
 }
 
 func TestClient_QueryError(t *testing.T) {

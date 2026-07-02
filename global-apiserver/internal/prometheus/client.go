@@ -174,9 +174,14 @@ func (c *client) do(ctx context.Context, path string, params url.Values) (*apiRe
 
 // InstantQuery performs an instant query.
 func (c *client) InstantQuery(ctx context.Context, expr string) ([]Sample, error) {
+	return c.InstantQueryAt(ctx, expr, time.Now())
+}
+
+// InstantQueryAt performs an instant query at a specific timestamp.
+func (c *client) InstantQueryAt(ctx context.Context, expr string, ts time.Time) ([]Sample, error) {
 	params := url.Values{}
 	params.Set("query", expr)
-	params.Set("time", fmt.Sprintf("%d", time.Now().Unix()))
+	params.Set("time", fmt.Sprintf("%d", ts.Unix()))
 
 	apiResp, err := c.do(ctx, "/api/v1/query", params)
 	if err != nil {
@@ -194,13 +199,18 @@ func (c *client) InstantQuery(ctx context.Context, expr string) ([]Sample, error
 
 	samples := make([]Sample, 0, len(raw))
 	for _, r := range raw {
+		ts, err := parseTimestamp(r.Value[0])
+		if err != nil {
+			return nil, fmt.Errorf("prometheus client: parse sample timestamp %v: %w", r.Value[0], err)
+		}
 		val, err := parseFloat(r.Value[1])
 		if err != nil {
 			return nil, fmt.Errorf("prometheus client: parse sample value %v: %w", r.Value[1], err)
 		}
 		samples = append(samples, Sample{
-			Metric: r.Metric,
-			Value:  val,
+			Metric:    r.Metric,
+			Timestamp: ts,
+			Value:     val,
 		})
 	}
 	return samples, nil
@@ -251,4 +261,49 @@ func (c *client) RangeQuery(ctx context.Context, expr string, start, end time.Ti
 		})
 	}
 	return series, nil
+}
+
+// LabelValues lists values for a label.
+func (c *client) LabelValues(ctx context.Context, label string, matches []string, start, end time.Time) ([]string, error) {
+	params := url.Values{}
+	params.Set("start", fmt.Sprintf("%d", start.Unix()))
+	params.Set("end", fmt.Sprintf("%d", end.Unix()))
+	for _, match := range matches {
+		params.Add("match[]", match)
+	}
+
+	apiResp, err := c.do(ctx, "/api/v1/label/"+url.PathEscape(label)+"/values", params)
+	if err != nil {
+		return nil, err
+	}
+
+	var values []string
+	if err := json.Unmarshal(apiResp.Data.Result, &values); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal label values: %w", err)
+	}
+	return values, nil
+}
+
+// Series lists series labelsets for the supplied match expressions.
+func (c *client) Series(ctx context.Context, matches []string, start, end time.Time) ([]map[string]string, error) {
+	params := url.Values{}
+	params.Set("start", fmt.Sprintf("%d", start.Unix()))
+	params.Set("end", fmt.Sprintf("%d", end.Unix()))
+	for _, match := range matches {
+		params.Add("match[]", match)
+	}
+
+	apiResp, err := c.do(ctx, "/api/v1/series", params)
+	if err != nil {
+		return nil, err
+	}
+
+	var values []map[string]string
+	if err := json.Unmarshal(apiResp.Data.Result, &values); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal series: %w", err)
+	}
+	for i := range values {
+		delete(values[i], "__name__")
+	}
+	return values, nil
 }

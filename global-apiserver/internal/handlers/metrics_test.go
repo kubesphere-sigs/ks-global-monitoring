@@ -1,0 +1,124 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2"}, Value: 3},
+			},
+			`sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 10},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2"}, Value: 30},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?regions=fleet-a&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes&sort_metric=cluster_cpu_usage_cores&limit=1", nil)
+	rec := httptest.NewRecorder()
+
+	h.ClusterMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, 2, resp.TotalItems)
+	assert.Equal(t, 2, resp.TotalPages)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "c2", resp.Results[0].Data.Result[0].Metric["cluster"])
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"})`,
+		`sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"})`,
+	}, mock.InstantCalls)
+}
+
+func TestWorkspaceMetrics_RangeQuery(t *testing.T) {
+	start := time.Unix(1000, 0)
+	end := time.Unix(1600, 0)
+	mock := &prometheus.MockClient{
+		RangeResults: map[string][]prometheus.Series{
+			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"})|` + start.Format(time.RFC3339) + `|` + end.Format(time.RFC3339) + `|5m0s`: {
+				{
+					Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"},
+					Points: []prometheus.Point{
+						{Timestamp: start, Value: 1},
+						{Timestamp: end, Value: 2},
+					},
+				},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&metrics_filter=workspace_cpu_used_cores&start=1000&end=1600&step=5m", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "matrix", resp.Results[0].Data.ResultType)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Len(t, resp.Results[0].Data.Result[0].Values, 2)
+}
+
+func TestComponentMetrics_RequiresKnownComponent(t *testing.T) {
+	h := New(testConfig(), &prometheus.MockClient{})
+	req := httptest.NewRequest(http.MethodGet, "/component_metrics?component=unknown", nil)
+	rec := httptest.NewRecorder()
+
+	h.ComponentMetrics(rec, req)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestWorkloadMetrics_WorkloadKindNarrowsTemplatesWithoutLabelMatcher(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`global_deployment_info{fleet="fleet-a"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "namespace": "default", "deployment": "app"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workload_metrics?regions=fleet-a&workload_kind=deployment", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkloadMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "deployment_info", resp.Results[0].MetricName)
+	assert.Equal(t, []string{`global_deployment_info{fleet="fleet-a"}`}, mock.InstantCalls)
+}
+
+func TestTargetLabelValues(t *testing.T) {
+	mock := &prometheus.MockClient{LabelValuesResponse: []string{"host", "member-a"}}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores&regions=fleet-a&start=1000&end=1600", nil)
+	rec := httptest.NewRecorder()
+
+	h.TargetLabelValues(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp LabelValuesResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, []string{"host", "member-a"}, resp.Data)
+	require.Len(t, mock.LabelValuesCalls, 1)
+	assert.Contains(t, mock.LabelValuesCalls[0], `global_cluster_cpu_usage_cores{fleet="fleet-a"}`)
+}

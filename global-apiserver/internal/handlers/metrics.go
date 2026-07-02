@@ -1,0 +1,681 @@
+package handlers
+
+import (
+	"fmt"
+	"net/http"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
+	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
+)
+
+const defaultMetricsStep = 10 * time.Minute
+
+type metricTemplate struct {
+	Name string
+	Expr string
+}
+
+type metricTemplateSet struct {
+	Name       string
+	Labels     []string
+	Templates  []metricTemplate
+	Components map[string][]metricTemplate
+}
+
+type metricsQuery struct {
+	selector     map[string][]string
+	metricFilter string
+	component    string
+	workloadKind string
+	start        time.Time
+	end          time.Time
+	time         time.Time
+	step         time.Duration
+	sortMetric   string
+	sortType     string
+	page         int
+	limit        int
+}
+
+type MetricsResponse struct {
+	response.Base
+	Results    []MetricResult `json:"results"`
+	Page       int            `json:"page,omitempty"`
+	TotalPages int            `json:"total_page,omitempty"`
+	TotalItems int            `json:"total_item"`
+}
+
+type MetricResult struct {
+	MetricName string     `json:"metric_name,omitempty"`
+	Data       MetricData `json:"data,omitempty"`
+	Error      string     `json:"error,omitempty"`
+}
+
+type MetricData struct {
+	ResultType string        `json:"resultType,omitempty"`
+	Result     []MetricValue `json:"result,omitempty"`
+}
+
+type MetricValue struct {
+	Metric map[string]string `json:"metric,omitempty"`
+	Value  *MetricPoint      `json:"value,omitempty"`
+	Values []MetricPoint     `json:"values,omitempty"`
+}
+
+type MetricPoint [2]any
+
+type MetadataResponse struct {
+	response.Base
+	Data []prometheus.Metadata `json:"data"`
+}
+
+type LabelValuesResponse struct {
+	response.Base
+	Data []string `json:"data"`
+}
+
+type LabelSetsResponse struct {
+	response.Base
+	Data []map[string]string `json:"data"`
+}
+
+func builtInMetricSets() map[string]metricTemplateSet {
+	return map[string]metricTemplateSet{
+		"region": {
+			Name:   "region",
+			Labels: []string{"fleet"},
+			Templates: []metricTemplate{
+				{Name: "region_cpu_usage_cores", Expr: `sum by (fleet) (global_fleet_cpu_usage_cores$selector)`},
+				{Name: "region_cpu_capacity_cores", Expr: `sum by (fleet) (global_fleet_cpu_capacity_cores$selector)`},
+				{Name: "region_memory_usage_bytes", Expr: `sum by (fleet) (global_fleet_memory_usage_bytes$selector)`},
+				{Name: "region_memory_capacity_bytes", Expr: `sum by (fleet) (global_fleet_memory_capacity_bytes$selector)`},
+				{Name: "region_storage_usage_bytes", Expr: `sum by (fleet) (global_fleet_storage_usage_bytes$selector)`},
+				{Name: "region_storage_capacity_bytes", Expr: `sum by (fleet) (global_fleet_storage_capacity_bytes$selector)`},
+				{Name: "region_node_total", Expr: `sum by (fleet) (global_fleet_node_total$selector)`},
+				{Name: "region_node_ready_total", Expr: `sum by (fleet) (global_fleet_node_ready_total$selector)`},
+				{Name: "region_cluster_total", Expr: `sum by (fleet) (global_fleet_cluster_total$selector)`},
+				{Name: "region_namespace_total", Expr: `count by (fleet) (global_namespace_info$selector)`},
+				{Name: "region_workspace_total", Expr: `count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total$selector))`},
+				{Name: "region_adapter_up", Expr: `global_fleet_adapter_up$selector`},
+				{Name: "region_freshness_timestamp_seconds", Expr: `global_fleet_adapter_last_successful_collect_timestamp_seconds$selector`},
+			},
+		},
+		"cluster": {
+			Name:   "cluster",
+			Labels: []string{"fleet", "cluster"},
+			Templates: []metricTemplate{
+				{Name: "cluster_cpu_usage_cores", Expr: `sum by (fleet, cluster) (global_cluster_cpu_usage_cores$selector)`},
+				{Name: "cluster_cpu_requests_cores", Expr: `sum by (fleet, cluster) (global_cluster_cpu_requests_cores$selector)`},
+				{Name: "cluster_cpu_limits_cores", Expr: `sum by (fleet, cluster) (global_cluster_cpu_limits_cores$selector)`},
+				{Name: "cluster_cpu_capacity_cores", Expr: `sum by (fleet, cluster) (global_cluster_cpu_capacity_cores$selector)`},
+				{Name: "cluster_memory_usage_bytes", Expr: `sum by (fleet, cluster) (global_cluster_memory_usage_bytes$selector)`},
+				{Name: "cluster_memory_requests_bytes", Expr: `sum by (fleet, cluster) (global_cluster_memory_requests_bytes$selector)`},
+				{Name: "cluster_memory_limits_bytes", Expr: `sum by (fleet, cluster) (global_cluster_memory_limits_bytes$selector)`},
+				{Name: "cluster_memory_capacity_bytes", Expr: `sum by (fleet, cluster) (global_cluster_memory_capacity_bytes$selector)`},
+				{Name: "cluster_disk_used_bytes", Expr: `sum by (fleet, cluster) (global_cluster_disk_used_bytes$selector)`},
+				{Name: "cluster_disk_capacity_bytes", Expr: `sum by (fleet, cluster) (global_cluster_disk_capacity_bytes$selector)`},
+				{Name: "cluster_node_total", Expr: `sum by (fleet, cluster) (global_cluster_node_total$selector)`},
+				{Name: "cluster_node_ready_total", Expr: `sum by (fleet, cluster) (global_cluster_node_ready_total$selector)`},
+				{Name: "cluster_pod_total", Expr: `sum by (fleet, cluster) (global_cluster_pod_total$selector)`},
+				{Name: "cluster_pod_capacity", Expr: `sum by (fleet, cluster) (global_cluster_pod_capacity$selector)`},
+				{Name: "cluster_running_pod_total", Expr: `sum by (fleet, cluster) (global_cluster_running_pod_total$selector)`},
+				{Name: "cluster_workload_total", Expr: `sum by (fleet, cluster) (global_cluster_workload_total$selector)`},
+				{Name: "cluster_pod_phase", Expr: `sum by (fleet, cluster, phase) (global_pod_phase$selector)`},
+			},
+		},
+		"node": {
+			Name:   "node",
+			Labels: []string{"fleet", "cluster", "node"},
+			Templates: []metricTemplate{
+				{Name: "node_cpu_usage_cores", Expr: `sum by (fleet, cluster, node, node_role) (global_node_cpu_usage_cores$selector)`},
+				{Name: "node_cpu_allocatable_cores", Expr: `sum by (fleet, cluster, node, node_role) (global_node_cpu_allocatable_cores$selector)`},
+				{Name: "node_memory_usage_bytes", Expr: `sum by (fleet, cluster, node, node_role) (global_node_memory_usage_bytes$selector)`},
+				{Name: "node_memory_allocatable_bytes", Expr: `sum by (fleet, cluster, node, node_role) (global_node_memory_allocatable_bytes$selector)`},
+				{Name: "node_pod_total", Expr: `sum by (fleet, cluster, node, node_role) (global_node_pod_total$selector)`},
+				{Name: "node_pod_capacity", Expr: `sum by (fleet, cluster, node, node_role) (global_node_pod_capacity$selector)`},
+				{Name: "node_ready", Expr: `sum by (fleet, cluster, node, node_role) (global_node_ready$selector)`},
+			},
+		},
+		"workspace": {
+			Name:   "workspace",
+			Labels: []string{"fleet", "workspace"},
+			Templates: []metricTemplate{
+				{Name: "workspace_cpu_used_cores", Expr: `sum by (fleet, workspace) (global_workspace_cpu_used_cores$selector)`},
+				{Name: "workspace_cpu_requests_cores", Expr: `sum by (fleet, workspace) (global_workspace_cpu_requests_cores$selector)`},
+				{Name: "workspace_cpu_limits_cores", Expr: `sum by (fleet, workspace) (global_workspace_cpu_limits_cores$selector)`},
+				{Name: "workspace_memory_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector)`},
+				{Name: "workspace_memory_requests_bytes", Expr: `sum by (fleet, workspace) (global_workspace_memory_requests_bytes$selector)`},
+				{Name: "workspace_memory_limits_bytes", Expr: `sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector)`},
+				{Name: "workspace_storage_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_storage_used_bytes$selector)`},
+				{Name: "workspace_pvc_requested_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)`},
+				{Name: "workspace_pvc_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector)`},
+				{Name: "workspace_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_pod_total$selector)`},
+				{Name: "workspace_running_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_running_pod_total$selector)`},
+				{Name: "workspace_workload_total", Expr: `sum by (fleet, workspace) (global_workspace_workload_total$selector)`},
+				{Name: "workspace_namespace_total", Expr: `sum by (fleet, workspace) (global_workspace_namespace_total$selector)`},
+				{Name: "workspace_deployment_total", Expr: `sum by (fleet, workspace) (global_workspace_deployment_total$selector)`},
+				{Name: "workspace_statefulset_total", Expr: `sum by (fleet, workspace) (global_workspace_statefulset_total$selector)`},
+				{Name: "workspace_daemonset_total", Expr: `sum by (fleet, workspace) (global_workspace_daemonset_total$selector)`},
+				{Name: "workspace_job_total", Expr: `sum by (fleet, workspace) (global_workspace_job_total$selector)`},
+				{Name: "workspace_cronjob_total", Expr: `sum by (fleet, workspace) (global_workspace_cronjob_total$selector)`},
+				{Name: "workspace_service_total", Expr: `sum by (fleet, workspace) (global_workspace_service_total$selector)`},
+				{Name: "workspace_route_total", Expr: `sum by (fleet, workspace) (global_workspace_ingress_total$selector)`},
+				{Name: "workspace_pod_phase", Expr: `sum by (fleet, workspace, phase) (global_pod_phase$selector)`},
+			},
+		},
+		"namespace": {
+			Name:   "namespace",
+			Labels: []string{"fleet", "cluster", "workspace", "namespace"},
+			Templates: []metricTemplate{
+				{Name: "namespace_info", Expr: `global_namespace_info$selector`},
+				{Name: "namespace_cpu_used_cores", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores$selector)`},
+				{Name: "namespace_cpu_requests_cores", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores$selector)`},
+				{Name: "namespace_cpu_limits_cores", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_limits_cores$selector)`},
+				{Name: "namespace_memory_used_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes$selector)`},
+				{Name: "namespace_memory_requests_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes$selector)`},
+				{Name: "namespace_memory_limits_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes$selector)`},
+				{Name: "namespace_storage_used_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes$selector)`},
+				{Name: "namespace_pvc_requested_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes$selector)`},
+				{Name: "namespace_pvc_used_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes$selector)`},
+				{Name: "namespace_pod_total", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total$selector)`},
+				{Name: "namespace_running_pod_total", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_running_pod_total$selector)`},
+				{Name: "namespace_workload_total", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_workload_total$selector)`},
+				{Name: "namespace_pod_phase", Expr: `sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase$selector)`},
+			},
+		},
+		"workload": {
+			Name:   "workload",
+			Labels: []string{"fleet", "cluster", "workspace", "namespace"},
+			Templates: []metricTemplate{
+				{Name: "pod_info", Expr: `global_pod_info$selector`},
+				{Name: "pod_phase", Expr: `global_pod_phase$selector`},
+				{Name: "deployment_info", Expr: `global_deployment_info$selector`},
+				{Name: "statefulset_info", Expr: `global_statefulset_info$selector`},
+				{Name: "daemonset_info", Expr: `global_daemonset_info$selector`},
+				{Name: "job_info", Expr: `global_job_info$selector`},
+				{Name: "cronjob_info", Expr: `global_cronjob_info$selector`},
+				{Name: "service_info", Expr: `global_service_info$selector`},
+				{Name: "ingress_info", Expr: `global_ingress_info$selector`},
+			},
+		},
+		"component": {
+			Name:   "component",
+			Labels: []string{"fleet", "cluster"},
+			Components: map[string][]metricTemplate{
+				"etcd": {
+					{Name: "etcd_up", Expr: `sum by (fleet, cluster) (global_etcd_up$selector)`},
+					{Name: "etcd_has_leader", Expr: `sum by (fleet, cluster) (global_etcd_has_leader$selector)`},
+					{Name: "etcd_backend_commit_duration_seconds_p99", Expr: `avg by (fleet, cluster) (global_etcd_backend_commit_duration_seconds_p99$selector)`},
+					{Name: "etcd_request_failures_total", Expr: `sum by (fleet, cluster) (global_etcd_request_failures_total$selector)`},
+				},
+				"apiserver": {
+					{Name: "apiserver_request_qps", Expr: `sum by (fleet, cluster) (global_apiserver_request_qps$selector)`},
+					{Name: "apiserver_request_duration_seconds_p99", Expr: `avg by (fleet, cluster) (global_apiserver_request_duration_seconds_p99$selector)`},
+					{Name: "apiserver_request_errors_total", Expr: `sum by (fleet, cluster) (global_apiserver_request_errors_total$selector)`},
+				},
+				"scheduler": {
+					{Name: "scheduler_schedule_attempts_total", Expr: `sum by (fleet, cluster) (global_scheduler_schedule_attempts_total$selector)`},
+					{Name: "scheduler_e2e_scheduling_duration_seconds_p99", Expr: `avg by (fleet, cluster) (global_scheduler_e2e_scheduling_duration_seconds_p99$selector)`},
+					{Name: "scheduler_schedule_failures_total", Expr: `sum by (fleet, cluster) (global_scheduler_schedule_failures_total$selector)`},
+				},
+			},
+		},
+	}
+}
+
+func (h *Handlers) RegionMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "region")
+}
+
+func (h *Handlers) ClusterMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "cluster")
+}
+
+func (h *Handlers) NodeMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "node")
+}
+
+func (h *Handlers) WorkspaceMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "workspace")
+}
+
+func (h *Handlers) NamespaceMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "namespace")
+}
+
+func (h *Handlers) WorkloadMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "workload")
+}
+
+func (h *Handlers) ComponentMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "component")
+}
+
+func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request, resource string) {
+	sets := builtInMetricSets()
+	set, ok := sets[resource]
+	if !ok {
+		errorResponse(w, http.StatusNotFound, response.StatusHealthy, "unknown metrics resource")
+		return
+	}
+
+	q, err := parseMetricsQuery(r)
+	if err != nil {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, err.Error())
+		return
+	}
+
+	templates, err := selectMetricTemplates(set, q)
+	if err != nil {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, err.Error())
+		return
+	}
+
+	results := make([]MetricResult, 0, len(templates))
+	for _, tmpl := range templates {
+		expr := strings.ReplaceAll(tmpl.Expr, "$selector", matchers(q.selector))
+		result := MetricResult{MetricName: tmpl.Name}
+		if q.isRange() {
+			series, err := h.client.RangeQuery(r.Context(), expr, q.start, q.end, q.step)
+			if err != nil {
+				result.Error = err.Error()
+			} else {
+				result.Data = seriesMetricData(series)
+			}
+		} else {
+			samples, err := h.client.InstantQueryAt(r.Context(), expr, q.time)
+			if err != nil {
+				result.Error = err.Error()
+			} else {
+				result.Data = samplesMetricData(samples)
+			}
+		}
+		results = append(results, result)
+	}
+
+	totalItems := sortAndPageMetricResults(results, q)
+	resp := MetricsResponse{
+		Base:       response.OKBase(),
+		Results:    results,
+		TotalItems: totalItems,
+	}
+	if q.sortMetric != "" && !q.isRange() {
+		resp.Page = q.page
+		resp.TotalPages = pageCount(totalItems, q.limit)
+	}
+	response.JSON(w, http.StatusOK, resp)
+}
+
+func (h *Handlers) TargetMetadata(w http.ResponseWriter, r *http.Request) {
+	start, end, err := parseMetadataWindow(r)
+	if err != nil {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, err.Error())
+		return
+	}
+	values, err := h.client.LabelValues(r.Context(), "__name__", metricMatchesFromRequest(r), start, end)
+	if err != nil {
+		errorResponse(w, http.StatusBadGateway, response.StatusAdapterFailure, err.Error())
+		return
+	}
+	data := make([]prometheus.Metadata, 0, len(values))
+	for _, value := range values {
+		data = append(data, prometheus.Metadata{Metric: value})
+	}
+	response.JSON(w, http.StatusOK, MetadataResponse{Base: response.OKBase(), Data: data})
+}
+
+func (h *Handlers) TargetLabelValues(w http.ResponseWriter, r *http.Request) {
+	label := r.URL.Query().Get("label")
+	if label == "" {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "label query parameter is required")
+		return
+	}
+	start, end, err := parseMetadataWindow(r)
+	if err != nil {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, err.Error())
+		return
+	}
+	values, err := h.client.LabelValues(r.Context(), label, metricMatchesFromRequest(r), start, end)
+	if err != nil {
+		errorResponse(w, http.StatusBadGateway, response.StatusAdapterFailure, err.Error())
+		return
+	}
+	response.JSON(w, http.StatusOK, LabelValuesResponse{Base: response.OKBase(), Data: values})
+}
+
+func (h *Handlers) TargetLabelSets(w http.ResponseWriter, r *http.Request) {
+	metric := r.URL.Query().Get("metric")
+	if metric == "" {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "metric query parameter is required")
+		return
+	}
+	start, end, err := parseMetadataWindow(r)
+	if err != nil {
+		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, err.Error())
+		return
+	}
+	series, err := h.client.Series(r.Context(), []string{metric + matchers(selectorFromMetricsRequest(r))}, start, end)
+	if err != nil {
+		errorResponse(w, http.StatusBadGateway, response.StatusAdapterFailure, err.Error())
+		return
+	}
+	response.JSON(w, http.StatusOK, LabelSetsResponse{Base: response.OKBase(), Data: series})
+}
+
+func parseMetricsQuery(r *http.Request) (metricsQuery, error) {
+	q := r.URL.Query()
+	mq := metricsQuery{
+		selector:     selectorFromMetricsRequest(r),
+		metricFilter: q.Get("metrics_filter"),
+		component:    q.Get("component"),
+		workloadKind: q.Get("workload_kind"),
+		sortMetric:   q.Get("sort_metric"),
+		sortType:     q.Get("sort_type"),
+		page:         parseLimit(q.Get("page"), 1),
+		limit:        parseLimit(q.Get("limit"), 5),
+	}
+
+	if mq.sortType != "asc" {
+		mq.sortType = "desc"
+	}
+
+	startRaw := q.Get("start")
+	endRaw := q.Get("end")
+	timeRaw := q.Get("time")
+	if timeRaw != "" && (startRaw != "" || endRaw != "") {
+		return mq, fmt.Errorf("'time' and 'start/end' are mutually exclusive")
+	}
+	if startRaw != "" || endRaw != "" {
+		if startRaw == "" || endRaw == "" {
+			return mq, fmt.Errorf("both start and end are required for range query")
+		}
+		start, err := parseUnixTime(startRaw)
+		if err != nil {
+			return mq, fmt.Errorf("invalid start: %w", err)
+		}
+		end, err := parseUnixTime(endRaw)
+		if err != nil {
+			return mq, fmt.Errorf("invalid end: %w", err)
+		}
+		if !start.Before(end) {
+			return mq, fmt.Errorf("start must be before end")
+		}
+		mq.start = start
+		mq.end = end
+		step := q.Get("step")
+		if step == "" {
+			mq.step = defaultMetricsStep
+		} else {
+			d, err := time.ParseDuration(step)
+			if err != nil || d <= 0 {
+				return mq, fmt.Errorf("invalid step")
+			}
+			mq.step = d
+		}
+		return mq, nil
+	}
+	if timeRaw != "" {
+		ts, err := parseUnixTime(timeRaw)
+		if err != nil {
+			return mq, fmt.Errorf("invalid time: %w", err)
+		}
+		mq.time = ts
+	} else {
+		mq.time = time.Now()
+	}
+	return mq, nil
+}
+
+func selectorFromMetricsRequest(r *http.Request) map[string][]string {
+	q := r.URL.Query()
+	selector := map[string][]string{}
+	if values := parseCSV(q.Get("regions")); len(values) > 0 {
+		selector["fleet"] = values
+	}
+	if values := parseCSV(q.Get("fleets")); len(values) > 0 {
+		selector["fleet"] = values
+	}
+	if values := parseCSV(q.Get("clusters")); len(values) > 0 {
+		selector["cluster"] = values
+	}
+	if values := parseCSV(q.Get("nodes")); len(values) > 0 {
+		selector["node"] = values
+	}
+	if values := parseCSV(q.Get("workspaces")); len(values) > 0 {
+		selector["workspace"] = values
+	}
+	if values := parseCSV(q.Get("namespaces")); len(values) > 0 {
+		selector["namespace"] = values
+	}
+	if values := parseCSV(q.Get("workloads")); len(values) > 0 {
+		selector["workload"] = values
+	}
+	return selector
+}
+
+func selectMetricTemplates(set metricTemplateSet, q metricsQuery) ([]metricTemplate, error) {
+	templates := set.Templates
+	if len(set.Components) > 0 {
+		if q.component == "" {
+			return nil, fmt.Errorf("component query parameter is required")
+		}
+		var ok bool
+		templates, ok = set.Components[q.component]
+		if !ok {
+			return nil, fmt.Errorf("unknown component %q", q.component)
+		}
+	}
+	filter := q.metricFilter
+	if filter == "" && set.Name == "workload" && q.workloadKind != "" {
+		switch q.workloadKind {
+		case "pod":
+			filter = "pod_info|pod_phase"
+		case "deployment", "statefulset", "daemonset", "job", "cronjob", "service", "ingress":
+			filter = q.workloadKind + "_info"
+		default:
+			return nil, fmt.Errorf("unknown workload_kind %q", q.workloadKind)
+		}
+	}
+	if filter == "" {
+		filter = ".*"
+	}
+	if !strings.HasPrefix(filter, "^") && !strings.HasSuffix(filter, "$") {
+		filter = "^(" + filter + ")$"
+	}
+	re, err := regexp.Compile(filter)
+	if err != nil {
+		return nil, fmt.Errorf("invalid metrics_filter: %w", err)
+	}
+	selected := make([]metricTemplate, 0, len(templates))
+	for _, tmpl := range templates {
+		if re.MatchString(tmpl.Name) {
+			selected = append(selected, tmpl)
+		}
+	}
+	return selected, nil
+}
+
+func (q metricsQuery) isRange() bool {
+	return !q.start.IsZero()
+}
+
+func parseUnixTime(raw string) (time.Time, error) {
+	sec, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return time.Unix(sec, 0), nil
+}
+
+func samplesMetricData(samples []prometheus.Sample) MetricData {
+	values := make([]MetricValue, 0, len(samples))
+	for _, sample := range samples {
+		ts := sample.Timestamp
+		if ts.IsZero() {
+			ts = time.Now()
+		}
+		point := MetricPoint{float64(ts.Unix()), strconv.FormatFloat(sample.Value, 'f', -1, 64)}
+		values = append(values, MetricValue{Metric: sample.Metric, Value: &point})
+	}
+	return MetricData{ResultType: "vector", Result: values}
+}
+
+func seriesMetricData(series []prometheus.Series) MetricData {
+	values := make([]MetricValue, 0, len(series))
+	for _, item := range series {
+		points := make([]MetricPoint, 0, len(item.Points))
+		for _, p := range item.Points {
+			points = append(points, MetricPoint{float64(p.Timestamp.Unix()), strconv.FormatFloat(p.Value, 'f', -1, 64)})
+		}
+		values = append(values, MetricValue{Metric: item.Metric, Values: points})
+	}
+	return MetricData{ResultType: "matrix", Result: values}
+}
+
+func sortAndPageMetricResults(results []MetricResult, q metricsQuery) int {
+	if q.sortMetric == "" || q.isRange() {
+		total := 0
+		for _, result := range results {
+			if len(result.Data.Result) > total {
+				total = len(result.Data.Result)
+			}
+		}
+		return total
+	}
+
+	var order []string
+	for _, result := range results {
+		if result.MetricName != q.sortMetric || result.Data.ResultType != "vector" {
+			continue
+		}
+		sort.SliceStable(result.Data.Result, func(i, j int) bool {
+			iv := metricPointValue(result.Data.Result[i].Value)
+			jv := metricPointValue(result.Data.Result[j].Value)
+			if q.sortType == "asc" {
+				return iv < jv
+			}
+			return iv > jv
+		})
+		for _, value := range result.Data.Result {
+			order = append(order, metricIdentity(value.Metric))
+		}
+		break
+	}
+	if len(order) == 0 {
+		return 0
+	}
+
+	ordinal := make(map[string]int, len(order))
+	for i, key := range order {
+		ordinal[key] = i
+	}
+	for i := range results {
+		sort.SliceStable(results[i].Data.Result, func(a, b int) bool {
+			ai, aok := ordinal[metricIdentity(results[i].Data.Result[a].Metric)]
+			bi, bok := ordinal[metricIdentity(results[i].Data.Result[b].Metric)]
+			if !aok {
+				ai = len(ordinal)
+			}
+			if !bok {
+				bi = len(ordinal)
+			}
+			return ai < bi
+		})
+	}
+
+	total := len(order)
+	start := (q.page - 1) * q.limit
+	end := start + q.limit
+	if start > total {
+		start = total
+	}
+	if end > total {
+		end = total
+	}
+	allowed := make(map[string]struct{}, end-start)
+	for _, key := range order[start:end] {
+		allowed[key] = struct{}{}
+	}
+	for i := range results {
+		values := results[i].Data.Result[:0]
+		for _, value := range results[i].Data.Result {
+			if _, ok := allowed[metricIdentity(value.Metric)]; ok {
+				values = append(values, value)
+			}
+		}
+		results[i].Data.Result = values
+	}
+	return total
+}
+
+func metricPointValue(point *MetricPoint) float64 {
+	if point == nil {
+		return 0
+	}
+	raw, _ := (*point)[1].(string)
+	value, _ := strconv.ParseFloat(raw, 64)
+	return value
+}
+
+func metricIdentity(labels map[string]string) string {
+	keys := make([]string, 0, len(labels))
+	for key := range labels {
+		if key == "__name__" || key == "phase" || key == "node_role" {
+			continue
+		}
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		parts = append(parts, key+"="+labels[key])
+	}
+	return strings.Join(parts, ",")
+}
+
+func pageCount(total, limit int) int {
+	if total == 0 || limit <= 0 {
+		return 0
+	}
+	pages := total / limit
+	if total%limit != 0 {
+		pages++
+	}
+	return pages
+}
+
+func parseMetadataWindow(r *http.Request) (time.Time, time.Time, error) {
+	q := r.URL.Query()
+	if q.Get("start") == "" && q.Get("end") == "" {
+		end := time.Now()
+		return end.Add(-1 * time.Hour), end, nil
+	}
+	if q.Get("start") == "" || q.Get("end") == "" {
+		return time.Time{}, time.Time{}, fmt.Errorf("both start and end are required")
+	}
+	start, err := parseUnixTime(q.Get("start"))
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	end, err := parseUnixTime(q.Get("end"))
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	if !start.Before(end) {
+		return time.Time{}, time.Time{}, fmt.Errorf("start must be before end")
+	}
+	return start, end, nil
+}
+
+func metricMatchesFromRequest(r *http.Request) []string {
+	metric := r.URL.Query().Get("metric")
+	if metric == "" {
+		return nil
+	}
+	return []string{metric + matchers(selectorFromMetricsRequest(r))}
+}
