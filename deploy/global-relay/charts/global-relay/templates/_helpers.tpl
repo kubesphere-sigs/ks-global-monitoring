@@ -279,10 +279,7 @@ The fleet label is injected statically for all emitted summary metrics.
   "name" "alert_summary"
   "interval" .Values.config.evaluationInterval
   "rules" (list
-    (dict "record" "global_alert_total" "expr" "count by (severity, alertstate) (ALERTS{alertstate=~\"pending|firing\"})" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_cluster_alert_total" "expr" "count by (cluster, severity, alertstate) (ALERTS{alertstate=~\"pending|firing\"})" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_workspace_alert_total" "expr" "count by (workspace, severity, alertstate) (ALERTS{workspace!=\"\",alertstate=~\"pending|firing\"})" "labels" (dict "fleet" $fleet))
-    (dict "record" "global_namespace_alert_total" "expr" "count by (cluster, workspace, namespace, severity, alertstate) (ALERTS{workspace!=\"\",namespace!=\"\",alertstate=~\"pending|firing\"})" "labels" (dict "fleet" $fleet))
+    (dict "record" "global_alerts" "expr" "ALERTS{alertstate=~\"pending|firing\",severity!=\"\"}" "labels" (dict "fleet" $fleet))
   )
 ) }}
 {{- end }}

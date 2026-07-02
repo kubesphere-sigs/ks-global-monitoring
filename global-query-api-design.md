@@ -228,26 +228,32 @@ For `workload_kind=pod`, the default metric selection includes `pod_info`,
 
 `GET /alert_metrics`
 
-Returns current alert classification counts only. It does not expose alert
-rules, silences, acknowledgements, notifications, alert history, or full alert
-center workflows.
+Returns current alert classification counts and, when explicitly requested,
+raw current alert samples. It does not expose Alertmanager state, alert rules,
+silences, acknowledgements, notifications, alert history, or full alert center
+workflows.
 
 Typical use:
 
 - `/alert_metrics?metrics_filter=alert_total`
 - `/alert_metrics?fleets=f1&severities=critical,warning&alertstates=firing&metrics_filter=cluster_alert_total`
-- `/alert_metrics?workspaces=ws1&metrics_filter=workspace_alert_total|namespace_alert_total`
+- `/alert_metrics?alertnames=Watchdog&metrics_filter=alerts`
 
 Alert metric templates include:
 
 - `alert_total`, grouped by `fleet + severity + alertstate`
 - `cluster_alert_total`, grouped by `fleet + cluster + severity + alertstate`
-- `workspace_alert_total`, grouped by `fleet + workspace + severity + alertstate`
-- `namespace_alert_total`, grouped by `fleet + cluster + workspace + namespace + severity + alertstate`
+- `namespace_alert_total`, grouped by `fleet + cluster + namespace + severity + alertstate`
+- `rule_alert_total`, grouped by `fleet + rule_group + rule_id + severity + alertstate`
+- `alertname_total`, grouped by `fleet + alertname + severity + alertstate`
+- `alerts`, raw `global_alerts` samples with all source `ALERTS` labels,
+  returned only when selected with `metrics_filter`
 
 `alertstate` preserves Prometheus alert state values such as `pending` and
 `firing`. `severity` preserves the source alert label value; the API server does
-not map it to product display names.
+not translate it. The product UI maps `critical/error/warning/info` to
+`紧急/重要/警告/提醒`; missing severity buckets are returned as zero for
+`alert_total` when the target fleet is known.
 
 ### 5.0.1 Target Metadata APIs
 

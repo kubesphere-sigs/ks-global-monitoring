@@ -74,5 +74,6 @@ helm install global-relay ./charts/global-relay \
 | `metrics.additionalLabels` | Extra labels added to the `ServiceMonitor` | `{}` |
 
 Default rule groups include `alert_summary`, which records current Prometheus
-`ALERTS` counts by severity and alert state. It does not deliver alert rules,
-silences, notifications, or alert history.
+`ALERTS` samples as `global_alerts` with source alert labels preserved. It does
+not deliver Alertmanager state, alert rules, silences, notifications, or alert
+history.

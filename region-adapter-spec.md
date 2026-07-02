@@ -468,36 +468,6 @@ If "compute node" is later confirmed to refer to GPU or AI compute nodes, the ad
 - `global_compute_node_total`
 - `global_compute_node_ready_total`
 - `global_compute_gpu_total`
-
-### 16.6 Alert Summary Metrics
-
-Required only for current alert classification count views. These metrics are
-derived from Prometheus `ALERTS` and do not represent alert rules, silences,
-acknowledgements, notifications, or alert history.
-
-- `global_alert_total`
-- `global_cluster_alert_total`
-- `global_workspace_alert_total`
-- `global_namespace_alert_total`
-
-Minimum labels:
-
-- `fleet`
-- `severity`
-- `alertstate`
-
-Additional labels by scope:
-
-- `cluster` for cluster and namespace alert counts
-- `workspace` for workspace and namespace alert counts
-- `namespace` for namespace alert counts
-
-Rules:
-
-- only `ALERTS{alertstate=~"pending|firing"}` is counted
-- `severity` and `alertstate` values are preserved from the source alerts
-- workspace and namespace alert counts are emitted only when the source alert
-  already carries the required labels
 - `global_compute_gpu_allocatable`
 - `global_compute_gpu_used`
 
@@ -506,7 +476,31 @@ Minimum labels:
 - `region`
 - `cluster`
 
-### 16.6 Control Plane Metrics
+### 16.6 Alert Current Metrics
+
+Required only for current alert classification views. The adapter emits a
+Global-compatible copy of Prometheus `ALERTS`; it does not represent
+Alertmanager state, alert rules, silences, acknowledgements, notifications, or
+alert history.
+
+- `global_alerts`
+
+Minimum labels:
+
+- `fleet`
+- `severity`
+- `alertstate`
+
+Rules:
+
+- only `ALERTS{alertstate=~"pending|firing",severity!=""}` is copied
+- all non-empty source alert labels are preserved, including high-cardinality
+  labels such as `alertname`, `rule_id`, `rule_group`, `pod`, `container`,
+  `uid`, `instance`, and `job`
+- `severity` and `alertstate` values are preserved from the source alerts;
+  `critical/error/warning/info` map to `紧急/重要/警告/提醒` in the product UI
+
+### 16.7 Control Plane Metrics
 
 Required by the phase-1 monitoring tabs.
 
@@ -547,7 +541,7 @@ Minimum labels:
 - `cluster`
 - `component="scheduler"`
 
-### 16.7 Workspace-Level Metrics
+### 16.8 Workspace-Level Metrics
 
 Required because phase-1 includes workspace or enterprise-space resource usage views.
 
@@ -569,7 +563,7 @@ Optional if workspace spans multiple clusters:
 
 - `cluster`
 
-### 16.8 Namespace or Project-Level Metrics
+### 16.9 Namespace or Project-Level Metrics
 
 Required because phase-1 includes namespace management, project permissions, and resource usage views.
 
@@ -590,7 +584,7 @@ Optional labels:
 
 - `cluster`
 
-### 16.9 Ranking Metrics
+### 16.10 Ranking Metrics
 
 Phase-1 explicitly requires CPU and memory top 10 and resource usage ranking.
 
@@ -669,9 +663,9 @@ The resource listing group (`global_namespace_info`, `global_pod_info`, `global_
 series. They enable Global namespace, pod, workload, and object-count views without
 exposing per-pod resource consumption.
 
-The alert summary group (`global_alert_total`, `global_cluster_alert_total`,
-`global_workspace_alert_total`, `global_namespace_alert_total`) is permitted.
-These metrics expose current low-cardinality alert counts only.
+The alert summary group (`global_alerts`) is permitted. It exposes current
+Prometheus `ALERTS` samples with all source alert labels so the Global API can
+derive classification counts at query time.
 
 ## 19. Phase-1 Implementation Sequence
 
@@ -703,10 +697,10 @@ All of the following must work in a running adapter instance:
 - [ ] Config loading reads region identity, query backend URL, collection interval, and listen address from configuration file or environment
 - [ ] Prometheus client successfully queries the Region unified monitoring query layer using fixed PromQL expressions
 - [ ] Collector executes all configured phase-1 metric groups in each collection cycle
-- [ ] Transformer normalizes labels correctly: injects `region` from config and drops high-cardinality labels
+- [ ] Transformer normalizes labels correctly: injects `region` from config and drops high-cardinality labels for resource metrics; `global_alerts` preserves source alert labels
 - [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
 - [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_qos_class`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
-- [ ] Alert summary group produces `global_alert_total`, `global_cluster_alert_total`, `global_workspace_alert_total`, and `global_namespace_alert_total` metrics with `severity` and `alertstate` labels
+- [ ] Alert summary group produces `global_alerts` with `severity`, `alertstate`, and all non-empty source alert labels
 - [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)
 - [ ] Self-metrics are present and semantically correct on `/metrics`
 - [ ] `/healthz` and `/readyz` endpoints respond with the correct HTTP status and body

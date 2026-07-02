@@ -336,7 +336,7 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/alert_metrics", Tag: "ResourceMetrics", Summary: "Alert Metrics", OperationID: "alertMetrics",
-			Description:    "Queries current active alert count summaries from Global Prometheus. This endpoint covers alert classification counts only; it does not expose alert rules, silences, acknowledgements, notifications, or alert history.",
+			Description:    "Queries current active alert samples and classification counts from Global Prometheus. This endpoint can return query-time counts or raw current `global_alerts` samples; it does not expose Alertmanager state, alert rules, silences, acknowledgements, notifications, or alert history.",
 			Parameters:     alertMetricsParams(),
 			ResponseSchema: "MetricsResponse", ResponseDesc: "Named alert metrics query response.", ResponseExample: alertMetricsResponseExample(),
 		},
@@ -1151,7 +1151,13 @@ func alertMetricsParams() []Parameter {
 		queryParam("namespaces", false, "Comma-separated namespace selector for namespace alert counts.", "string", "kube-system,ns-a"),
 		queryParam("severities", false, "Comma-separated alert severity label values. Values are preserved from source alerts and not mapped by the API server.", "string", "critical,warning"),
 		queryParam("alertstates", false, "Comma-separated Prometheus alert states, usually `pending` and `firing`.", "string", "firing,pending"),
-		queryParam("metrics_filter", false, "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `workspace_alert_total`, `namespace_alert_total`.", "string", "alert_total|cluster_alert_total"),
+		queryParam("alertnames", false, "Comma-separated source alertname label values.", "string", "Watchdog,KubePodNotReady"),
+		queryParam("rule_groups", false, "Comma-separated source rule_group label values.", "string", "general-rules,thanos-rule"),
+		queryParam("rule_ids", false, "Comma-separated source rule_id label values.", "string", "rule-a,rule-b"),
+		queryParam("rule_levels", false, "Comma-separated source rule_level label values.", "string", "global"),
+		queryParam("rule_types", false, "Comma-separated source rule_type label values.", "string", "custom"),
+		queryParam("alerttypes", false, "Comma-separated source alerttype label values.", "string", "metric"),
+		queryParam("metrics_filter", false, "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `namespace_alert_total`, `rule_alert_total`, `alertname_total`, or raw `alerts`.", "string", "alert_total|cluster_alert_total"),
 		queryParam("time", false, "Instant query timestamp in Unix seconds. If omitted, the server queries the current time.", "integer", 1782098089),
 	}
 }

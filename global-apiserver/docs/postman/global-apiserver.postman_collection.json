@@ -651,7 +651,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/alert_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026severities=critical,warning\u0026alertstates=firing,pending\u0026metrics_filter=alert_total|cluster_alert_total\u0026time=1782098089",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/alert_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026severities=critical,warning\u0026alertstates=firing,pending\u0026alertnames=Watchdog,KubePodNotReady\u0026rule_groups=general-rules,thanos-rule\u0026rule_ids=rule-a,rule-b\u0026rule_levels=global\u0026rule_types=custom\u0026alerttypes=metric\u0026metrics_filter=alert_total|cluster_alert_total\u0026time=1782098089",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -685,6 +685,30 @@
                 {
                   "key": "alertstates",
                   "value": "firing,pending"
+                },
+                {
+                  "key": "alertnames",
+                  "value": "Watchdog,KubePodNotReady"
+                },
+                {
+                  "key": "rule_groups",
+                  "value": "general-rules,thanos-rule"
+                },
+                {
+                  "key": "rule_ids",
+                  "value": "rule-a,rule-b"
+                },
+                {
+                  "key": "rule_levels",
+                  "value": "global"
+                },
+                {
+                  "key": "rule_types",
+                  "value": "custom"
+                },
+                {
+                  "key": "alerttypes",
+                  "value": "metric"
                 },
                 {
                   "key": "metrics_filter",

@@ -134,7 +134,7 @@ Stored in Global:
 - Workspace and namespace resource usage summaries
 - Ranking input metrics
 - Resource identity and status info metrics (namespace, pod, deployment, statefulset, daemonset listing)
-- Current alert classification count summaries
+- Current `ALERTS` samples and query-time alert classification counts
 - Freshness and push health metrics
 
 Not stored in Global in phase 1:
@@ -143,7 +143,7 @@ Not stored in Global in phase 1:
 - All container-level raw metrics
 - All workload-level raw resource time series
 - Logs, traces, and events
-- Alert rules, silences, acknowledgements, notifications, and alert history
+- Alertmanager state, alert rules, silences, acknowledgements, notifications, and alert history
 - Hard quota metrics
 
 ## 6. Push and Delivery Model

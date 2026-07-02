@@ -58,6 +58,46 @@ func TestTransformDropsHighCardinalityLabels(t *testing.T) {
 	}, samples[0].Labels)
 }
 
+func TestTransformPreservesAlertLabels(t *testing.T) {
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_alerts", []model.MetricSample{
+		{
+			Name: "ALERTS",
+			Labels: map[string]string{
+				"__name__":    "ALERTS",
+				"alertname":   "Watchdog",
+				"alertstate":  "firing",
+				"severity":    "info",
+				"cluster":     "host",
+				"namespace":   "extension-whizard-alerting",
+				"pod":         "ruler-0",
+				"container":   "ruler",
+				"uid":         "pod-uid",
+				"instance":    "10.0.0.1:10902",
+				"job":         "ruler-whizard-alerting-0-operated",
+				"rule_group":  "general-rules",
+				"rule_id":     "rule-1",
+				"rule_level":  "global",
+				"rule_type":   "custom",
+				"alerttype":   "metric",
+				"empty_label": "",
+			},
+			Value: 1,
+		},
+	}, []string{"fleet", "severity", "alertstate"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, "global_alerts", samples[0].Name)
+	require.Equal(t, "fleet-a", samples[0].Labels["fleet"])
+	require.Equal(t, "ruler", samples[0].Labels["container"])
+	require.Equal(t, "pod-uid", samples[0].Labels["uid"])
+	require.Equal(t, "10.0.0.1:10902", samples[0].Labels["instance"])
+	require.Equal(t, "ruler-whizard-alerting-0-operated", samples[0].Labels["job"])
+	require.NotContains(t, samples[0].Labels, "__name__")
+	require.NotContains(t, samples[0].Labels, "empty_label")
+}
+
 func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
 	xf := New("fleet-a")
 	samples, err := xf.Transform("global_rank_candidate_cpu_usage", []model.MetricSample{

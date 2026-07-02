@@ -64,9 +64,9 @@ spec:
           echo "${RECORDING_RULES}" | grep -q 'role="compute"' || { echo "node role priority does not include compute" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'role!~"control-plane|master|compute"' || { echo "node role priority does not include worker fallback" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_pod_qos_class' || { echo "missing pod QoS class rule" >&2; exit 1; }
-          echo "${RECORDING_RULES}" | grep -q 'global_alert_total' || { echo "missing alert summary rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_alerts' || { echo "missing alert summary rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'alertstate=~"pending|firing"' || { echo "alert summary does not filter active alert states" >&2; exit 1; }
-          echo "${RECORDING_RULES}" | grep -q 'severity, alertstate' || { echo "alert summary does not preserve severity and alertstate labels" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'severity' || { echo "alert summary does not preserve severity labels" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'scheduler_pod_scheduling_sli_duration_seconds_bucket' || { echo "missing current scheduler latency source metric" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'etcd_server_proposals_failed_total' || { echo "missing current etcd failure source metric" >&2; exit 1; }
           ! echo "${RECORDING_RULES}" | grep -q 'scheduler_e2e_scheduling_duration_seconds_bucket' || { echo "old scheduler latency source metric still present" >&2; exit 1; }

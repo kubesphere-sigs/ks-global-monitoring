@@ -239,10 +239,9 @@ func TestDefaultMetricGroups_IncludesAlertSummary(t *testing.T) {
 		required[q.Name] = q.RequiredLabels
 	}
 
-	assert.Contains(t, exprs["global_alert_total"], "ALERTS")
-	assert.Contains(t, exprs["global_alert_total"], `alertstate=~"pending|firing"`)
-	assert.Equal(t, []string{"fleet", "severity", "alertstate"}, required["global_alert_total"])
-	assert.Equal(t, []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate"}, required["global_namespace_alert_total"])
+	assert.Contains(t, exprs["global_alerts"], "ALERTS")
+	assert.Contains(t, exprs["global_alerts"], `alertstate=~"pending|firing"`)
+	assert.Equal(t, []string{"fleet", "severity", "alertstate"}, required["global_alerts"])
 }
 
 func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {

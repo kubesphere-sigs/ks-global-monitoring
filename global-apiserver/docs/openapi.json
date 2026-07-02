@@ -60,7 +60,7 @@
           "ResourceMetrics"
         ],
         "summary": "Alert Metrics",
-        "description": "Queries current active alert count summaries from Global Prometheus. This endpoint covers alert classification counts only; it does not expose alert rules, silences, acknowledgements, notifications, or alert history.",
+        "description": "Queries current active alert samples and classification counts from Global Prometheus. This endpoint can return query-time counts or raw current `global_alerts` samples; it does not expose Alertmanager state, alert rules, silences, acknowledgements, notifications, or alert history.",
         "operationId": "alertMetrics",
         "parameters": [
           {
@@ -118,9 +118,63 @@
             "example": "firing,pending"
           },
           {
+            "name": "alertnames",
+            "in": "query",
+            "description": "Comma-separated source alertname label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Watchdog,KubePodNotReady"
+          },
+          {
+            "name": "rule_groups",
+            "in": "query",
+            "description": "Comma-separated source rule_group label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "general-rules,thanos-rule"
+          },
+          {
+            "name": "rule_ids",
+            "in": "query",
+            "description": "Comma-separated source rule_id label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "rule-a,rule-b"
+          },
+          {
+            "name": "rule_levels",
+            "in": "query",
+            "description": "Comma-separated source rule_level label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "global"
+          },
+          {
+            "name": "rule_types",
+            "in": "query",
+            "description": "Comma-separated source rule_type label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "custom"
+          },
+          {
+            "name": "alerttypes",
+            "in": "query",
+            "description": "Comma-separated source alerttype label values.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "metric"
+          },
+          {
             "name": "metrics_filter",
             "in": "query",
-            "description": "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `workspace_alert_total`, `namespace_alert_total`.",
+            "description": "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `namespace_alert_total`, `rule_alert_total`, `alertname_total`, or raw `alerts`.",
             "schema": {
               "type": "string"
             },

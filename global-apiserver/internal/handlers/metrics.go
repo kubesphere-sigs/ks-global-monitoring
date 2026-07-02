@@ -15,6 +15,11 @@ import (
 
 const defaultMetricsStep = 10 * time.Minute
 
+var (
+	alertSeverityBuckets = []string{"critical", "error", "warning", "info"}
+	alertStateBuckets    = []string{"firing", "pending"}
+)
+
 type metricTemplate struct {
 	Name string
 	Expr string
@@ -250,12 +255,14 @@ func builtInMetricSets() map[string]metricTemplateSet {
 		},
 		"alert": {
 			Name:   "alert",
-			Labels: []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate"},
+			Labels: []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate", "alertname", "rule_group", "rule_id", "rule_level", "rule_type", "alerttype"},
 			Templates: []metricTemplate{
-				{Name: "alert_total", Expr: `sum by (fleet, severity, alertstate) (global_alert_total$selector)`},
-				{Name: "cluster_alert_total", Expr: `sum by (fleet, cluster, severity, alertstate) (global_cluster_alert_total$selector)`},
-				{Name: "workspace_alert_total", Expr: `sum by (fleet, workspace, severity, alertstate) (global_workspace_alert_total$selector)`},
-				{Name: "namespace_alert_total", Expr: `sum by (fleet, cluster, workspace, namespace, severity, alertstate) (global_namespace_alert_total$selector)`},
+				{Name: "alert_total", Expr: `sum by (fleet, severity, alertstate) (global_alerts$selector)`},
+				{Name: "cluster_alert_total", Expr: `sum by (fleet, cluster, severity, alertstate) (global_alerts$selector)`},
+				{Name: "namespace_alert_total", Expr: `sum by (fleet, cluster, namespace, severity, alertstate) (global_alerts$selector)`},
+				{Name: "rule_alert_total", Expr: `sum by (fleet, rule_group, rule_id, severity, alertstate) (global_alerts$selector)`},
+				{Name: "alertname_total", Expr: `sum by (fleet, alertname, severity, alertstate) (global_alerts$selector)`},
+				{Name: "alerts", Expr: `global_alerts$selector`},
 			},
 		},
 	}
@@ -329,6 +336,9 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 			if err != nil {
 				result.Error = err.Error()
 			} else {
+				if resource == "alert" && tmpl.Name == "alert_total" {
+					samples = fillAlertTotalSeverityBuckets(samples, q.selector)
+				}
 				result.Data = samplesMetricData(samples)
 			}
 		}
@@ -495,6 +505,24 @@ func selectorFromMetricsRequest(r *http.Request) map[string][]string {
 	if values := parseCSV(q.Get("alertstates")); len(values) > 0 {
 		selector["alertstate"] = values
 	}
+	if values := parseCSV(q.Get("alertnames")); len(values) > 0 {
+		selector["alertname"] = values
+	}
+	if values := parseCSV(q.Get("rule_groups")); len(values) > 0 {
+		selector["rule_group"] = values
+	}
+	if values := parseCSV(q.Get("rule_ids")); len(values) > 0 {
+		selector["rule_id"] = values
+	}
+	if values := parseCSV(q.Get("rule_levels")); len(values) > 0 {
+		selector["rule_level"] = values
+	}
+	if values := parseCSV(q.Get("rule_types")); len(values) > 0 {
+		selector["rule_type"] = values
+	}
+	if values := parseCSV(q.Get("alerttypes")); len(values) > 0 {
+		selector["alerttype"] = values
+	}
 	return selector
 }
 
@@ -520,6 +548,9 @@ func selectMetricTemplates(set metricTemplateSet, q metricsQuery) ([]metricTempl
 		default:
 			return nil, fmt.Errorf("unknown workload_kind %q", q.workloadKind)
 		}
+	}
+	if filter == "" && set.Name == "alert" {
+		filter = "alert_total|cluster_alert_total|namespace_alert_total|rule_alert_total|alertname_total"
 	}
 	if filter == "" {
 		filter = ".*"
@@ -550,6 +581,59 @@ func parseUnixTime(raw string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return time.Unix(sec, 0), nil
+}
+
+func fillAlertTotalSeverityBuckets(samples []prometheus.Sample, selector map[string][]string) []prometheus.Sample {
+	fleets := selector["fleet"]
+	if len(fleets) == 0 {
+		fleetSet := map[string]struct{}{}
+		for _, sample := range samples {
+			if fleet := sample.Metric["fleet"]; fleet != "" {
+				fleetSet[fleet] = struct{}{}
+			}
+		}
+		for fleet := range fleetSet {
+			fleets = append(fleets, fleet)
+		}
+		sort.Strings(fleets)
+	}
+	if len(fleets) == 0 {
+		return samples
+	}
+
+	severities := selector["severity"]
+	if len(severities) == 0 {
+		severities = alertSeverityBuckets
+	}
+	states := selector["alertstate"]
+	if len(states) == 0 {
+		states = alertStateBuckets
+	}
+
+	seen := make(map[string]struct{}, len(samples))
+	for _, sample := range samples {
+		key := strings.Join([]string{sample.Metric["fleet"], sample.Metric["severity"], sample.Metric["alertstate"]}, "\xff")
+		seen[key] = struct{}{}
+	}
+	for _, fleet := range fleets {
+		for _, severity := range severities {
+			for _, state := range states {
+				key := strings.Join([]string{fleet, severity, state}, "\xff")
+				if _, ok := seen[key]; ok {
+					continue
+				}
+				samples = append(samples, prometheus.Sample{
+					Metric: map[string]string{
+						"fleet":      fleet,
+						"severity":   severity,
+						"alertstate": state,
+					},
+					Value: 0,
+				})
+			}
+		}
+	}
+	return samples
 }
 
 func samplesMetricData(samples []prometheus.Sample) MetricData {

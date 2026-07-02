@@ -26,6 +26,10 @@ func New(fleet string) *Transformer {
 	return &Transformer{fleet: fleet}
 }
 
+func isAlertMetric(name string) bool {
+	return name == "global_alerts"
+}
+
 // allowedLabels is the controlled label set per region-adapter-spec.md §14.
 var allowedLabels = map[string]bool{
 	"fleet":                 true,
@@ -183,6 +187,15 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 			continue
 		}
 
+		// global_alerts intentionally preserves the source ALERTS label set so
+		// Global API can classify current alerts by any alert label.
+		if isAlertMetric(s.Name) {
+			delete(s.Labels, "__name__")
+			s.Labels = copyNonEmptyLabels(s.Labels)
+			out = append(out, s)
+			continue
+		}
+
 		// 6. Drop high-cardinality and unsupported labels.
 		filtered := make(map[string]string, len(s.Labels))
 		for k, v := range s.Labels {
@@ -205,6 +218,17 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 		return nil, fmt.Errorf("transform: all %d samples for %q dropped (missing required labels or high-cardinality)", len(samples), name)
 	}
 	return out, nil
+}
+
+func copyNonEmptyLabels(labels map[string]string) map[string]string {
+	out := make(map[string]string, len(labels))
+	for k, v := range labels {
+		if v == "" {
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }
 
 // SanitizeName replaces characters that are unsafe in metric names with underscores.

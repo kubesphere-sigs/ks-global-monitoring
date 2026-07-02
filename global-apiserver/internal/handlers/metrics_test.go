@@ -206,7 +206,7 @@ func TestWorkloadMetrics_WorkloadKindNarrowsTemplatesWithoutLabelMatcher(t *test
 }
 
 func TestAlertMetrics_FiltersByAlertClassifiers(t *testing.T) {
-	expr := `sum by (fleet, cluster, severity, alertstate) (global_cluster_alert_total{alertstate="firing",cluster="host",fleet="fleet-a",severity=~"critical|warning"})`
+	expr := `sum by (fleet, cluster, severity, alertstate) (global_alerts{alertstate="firing",cluster="host",fleet="fleet-a",severity=~"critical|warning"})`
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			expr: {
@@ -241,21 +241,86 @@ func TestAlertMetrics_DefaultsToAllAlertTemplates(t *testing.T) {
 
 	var resp MetricsResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, []string{"alert_total", "cluster_alert_total", "workspace_alert_total", "namespace_alert_total"}, []string{
+	require.Len(t, resp.Results, 5)
+	assert.Equal(t, []string{"alert_total", "cluster_alert_total", "namespace_alert_total", "rule_alert_total", "alertname_total"}, []string{
 		resp.Results[0].MetricName,
 		resp.Results[1].MetricName,
 		resp.Results[2].MetricName,
 		resp.Results[3].MetricName,
+		resp.Results[4].MetricName,
 	})
 }
 
 func TestSelectorFromMetricsRequest_ParsesAlertClassifiers(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?severities=warning,critical,warning&alertstates=firing,pending", nil)
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?severities=warning,critical,warning&alertstates=firing,pending&alertnames=Watchdog&rule_groups=general-rules&rule_ids=r2,r1,r1&rule_levels=global&rule_types=custom&alerttypes=metric", nil)
 
 	selector := selectorFromMetricsRequest(req)
 
 	assert.Equal(t, []string{"critical", "warning"}, selector["severity"])
 	assert.Equal(t, []string{"firing", "pending"}, selector["alertstate"])
+	assert.Equal(t, []string{"Watchdog"}, selector["alertname"])
+	assert.Equal(t, []string{"general-rules"}, selector["rule_group"])
+	assert.Equal(t, []string{"r1", "r2"}, selector["rule_id"])
+	assert.Equal(t, []string{"global"}, selector["rule_level"])
+	assert.Equal(t, []string{"custom"}, selector["rule_type"])
+	assert.Equal(t, []string{"metric"}, selector["alerttype"])
+}
+
+func TestAlertMetrics_RawAlertsTemplate(t *testing.T) {
+	expr := `global_alerts{alertname="Watchdog",fleet="fleet-a",rule_group="general-rules"}`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{"fleet": "fleet-a", "alertname": "Watchdog", "rule_group": "general-rules", "severity": "info", "alertstate": "firing", "pod": "ruler-0", "container": "ruler"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?fleets=fleet-a&alertnames=Watchdog&rule_groups=general-rules&metrics_filter=alerts", nil)
+	rec := httptest.NewRecorder()
+
+	h.AlertMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "alerts", resp.Results[0].MetricName)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "ruler-0", resp.Results[0].Data.Result[0].Metric["pod"])
+	assert.Equal(t, "ruler", resp.Results[0].Data.Result[0].Metric["container"])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestAlertMetrics_FillsSeverityBucketsForSelectedFleet(t *testing.T) {
+	expr := `sum by (fleet, severity, alertstate) (global_alerts{alertstate="firing",fleet="fleet-a"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{"fleet": "fleet-a", "severity": "critical", "alertstate": "firing"}, Value: 2},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?fleets=fleet-a&alertstates=firing&metrics_filter=alert_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.AlertMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	got := map[string]string{}
+	for _, value := range resp.Results[0].Data.Result {
+		got[value.Metric["severity"]] = (*value.Value)[1].(string)
+	}
+	assert.Equal(t, map[string]string{
+		"critical": "2",
+		"error":    "0",
+		"warning":  "0",
+		"info":     "0",
+	}, got)
 }
 
 func TestTargetLabelValues(t *testing.T) {
