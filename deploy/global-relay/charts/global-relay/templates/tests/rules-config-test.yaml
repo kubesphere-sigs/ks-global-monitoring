@@ -58,6 +58,17 @@ spec:
           # Verify fleet label is present in recording rules
           echo "${RECORDING_RULES}" | grep -q 'fleet:' || { echo "missing fleet label" >&2; exit 1; }
 
+          # Verify high-risk phase-1 rules that have regressed in deployed extensions
+          echo "${RECORDING_RULES}" | grep -q 'global_node_cpu_usage_cores' || { echo "missing node CPU usage rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'role=~"control-plane|master"' || { echo "node role priority does not include control-plane/master" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'role="compute"' || { echo "node role priority does not include compute" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'role!~"control-plane|master|compute"' || { echo "node role priority does not include worker fallback" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_pod_qos_class' || { echo "missing pod QoS class rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'scheduler_pod_scheduling_sli_duration_seconds_bucket' || { echo "missing current scheduler latency source metric" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'etcd_server_proposals_failed_total' || { echo "missing current etcd failure source metric" >&2; exit 1; }
+          ! echo "${RECORDING_RULES}" | grep -q 'scheduler_e2e_scheduling_duration_seconds_bucket' || { echo "old scheduler latency source metric still present" >&2; exit 1; }
+          ! echo "${RECORDING_RULES}" | grep -q 'rate(etcd_request_failures_total' || { echo "old etcd failure source metric still present" >&2; exit 1; }
+
           echo "--- Remote Write Config ---"
           echo "${REMOTE_WRITE_CONFIG}"
           echo "${REMOTE_WRITE_CONFIG}" | grep -q 'remote_write:' || { echo "missing remote_write root key" >&2; exit 1; }

@@ -164,7 +164,7 @@ The fleet label is injected statically for all emitted summary metrics.
 ) }}
 {{- end }}
 {{- if or (not $enabledGroups) (has "node_summary" $enabledGroups) }}
-{{- $nodeRoleMap := "(\n  max by (cluster, node, node_role) (label_replace(kube_node_role, \"node_role\", \"$1\", \"role\", \"(.+)\"))\n  or\n  label_replace(max by (cluster, node) (kube_node_info) unless on (cluster, node) max by (cluster, node) (kube_node_role), \"node_role\", \"worker\", \"\", \"\")\n)" -}}
+{{- $nodeRoleMap := "(\n  label_replace(max by (cluster, node) (kube_node_role{role=~\"control-plane|master\"}), \"node_role\", \"control-plane\", \"\", \"\")\n  or\n  label_replace(max by (cluster, node) (kube_node_role{role=\"compute\"}) unless on (cluster, node) max by (cluster, node) (kube_node_role{role=~\"control-plane|master\"}), \"node_role\", \"compute\", \"\", \"\")\n  or\n  label_replace(max by (cluster, node) (kube_node_role{role!~\"control-plane|master|compute\"}) unless on (cluster, node) max by (cluster, node) (kube_node_role{role=~\"control-plane|master|compute\"}), \"node_role\", \"worker\", \"\", \"\")\n  or\n  label_replace(max by (cluster, node) (kube_node_info) unless on (cluster, node) max by (cluster, node) (kube_node_role), \"node_role\", \"worker\", \"\", \"\")\n)" -}}
 {{- $groups = append $groups (dict
   "name" "node_summary"
   "interval" .Values.config.evaluationInterval
@@ -187,12 +187,12 @@ The fleet label is injected statically for all emitted summary metrics.
     (dict "record" "global_etcd_up" "expr" "label_replace(up{job=\"kube-etcd\"}, \"component\", \"etcd\", \"\", \"\")" "labels" (dict "fleet" $fleet))
     (dict "record" "global_etcd_has_leader" "expr" "label_replace(etcd_server_has_leader, \"component\", \"etcd\", \"\", \"\")" "labels" (dict "fleet" $fleet))
     (dict "record" "global_etcd_backend_commit_duration_seconds_p99" "expr" "histogram_quantile(0.99, sum(rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])) by (cluster, le))" "labels" (dict "fleet" $fleet "component" "etcd"))
-    (dict "record" "global_etcd_request_failures_total" "expr" "sum(rate(etcd_request_failures_total[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "etcd"))
+    (dict "record" "global_etcd_request_failures_total" "expr" "sum(rate(etcd_server_proposals_failed_total[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "etcd"))
     (dict "record" "global_apiserver_request_qps" "expr" "sum(rate(apiserver_request_total[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "apiserver"))
     (dict "record" "global_apiserver_request_duration_seconds_p99" "expr" "histogram_quantile(0.99, sum(rate(apiserver_request_duration_seconds_bucket[5m])) by (cluster, le))" "labels" (dict "fleet" $fleet "component" "apiserver"))
     (dict "record" "global_apiserver_request_errors_total" "expr" "sum(rate(apiserver_request_total{code=~\"5..\"}[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "apiserver"))
     (dict "record" "global_scheduler_schedule_attempts_total" "expr" "sum(rate(scheduler_schedule_attempts_total[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "scheduler"))
-    (dict "record" "global_scheduler_e2e_scheduling_duration_seconds_p99" "expr" "histogram_quantile(0.99, sum(rate(scheduler_e2e_scheduling_duration_seconds_bucket[5m])) by (cluster, le))" "labels" (dict "fleet" $fleet "component" "scheduler"))
+    (dict "record" "global_scheduler_e2e_scheduling_duration_seconds_p99" "expr" "histogram_quantile(0.99, sum(rate(scheduler_pod_scheduling_sli_duration_seconds_bucket[5m])) by (cluster, le))" "labels" (dict "fleet" $fleet "component" "scheduler"))
     (dict "record" "global_scheduler_schedule_failures_total" "expr" "sum(rate(scheduler_schedule_attempts_total{result=\"unschedulable\"}[5m])) by (cluster)" "labels" (dict "fleet" $fleet "component" "scheduler"))
   )
 ) }}

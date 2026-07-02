@@ -35,12 +35,15 @@ type Query struct {
 
 const namespaceWorkspaceLabels = `max by (cluster, namespace, label_kubesphere_io_workspace) (kube_namespace_labels{label_kubesphere_io_workspace!=""})`
 
-// nodeRoleMap derives a node_role label for every node.
-// All explicit kube_node_role values are preserved, so a node with multiple
-// roles (e.g. control-plane and worker) produces one series per role.
-// Nodes without any role label default to worker.
+// nodeRoleMap derives one stable node_role label for every node. Kubernetes
+// nodes may have multiple role labels, so the query applies an explicit
+// priority to keep joins unique per cluster/node.
 const nodeRoleMap = `(
-  max by (cluster, node, node_role) (label_replace(kube_node_role, "node_role", "$1", "role", "(.+)"))
+  label_replace(max by (cluster, node) (kube_node_role{role=~"control-plane|master"}), "node_role", "control-plane", "", "")
+  or
+  label_replace(max by (cluster, node) (kube_node_role{role="compute"}) unless on (cluster, node) max by (cluster, node) (kube_node_role{role=~"control-plane|master"}), "node_role", "compute", "", "")
+  or
+  label_replace(max by (cluster, node) (kube_node_role{role!~"control-plane|master|compute"}) unless on (cluster, node) max by (cluster, node) (kube_node_role{role=~"control-plane|master|compute"}), "node_role", "worker", "", "")
   or
   label_replace(max by (cluster, node) (kube_node_info) unless on (cluster, node) max by (cluster, node) (kube_node_role), "node_role", "worker", "", "")
 )`
@@ -107,12 +110,12 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_etcd_up", Expr: "up{job=\"kube-etcd\"}", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_etcd_has_leader", Expr: "etcd_server_has_leader", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_etcd_backend_commit_duration_seconds_p99", Expr: "histogram_quantile(0.99, sum(rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])) by (cluster, le))", RequiredLabels: []string{"fleet", "cluster", "component"}},
-				{Name: "global_etcd_request_failures_total", Expr: "sum(rate(etcd_request_failures_total[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
+				{Name: "global_etcd_request_failures_total", Expr: "sum(rate(etcd_server_proposals_failed_total[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_apiserver_request_qps", Expr: "sum(rate(apiserver_request_total[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_apiserver_request_duration_seconds_p99", Expr: "histogram_quantile(0.99, sum(rate(apiserver_request_duration_seconds_bucket[5m])) by (cluster, le))", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_apiserver_request_errors_total", Expr: "sum(rate(apiserver_request_total{code=~\"5..\"}[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_scheduler_schedule_attempts_total", Expr: "sum(rate(scheduler_schedule_attempts_total[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
-				{Name: "global_scheduler_e2e_scheduling_duration_seconds_p99", Expr: "histogram_quantile(0.99, sum(rate(scheduler_e2e_scheduling_duration_seconds_bucket[5m])) by (cluster, le))", RequiredLabels: []string{"fleet", "cluster", "component"}},
+				{Name: "global_scheduler_e2e_scheduling_duration_seconds_p99", Expr: "histogram_quantile(0.99, sum(rate(scheduler_pod_scheduling_sli_duration_seconds_bucket[5m])) by (cluster, le))", RequiredLabels: []string{"fleet", "cluster", "component"}},
 				{Name: "global_scheduler_schedule_failures_total", Expr: "sum(rate(scheduler_schedule_attempts_total{result=\"unschedulable\"}[5m])) by (cluster)", RequiredLabels: []string{"fleet", "cluster", "component"}},
 			},
 		},

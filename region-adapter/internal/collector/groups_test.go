@@ -177,9 +177,28 @@ func TestDefaultMetricGroups_NodeUsageNormalizesInstanceToNode(t *testing.T) {
 		assert.Contains(t, required[name], "node_role", "%s should require node_role", name)
 	}
 
-	// nodeRoleMap should preserve all explicit kube_node_role values rather
-	// than collapsing them to a single control-plane/worker decision.
-	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `label_replace(kube_node_role, "node_role", "$1", "role", "(.+)")`)
+	// nodeRoleMap must produce one role per cluster/node so group_left joins
+	// do not fail on single-node clusters that are both control-plane and worker.
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `role=~"control-plane|master"`)
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `role="compute"`)
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `role!~"control-plane|master|compute"`)
+	assert.Contains(t, exprs["global_node_cpu_usage_cores"], `unless on (cluster, node)`)
+	assert.NotContains(t, exprs["global_node_cpu_usage_cores"], `max by (cluster, node, node_role) (label_replace(kube_node_role`)
+}
+
+func TestDefaultMetricGroups_UsesCurrentControlPlaneSourceMetrics(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"control_plane"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+	}
+
+	assert.Contains(t, exprs["global_etcd_request_failures_total"], "etcd_server_proposals_failed_total")
+	assert.NotContains(t, exprs["global_etcd_request_failures_total"], "etcd_request_failures_total")
+	assert.Contains(t, exprs["global_scheduler_e2e_scheduling_duration_seconds_p99"], "scheduler_pod_scheduling_sli_duration_seconds_bucket")
+	assert.NotContains(t, exprs["global_scheduler_e2e_scheduling_duration_seconds_p99"], "scheduler_e2e_scheduling_duration_seconds_bucket")
 }
 
 func TestDefaultMetricGroups_DeduplicatesNamespaceWorkspaceLabels(t *testing.T) {
