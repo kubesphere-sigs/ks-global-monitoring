@@ -61,10 +61,10 @@ func NewClient(cfg *config.Config) (Client, error) {
 
 // apiResponse is the top-level JSON envelope returned by Prometheus.
 type apiResponse struct {
-	Status string   `json:"status"`
-	Data   apiData  `json:"data"`
-	Error  string   `json:"error,omitempty"`
-	Errors []string `json:"errors,omitempty"`
+	Status string          `json:"status"`
+	Data   json.RawMessage `json:"data"`
+	Error  string          `json:"error,omitempty"`
+	Errors []string        `json:"errors,omitempty"`
 }
 
 type apiData struct {
@@ -188,12 +188,16 @@ func (c *client) InstantQueryAt(ctx context.Context, expr string, ts time.Time) 
 		return nil, err
 	}
 
-	if apiResp.Data.ResultType != "vector" {
-		return nil, fmt.Errorf("prometheus client: expected vector result, got %q", apiResp.Data.ResultType)
+	var data apiData
+	if err := json.Unmarshal(apiResp.Data, &data); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal query data: %w", err)
+	}
+	if data.ResultType != "vector" {
+		return nil, fmt.Errorf("prometheus client: expected vector result, got %q", data.ResultType)
 	}
 
 	var raw []apiVectorResult
-	if err := json.Unmarshal(apiResp.Data.Result, &raw); err != nil {
+	if err := json.Unmarshal(data.Result, &raw); err != nil {
 		return nil, fmt.Errorf("prometheus client: unmarshal vector: %w", err)
 	}
 
@@ -232,12 +236,16 @@ func (c *client) RangeQuery(ctx context.Context, expr string, start, end time.Ti
 		return nil, err
 	}
 
-	if apiResp.Data.ResultType != "matrix" {
-		return nil, fmt.Errorf("prometheus client: expected matrix result, got %q", apiResp.Data.ResultType)
+	var data apiData
+	if err := json.Unmarshal(apiResp.Data, &data); err != nil {
+		return nil, fmt.Errorf("prometheus client: unmarshal query range data: %w", err)
+	}
+	if data.ResultType != "matrix" {
+		return nil, fmt.Errorf("prometheus client: expected matrix result, got %q", data.ResultType)
 	}
 
 	var raw []apiMatrixResult
-	if err := json.Unmarshal(apiResp.Data.Result, &raw); err != nil {
+	if err := json.Unmarshal(data.Result, &raw); err != nil {
 		return nil, fmt.Errorf("prometheus client: unmarshal matrix: %w", err)
 	}
 
@@ -278,7 +286,7 @@ func (c *client) LabelValues(ctx context.Context, label string, matches []string
 	}
 
 	var values []string
-	if err := json.Unmarshal(apiResp.Data.Result, &values); err != nil {
+	if err := json.Unmarshal(apiResp.Data, &values); err != nil {
 		return nil, fmt.Errorf("prometheus client: unmarshal label values: %w", err)
 	}
 	return values, nil
@@ -299,7 +307,7 @@ func (c *client) Series(ctx context.Context, matches []string, start, end time.T
 	}
 
 	var values []map[string]string
-	if err := json.Unmarshal(apiResp.Data.Result, &values); err != nil {
+	if err := json.Unmarshal(apiResp.Data, &values); err != nil {
 		return nil, fmt.Errorf("prometheus client: unmarshal series: %w", err)
 	}
 	for i := range values {

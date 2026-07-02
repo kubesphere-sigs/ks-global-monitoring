@@ -113,7 +113,7 @@ func TestClient_RangeQuery(t *testing.T) {
 }
 
 func TestClient_LabelValues(t *testing.T) {
-	body := `{"status":"success","data":{"result":["host","member-a"]}}`
+	body := `{"status":"success","data":["host","member-a"]}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "/api/v1/label/cluster/values", r.URL.Path)
 		require.Equal(t, []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, r.URL.Query()["match[]"])
@@ -131,7 +131,7 @@ func TestClient_LabelValues(t *testing.T) {
 }
 
 func TestClient_Series(t *testing.T) {
-	body := `{"status":"success","data":{"result":[{"__name__":"global_cluster_cpu_usage_cores","fleet":"fleet-a","cluster":"host"}]}}`
+	body := `{"status":"success","data":[{"__name__":"global_cluster_cpu_usage_cores","fleet":"fleet-a","cluster":"host"}]}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "/api/v1/series", r.URL.Path)
 		require.Equal(t, []string{`global_cluster_cpu_usage_cores{fleet="fleet-a"}`}, r.URL.Query()["match[]"])
