@@ -1174,9 +1174,18 @@
           "Namespaces"
         ],
         "summary": "List Namespaces",
-        "description": "Lists namespace usage summaries grouped by fleet, workspace, and namespace.",
+        "description": "Lists namespace usage summaries grouped by fleet, workspace, cluster, and namespace. This compatibility endpoint supports the same sort metric names as `/namespace_metrics` for project table fallback.",
         "operationId": "listNamespaces",
         "parameters": [
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Comma-separated Region selector. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
           {
             "name": "fleets",
             "in": "query",
@@ -1205,6 +1214,15 @@
             "example": "kube-system,ns-a"
           },
           {
+            "name": "page",
+            "in": "query",
+            "description": "Page number. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
             "name": "limit",
             "in": "query",
             "description": "Maximum number of items to return. Defaults to 10.",
@@ -1212,6 +1230,24 @@
               "type": "integer"
             },
             "example": 10
+          },
+          {
+            "name": "sort_metric",
+            "in": "query",
+            "description": "Metric name used for sorting. Namespace fallback supports `/namespace_metrics` names such as `namespace_cpu_used_cores` and `namespace_cpu_requests_usage_percent`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "namespace_cpu_used_cores"
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "description": "Sort order: `asc` or `desc`. Defaults to `desc`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "desc"
           }
         ],
         "responses": {
@@ -1228,9 +1264,11 @@
                       "cluster": "host",
                       "cpuLimitsCores": 1,
                       "cpuRequestsCores": 0.5,
+                      "cpuUsedCores": 0.4323,
                       "fleet": "fleet-28",
                       "memoryLimitsBytes": 1073741824,
                       "memoryRequestsBytes": 536870912,
+                      "memoryUsedBytes": 123456789,
                       "namespace": "kube-system",
                       "podTotal": 10,
                       "pvcRequestedBytes": 4294967296,
@@ -1238,8 +1276,10 @@
                       "workspace": "system-workspace"
                     }
                   ],
+                  "page": 1,
                   "status": "healthy",
-                  "total": 10
+                  "total": 10,
+                  "total_page": 1
                 }
               }
             }
@@ -1981,7 +2021,7 @@
           "Rankings"
         ],
         "summary": "Rankings",
-        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
+        "description": "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values include absolute usage (`cpu`, `memory`) and usage percentages such as `cpu_usage_percent` and `memory_usage_percent`.",
         "operationId": "rankings",
         "parameters": [
           {
@@ -1998,11 +2038,20 @@
             "name": "metric",
             "in": "query",
             "required": true,
-            "description": "Ranking metric: `cpu` or `memory`.",
+            "description": "Ranking metric: `cpu`, `memory`, `cpu_usage_percent`, `memory_usage_percent`, or explicit request/limit percent variants where supported.",
             "schema": {
               "type": "string"
             },
-            "example": "cpu"
+            "example": "cpu_usage_percent"
+          },
+          {
+            "name": "regions",
+            "in": "query",
+            "description": "Optional Region selector list. Internally mapped to the existing `fleet` label.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
           },
           {
             "name": "fleets",
@@ -2036,17 +2085,17 @@
                     {
                       "fleet": "fleet-28",
                       "name": "host",
-                      "unit": "cores",
-                      "value": 0.4323
+                      "unit": "%",
+                      "value": 48.32
                     },
                     {
                       "fleet": "fleet-31",
                       "name": "host",
-                      "unit": "cores",
-                      "value": 0.4533
+                      "unit": "%",
+                      "value": 41.5
                     }
                   ],
-                  "metric": "cpu",
+                  "metric": "cpu_usage_percent",
                   "scope": "cluster",
                   "status": "healthy"
                 }
@@ -4493,6 +4542,11 @@
             },
             "type": "array"
           },
+          "page": {
+            "description": "Current page.",
+            "example": 1,
+            "type": "integer"
+          },
           "status": {
             "description": "Logical response status.",
             "example": "healthy",
@@ -4501,6 +4555,11 @@
           "total": {
             "description": "Total item count.",
             "example": 3,
+            "type": "integer"
+          },
+          "total_page": {
+            "description": "Total pages.",
+            "example": 1,
             "type": "integer"
           },
           "updatedAt": {

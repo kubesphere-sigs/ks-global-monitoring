@@ -51,6 +51,11 @@ stable resource-level metrics endpoints plus named metric selection. New
 monitoring panels should be added by registering metrics in the server-side
 template registry, not by adding a page-specific route.
 
+Current page work should treat these resource metrics APIs as the primary
+integration path. Compatibility page APIs remain available as fallback/BFF
+routes, but they should preserve the same metric semantics as the resource
+metrics APIs.
+
 Core routes:
 
 - `GET /region_metrics`
@@ -152,6 +157,11 @@ Typical use:
 
 - `/cluster_metrics?regions=r1,r2&metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes`
 - `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&sort_metric=cluster_cpu_usage_cores&limit=5`
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent&limit=5`
+
+Cluster metric templates include absolute usage, requests, limits, capacity,
+and usage percentage fields for CPU, memory, disk, and pod capacity where the
+required denominator is available in Global Prometheus.
 
 `GET /workspace_metrics`
 
@@ -161,6 +171,11 @@ Typical use:
 
 - `/workspace_metrics?workspaces=system-workspace&metrics_filter=workspace_.*`
 
+Workspace metric templates include CPU/memory used, requests, limits, PVC
+requested/used, object totals, pod phase, and request/limit usage percentages.
+Workspace percentage metrics use workspace requests or limits as the
+denominator, not hard quota.
+
 `GET /namespace_metrics`
 
 Returns named namespace metrics grouped by `fleet + cluster + workspace + namespace`.
@@ -168,6 +183,12 @@ Returns named namespace metrics grouped by `fleet + cluster + workspace + namesp
 Typical use:
 
 - `/namespace_metrics?regions=r1&workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_memory_used_bytes`
+- `/namespace_metrics?workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_usage_percent&sort_metric=namespace_cpu_requests_usage_percent&page=1&limit=10`
+
+Namespace metric templates include namespace identity, CPU/memory used,
+requests, limits, PVC requested/used, pod/workload totals, pod phase, and
+request/limit usage percentages. Namespace ingress and egress traffic remain
+unsupported until a stable Region-side namespace traffic source exists.
 
 `GET /node_metrics`
 
@@ -195,6 +216,10 @@ raw pod or container time series.
 Typical use:
 
 - `/workload_metrics?workload_kind=deployment&metrics_filter=deployment_info`
+- `/workload_metrics?workload_kind=pod`
+
+For `workload_kind=pod`, the default metric selection includes `pod_info`,
+`pod_phase`, `pod_qos_class`, and `pod_restart_count`.
 
 ### 5.1 Overview
 
@@ -295,16 +320,24 @@ Replacement using core APIs:
 Required parameters:
 
 - `scope=cluster|workspace|namespace`
-- `metric=cpu|memory`
+- `metric=cpu|memory|cpu_usage_percent|memory_usage_percent`
 
 Optional parameters:
 
-- `fleets`
+- `regions` or backward-compatible `fleets`
 - `limit`
+
+Compatibility ranking keeps `cpu` and `memory` as absolute usage metrics.
+Usage-percent ranking is explicit. Cluster usage-percent metrics use capacity
+as the denominator. Workspace and namespace usage-percent metrics use requests
+as the default denominator; explicit request/limit variants such as
+`cpu_requests_usage_percent`, `cpu_limits_usage_percent`,
+`memory_requests_usage_percent`, and `memory_limits_usage_percent` are also
+supported.
 
 Replacement using core APIs:
 
-- `/cluster_metrics?metrics_filter=cluster_cpu_usage_cores&sort_metric=cluster_cpu_usage_cores&limit=10`
+- `/cluster_metrics?metrics_filter=cluster_cpu_usage_percent&sort_metric=cluster_cpu_usage_percent&limit=10`
 - `/workspace_metrics?metrics_filter=workspace_memory_used_bytes&sort_metric=workspace_memory_used_bytes&limit=10`
 - `/namespace_metrics?metrics_filter=namespace_cpu_used_cores&sort_metric=namespace_cpu_used_cores&limit=10`
 
@@ -364,17 +397,21 @@ Returns namespace usage summaries grouped by:
 Typical use:
 
 - `/namespaces?fleets=f1`
+- `/namespaces?regions=r1`
 - `/namespaces?fleets=f1&workspaces=ws1`
 - `/namespaces?fleets=f1&workspaces=ws1&namespaces=ns1,ns2`
+- `/namespaces?workspaces=ws1&sort_metric=namespace_cpu_used_cores&sort_type=desc&page=1&limit=10`
 
 Replacement using core APIs:
 
 - `/namespace_metrics?metrics_filter=namespace_.*`
 
 Namespace summaries include CPU and memory usage, requests, and limits, plus
-PVC requested/used bytes. Namespace ingress and egress traffic are not part of
-phase 1 because the current Region query layer does not provide a stable
-namespace-level traffic source.
+PVC requested/used bytes. The compatibility endpoint supports sorting by the
+same namespace metric names used by `/namespace_metrics`, including computed
+request/limit usage percentage fields. Namespace ingress and egress traffic are
+not part of phase 1 because the current Region query layer does not provide a
+stable namespace-level traffic source.
 
 ### 5.10 Resource Lists
 
@@ -390,7 +427,7 @@ These endpoints support multi-fleet queries but do not merge different source ob
 
 Replacement using core APIs:
 
-- `/workload_metrics?metrics_filter=pod_info|pod_phase`
+- `/workload_metrics?metrics_filter=pod_info|pod_phase|pod_qos_class|pod_restart_count`
 - `/workload_metrics?metrics_filter=deployment_info`
 - `/workload_metrics?metrics_filter=statefulset_info`
 - `/workload_metrics?metrics_filter=daemonset_info`

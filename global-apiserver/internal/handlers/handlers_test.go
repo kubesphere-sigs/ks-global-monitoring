@@ -212,6 +212,31 @@ func TestRankings_AggregatesWorkspacesBeforeSorting(t *testing.T) {
 	assert.Equal(t, []string{`sum by (fleet,workspace) (global_workspace_memory_used_bytes{fleet="fleet-a"})`}, mock.InstantCalls)
 }
 
+func TestRankings_SupportsUsagePercent(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`(sum by (fleet,cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet,cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 40},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2"}, Value: 70},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/rankings?metric=cpu_usage_percent&scope=cluster&regions=fleet-a&limit=1", nil)
+	rec := httptest.NewRecorder()
+
+	h.Rankings(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp RankingsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 1)
+	assert.Equal(t, "c2", resp.Items[0].Name)
+	assert.Equal(t, 70.0, resp.Items[0].Value)
+	assert.Equal(t, "%", resp.Items[0].Unit)
+	assert.Equal(t, []string{`(sum by (fleet,cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet,cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`}, mock.InstantCalls)
+}
+
 func TestMonitoringStatus_ReturnsAllFleets(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{

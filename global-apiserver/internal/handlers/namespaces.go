@@ -33,8 +33,10 @@ type NamespaceItem struct {
 // ListNamespacesResponse is the response for /namespaces.
 type ListNamespacesResponse struct {
 	response.Base
-	Items []NamespaceItem `json:"items"`
-	Total int             `json:"total"`
+	Items      []NamespaceItem `json:"items"`
+	Total      int             `json:"total"`
+	Page       int             `json:"page,omitempty"`
+	TotalPages int             `json:"total_page,omitempty"`
 }
 
 // ListNamespaces returns namespace summaries grouped by fleet/workspace/namespace.
@@ -43,6 +45,12 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	base := response.OKBase()
 	params := parseParams(r)
 	selector := selectorFromParams(params)
+	page := parseLimit(r.URL.Query().Get("page"), 1)
+	sortMetric := r.URL.Query().Get("sort_metric")
+	sortType := r.URL.Query().Get("sort_type")
+	if sortType != "asc" {
+		sortType = "desc"
+	}
 
 	items := make(map[string]*NamespaceItem)
 	var lastErr error
@@ -139,20 +147,18 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	for _, item := range items {
 		result = append(result, *item)
 	}
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Fleet != result[j].Fleet {
-			return result[i].Fleet < result[j].Fleet
+	sortNamespaceItems(result, sortMetric, sortType)
+	total := len(result)
+	if params.limit > 0 {
+		start := (page - 1) * params.limit
+		if start > len(result) {
+			start = len(result)
 		}
-		if result[i].Workspace != result[j].Workspace {
-			return result[i].Workspace < result[j].Workspace
+		end := start + params.limit
+		if end > len(result) {
+			end = len(result)
 		}
-		if result[i].Cluster != result[j].Cluster {
-			return result[i].Cluster < result[j].Cluster
-		}
-		return result[i].Namespace < result[j].Namespace
-	})
-	if params.limit > 0 && len(result) > params.limit {
-		result = result[:params.limit]
+		result = result[start:end]
 	}
 
 	if lastErr != nil {
@@ -161,9 +167,82 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.JSON(w, http.StatusOK, ListNamespacesResponse{
-		Base:  base,
-		Items: result,
-		Total: len(items),
+		Base:       base,
+		Items:      result,
+		Total:      total,
+		Page:       page,
+		TotalPages: pageCount(total, params.limit),
+	})
+}
+
+func sortNamespaceItems(items []NamespaceItem, sortMetric, sortType string) {
+	value := func(item NamespaceItem) float64 {
+		switch sortMetric {
+		case "namespace_cpu_used_cores":
+			return item.CPUUsedCores
+		case "namespace_cpu_requests_cores":
+			return item.CPURequestsCores
+		case "namespace_cpu_limits_cores":
+			return item.CPULimitsCores
+		case "namespace_cpu_requests_usage_percent":
+			return percent(item.CPUUsedCores, item.CPURequestsCores)
+		case "namespace_cpu_limits_usage_percent":
+			return percent(item.CPUUsedCores, item.CPULimitsCores)
+		case "namespace_memory_used_bytes":
+			return item.MemoryUsedBytes
+		case "namespace_memory_requests_bytes":
+			return item.MemoryRequestsBytes
+		case "namespace_memory_limits_bytes":
+			return item.MemoryLimitsBytes
+		case "namespace_memory_requests_usage_percent":
+			return percent(item.MemoryUsedBytes, item.MemoryRequestsBytes)
+		case "namespace_memory_limits_usage_percent":
+			return percent(item.MemoryUsedBytes, item.MemoryLimitsBytes)
+		case "namespace_storage_used_bytes":
+			return item.StorageUsedBytes
+		case "namespace_pvc_requested_bytes":
+			return item.PVCRequestedBytes
+		case "namespace_pvc_used_bytes":
+			return item.PVCUsedBytes
+		case "namespace_pvc_requested_usage_percent":
+			return percent(item.PVCUsedBytes, item.PVCRequestedBytes)
+		case "namespace_pod_total":
+			return item.PodTotal
+		case "namespace_running_pod_total":
+			return item.RunningPodTotal
+		case "namespace_workload_total":
+			return item.WorkloadTotal
+		default:
+			return 0
+		}
+	}
+
+	lessByName := func(i, j int) bool {
+		if items[i].Fleet != items[j].Fleet {
+			return items[i].Fleet < items[j].Fleet
+		}
+		if items[i].Workspace != items[j].Workspace {
+			return items[i].Workspace < items[j].Workspace
+		}
+		if items[i].Cluster != items[j].Cluster {
+			return items[i].Cluster < items[j].Cluster
+		}
+		return items[i].Namespace < items[j].Namespace
+	}
+
+	sort.SliceStable(items, func(i, j int) bool {
+		if sortMetric == "" {
+			return lessByName(i, j)
+		}
+		iv := value(items[i])
+		jv := value(items[j])
+		if iv == jv {
+			return lessByName(i, j)
+		}
+		if sortType == "asc" {
+			return iv < jv
+		}
+		return iv > jv
 	})
 }
 

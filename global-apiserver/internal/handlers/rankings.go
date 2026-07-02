@@ -37,7 +37,7 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var promExpr string
+	var expr string
 	var nameKey string
 	var unit string
 	var groupLabels string
@@ -45,56 +45,80 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 	switch scope {
 	case "cluster":
 		groupLabels = "fleet,cluster"
+		nameKey = "cluster"
 		switch metric {
 		case "cpu":
-			promExpr = "global_cluster_cpu_usage_cores"
-			nameKey = "cluster"
+			expr = rankedSumExpr(groupLabels, "global_cluster_cpu_usage_cores", params)
 			unit = "cores"
 		case "memory":
-			promExpr = "global_cluster_memory_usage_bytes"
-			nameKey = "cluster"
+			expr = rankedSumExpr(groupLabels, "global_cluster_memory_usage_bytes", params)
 			unit = "bytes"
+		case "cpu_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_cluster_cpu_usage_cores", "global_cluster_cpu_capacity_cores", params)
+			unit = "%"
+		case "memory_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_cluster_memory_usage_bytes", "global_cluster_memory_capacity_bytes", params)
+			unit = "%"
 		default:
-			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for cluster scope, use cpu or memory")
+			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for cluster scope")
 			return
 		}
 	case "workspace":
 		groupLabels = "fleet,workspace"
+		nameKey = "workspace"
 		switch metric {
 		case "cpu":
-			promExpr = "global_workspace_cpu_used_cores"
-			nameKey = "workspace"
+			expr = rankedSumExpr(groupLabels, "global_workspace_cpu_used_cores", params)
 			unit = "cores"
 		case "memory":
-			promExpr = "global_workspace_memory_used_bytes"
-			nameKey = "workspace"
+			expr = rankedSumExpr(groupLabels, "global_workspace_memory_used_bytes", params)
 			unit = "bytes"
+		case "cpu_usage_percent", "cpu_requests_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_workspace_cpu_used_cores", "global_workspace_cpu_requests_cores", params)
+			unit = "%"
+		case "cpu_limits_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_workspace_cpu_used_cores", "global_workspace_cpu_limits_cores", params)
+			unit = "%"
+		case "memory_usage_percent", "memory_requests_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_workspace_memory_used_bytes", "global_workspace_memory_requests_bytes", params)
+			unit = "%"
+		case "memory_limits_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_workspace_memory_used_bytes", "global_workspace_memory_limits_bytes", params)
+			unit = "%"
 		default:
-			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for workspace scope, use cpu or memory")
+			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for workspace scope")
 			return
 		}
 	case "namespace":
 		groupLabels = "fleet,workspace,namespace"
+		nameKey = "namespace"
 		switch metric {
 		case "cpu":
-			promExpr = "global_namespace_cpu_used_cores"
-			nameKey = "namespace"
+			expr = rankedSumExpr(groupLabels, "global_namespace_cpu_used_cores", params)
 			unit = "cores"
 		case "memory":
-			promExpr = "global_namespace_memory_used_bytes"
-			nameKey = "namespace"
+			expr = rankedSumExpr(groupLabels, "global_namespace_memory_used_bytes", params)
 			unit = "bytes"
+		case "cpu_usage_percent", "cpu_requests_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_namespace_cpu_used_cores", "global_namespace_cpu_requests_cores", params)
+			unit = "%"
+		case "cpu_limits_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_namespace_cpu_used_cores", "global_namespace_cpu_limits_cores", params)
+			unit = "%"
+		case "memory_usage_percent", "memory_requests_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_namespace_memory_used_bytes", "global_namespace_memory_requests_bytes", params)
+			unit = "%"
+		case "memory_limits_usage_percent":
+			expr = rankedPercentExpr(groupLabels, "global_namespace_memory_used_bytes", "global_namespace_memory_limits_bytes", params)
+			unit = "%"
 		default:
-			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for namespace scope, use cpu or memory")
+			errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported metric for namespace scope")
 			return
 		}
 	default:
 		errorResponse(w, http.StatusBadRequest, response.StatusHealthy, "unsupported scope, use cluster, workspace, or namespace")
 		return
 	}
-
-	m := selectorFromParams(params)
-	expr := fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, promExpr, matchers(m))
 
 	samples, err := h.instant(ctx, expr)
 	if err != nil {
@@ -129,4 +153,13 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 		Metric: metric,
 		Items:  items,
 	})
+}
+
+func rankedSumExpr(groupLabels, metric string, params queryParams) string {
+	return fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, metric, matchers(selectorFromParams(params)))
+}
+
+func rankedPercentExpr(groupLabels, numerator, denominator string, params queryParams) string {
+	m := matchers(selectorFromParams(params))
+	return fmt.Sprintf("(sum by (%s) (%s%s) / sum by (%s) (%s%s)) * 100", groupLabels, numerator, m, groupLabels, denominator, m)
 }

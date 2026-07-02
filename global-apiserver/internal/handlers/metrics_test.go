@@ -45,6 +45,63 @@ func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 50},
+			},
+			`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 75},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?regions=fleet-a&metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent", nil)
+	rec := httptest.NewRecorder()
+
+	h.ClusterMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, "cluster_cpu_usage_percent", resp.Results[0].MetricName)
+	assert.Equal(t, "50", resp.Results[0].Data.Result[0].Value[1])
+	assert.ElementsMatch(t, []string{
+		`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`,
+		`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})) * 100`,
+	}, mock.InstantCalls)
+}
+
+func TestNamespaceMetrics_SupportsProjectTablePercentSort(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a", "namespace": "ns-a"}, Value: 1},
+			},
+			`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a", "namespace": "ns-a"}, Value: 25},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/namespace_metrics?workspaces=ws-a&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_usage_percent&sort_metric=namespace_cpu_requests_usage_percent&page=1&limit=10", nil)
+	rec := httptest.NewRecorder()
+
+	h.NamespaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, 1, resp.TotalItems)
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"})`,
+		`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"})) * 100`,
+	}, mock.InstantCalls)
+}
+
 func TestWorkspaceMetrics_RangeQuery(t *testing.T) {
 	start := time.Unix(1000, 0)
 	end := time.Unix(1600, 0)
@@ -121,4 +178,36 @@ func TestTargetLabelValues(t *testing.T) {
 	assert.Equal(t, []string{"host", "member-a"}, resp.Data)
 	require.Len(t, mock.LabelValuesCalls, 1)
 	assert.Contains(t, mock.LabelValuesCalls[0], `global_cluster_cpu_usage_cores{fleet="fleet-a"}`)
+}
+
+func TestWorkloadMetrics_PodKindIncludesPhaseQOSAndRestarts(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`global_pod_info{workspace="ws-a"}`:          {{Metric: map[string]string{"pod": "pod-a"}, Value: 1}},
+			`global_pod_phase{workspace="ws-a"}`:         {{Metric: map[string]string{"pod": "pod-a", "phase": "Running"}, Value: 1}},
+			`global_pod_qos_class{workspace="ws-a"}`:     {{Metric: map[string]string{"pod": "pod-a", "qos_class": "Burstable"}, Value: 1}},
+			`global_pod_restart_count{workspace="ws-a"}`: {{Metric: map[string]string{"pod": "pod-a"}, Value: 2}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workload_metrics?workspaces=ws-a&workload_kind=pod", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkloadMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, []string{"pod_info", "pod_phase", "pod_qos_class", "pod_restart_count"}, []string{
+		resp.Results[0].MetricName,
+		resp.Results[1].MetricName,
+		resp.Results[2].MetricName,
+		resp.Results[3].MetricName,
+	})
+	assert.ElementsMatch(t, []string{
+		`global_pod_info{workspace="ws-a"}`,
+		`global_pod_phase{workspace="ws-a"}`,
+		`global_pod_qos_class{workspace="ws-a"}`,
+		`global_pod_restart_count{workspace="ws-a"}`,
+	}, mock.InstantCalls)
 }

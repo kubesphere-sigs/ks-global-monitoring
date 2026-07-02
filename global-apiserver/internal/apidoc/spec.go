@@ -398,10 +398,11 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/rankings", Tag: "Rankings", Summary: "Rankings", OperationID: "rankings",
-			Description: "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values are `cpu` and `memory`.",
+			Description: "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values include absolute usage (`cpu`, `memory`) and usage percentages such as `cpu_usage_percent` and `memory_usage_percent`.",
 			Parameters: []Parameter{
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
-				queryParam("metric", true, "Ranking metric: `cpu` or `memory`.", "string", "cpu"),
+				queryParam("metric", true, "Ranking metric: `cpu`, `memory`, `cpu_usage_percent`, `memory_usage_percent`, or explicit request/limit percent variants where supported.", "string", "cpu_usage_percent"),
+				queryParam("regions", false, "Optional Region selector list. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"),
 				queryParam("fleets", false, "Optional Fleet selector list.", "string", "fleet-28,fleet-31"),
 				queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 5),
 			},
@@ -431,8 +432,8 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/namespaces", Tag: "Namespaces", Summary: "List Namespaces", OperationID: "listNamespaces",
-			Description:     "Lists namespace usage summaries grouped by fleet, workspace, and namespace.",
-			Parameters:      selectorParams("fleets", "workspaces", "namespaces", "limit"),
+			Description:     "Lists namespace usage summaries grouped by fleet, workspace, cluster, and namespace. This compatibility endpoint supports the same sort metric names as `/namespace_metrics` for project table fallback.",
+			Parameters:      selectorParams("regions", "fleets", "workspaces", "namespaces", "page", "limit", "sort_metric", "sort_type"),
 			ResponseSchema:  "ListNamespacesResponse",
 			ResponseDesc:    "Namespace list.",
 			ResponseExample: listNamespacesExample(),
@@ -945,7 +946,7 @@ func schemaComponents() map[string]any {
 			"workloadTotal": numSchema("Workload count.", 5),
 			"updatedAt":     intSchema("Response timestamp.", 1782098089),
 		}, "fleet", "workspace", "namespace"),
-		"ListNamespacesResponse": listResponseWithTotal("NamespaceItem"),
+		"ListNamespacesResponse": listResponseWithTotalAndPaging("NamespaceItem"),
 		"PodItem": obj(map[string]any{
 			"pod":          strSchema("Pod name.", "kube-apiserver-i-bthds8e2"),
 			"namespace":    strSchema("Namespace name.", "kube-system"),
@@ -1028,6 +1029,17 @@ func listResponseWithTotal(itemSchema string) map[string]any {
 		"updatedAt": intSchema("Response timestamp.", 1782098089),
 		"items":     arraySchema(ref("#/components/schemas/" + itemSchema)),
 		"total":     intSchema("Total item count.", 3),
+	}, "status", "items", "total")
+}
+
+func listResponseWithTotalAndPaging(itemSchema string) map[string]any {
+	return obj(map[string]any{
+		"status":     strSchema("Logical response status.", "healthy"),
+		"updatedAt":  intSchema("Response timestamp.", 1782098089),
+		"items":      arraySchema(ref("#/components/schemas/" + itemSchema)),
+		"total":      intSchema("Total item count.", 3),
+		"page":       intSchema("Current page.", 1),
+		"total_page": intSchema("Total pages.", 1),
 	}, "status", "items", "total")
 }
 
@@ -1144,6 +1156,8 @@ func selectorParams(names ...string) []Parameter {
 	params := make([]Parameter, 0, len(names))
 	for _, name := range names {
 		switch name {
+		case "regions":
+			params = append(params, queryParam("regions", false, "Comma-separated Region selector. Internally mapped to the existing `fleet` label.", "string", "fleet-28,fleet-31"))
 		case "fleets":
 			params = append(params, queryParam("fleets", false, "Comma-separated fleet selector.", "string", "fleet-28,fleet-31"))
 		case "workspaces":
@@ -1156,6 +1170,12 @@ func selectorParams(names ...string) []Parameter {
 			params = append(params, queryParam("nodes", false, "Comma-separated node selector.", "string", "i-bthds8e2,node-1"))
 		case "limit":
 			params = append(params, queryParam("limit", false, "Maximum number of items to return. Defaults to 10.", "integer", 10))
+		case "page":
+			params = append(params, queryParam("page", false, "Page number. Defaults to 1.", "integer", 1))
+		case "sort_metric":
+			params = append(params, queryParam("sort_metric", false, "Metric name used for sorting. Namespace fallback supports `/namespace_metrics` names such as `namespace_cpu_used_cores` and `namespace_cpu_requests_usage_percent`.", "string", "namespace_cpu_used_cores"))
+		case "sort_type":
+			params = append(params, queryParam("sort_type", false, "Sort order: `asc` or `desc`. Defaults to `desc`.", "string", "desc"))
 		}
 	}
 	return params
@@ -1487,10 +1507,10 @@ func rankingsExample() map[string]any {
 	return map[string]any{
 		"status": "healthy",
 		"scope":  "cluster",
-		"metric": "cpu",
+		"metric": "cpu_usage_percent",
 		"items": []map[string]any{
-			{"name": "host", "fleet": "fleet-28", "value": 0.4323, "unit": "cores"},
-			{"name": "host", "fleet": "fleet-31", "value": 0.4533, "unit": "cores"},
+			{"name": "host", "fleet": "fleet-28", "value": 48.32, "unit": "%"},
+			{"name": "host", "fleet": "fleet-31", "value": 41.5, "unit": "%"},
 		},
 	}
 }
@@ -1576,7 +1596,27 @@ func workspaceOverviewExample() map[string]any {
 }
 
 func listNamespacesExample() map[string]any {
-	return map[string]any{"status": "healthy", "total": 10, "items": []map[string]any{{"namespace": "kube-system", "workspace": "system-workspace", "cluster": "host", "fleet": "fleet-28", "cpuRequestsCores": 0.5, "cpuLimitsCores": 1, "memoryRequestsBytes": 536870912, "memoryLimitsBytes": 1073741824, "pvcRequestedBytes": 4294967296, "pvcUsedBytes": 2147483648, "podTotal": 10}}}
+	return map[string]any{
+		"status":     "healthy",
+		"total":      10,
+		"page":       1,
+		"total_page": 1,
+		"items": []map[string]any{{
+			"namespace":           "kube-system",
+			"workspace":           "system-workspace",
+			"cluster":             "host",
+			"fleet":               "fleet-28",
+			"cpuUsedCores":        0.4323,
+			"cpuRequestsCores":    0.5,
+			"cpuLimitsCores":      1,
+			"memoryUsedBytes":     123456789,
+			"memoryRequestsBytes": 536870912,
+			"memoryLimitsBytes":   1073741824,
+			"pvcRequestedBytes":   4294967296,
+			"pvcUsedBytes":        2147483648,
+			"podTotal":            10,
+		}},
+	}
 }
 
 func listPodsExample() map[string]any {

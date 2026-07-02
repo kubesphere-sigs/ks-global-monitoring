@@ -266,7 +266,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026page=1\u0026limit={{limit}}\u0026sort_metric=namespace_cpu_used_cores\u0026sort_type=desc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -277,6 +277,10 @@
                 "namespaces"
               ],
               "query": [
+                {
+                  "key": "regions",
+                  "value": "fleet-28,fleet-31"
+                },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
@@ -290,8 +294,20 @@
                   "value": "kube-system,ns-a"
                 },
                 {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
                   "key": "limit",
                   "value": "{{limit}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "namespace_cpu_used_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
                 }
               ]
             }
@@ -571,7 +587,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu_usage_percent\u0026regions=fleet-28,fleet-31\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -588,7 +604,11 @@
                 },
                 {
                   "key": "metric",
-                  "value": "cpu"
+                  "value": "cpu_usage_percent"
+                },
+                {
+                  "key": "regions",
+                  "value": "fleet-28,fleet-31"
                 },
                 {
                   "key": "fleets",
