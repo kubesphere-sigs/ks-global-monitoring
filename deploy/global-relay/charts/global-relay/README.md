@@ -72,3 +72,7 @@ helm install global-relay ./charts/global-relay \
 | `metrics.interval` | Runtime metrics scrape interval | `30s` |
 | `metrics.scrapeTimeout` | Runtime metrics scrape timeout | `10s` |
 | `metrics.additionalLabels` | Extra labels added to the `ServiceMonitor` | `{}` |
+
+Default rule groups include `alert_summary`, which records current Prometheus
+`ALERTS` counts by severity and alert state. It does not deliver alert rules,
+silences, notifications, or alert history.

@@ -335,6 +335,12 @@ func routeDocs() []routeDoc {
 			ResponseSchema: "MetricsResponse", ResponseDesc: "Named metrics query response.", ResponseExample: metricsResponseExample(),
 		},
 		{
+			Path: apiPrefix + "/alert_metrics", Tag: "ResourceMetrics", Summary: "Alert Metrics", OperationID: "alertMetrics",
+			Description:    "Queries current active alert count summaries from Global Prometheus. This endpoint covers alert classification counts only; it does not expose alert rules, silences, acknowledgements, notifications, or alert history.",
+			Parameters:     alertMetricsParams(),
+			ResponseSchema: "MetricsResponse", ResponseDesc: "Named alert metrics query response.", ResponseExample: alertMetricsResponseExample(),
+		},
+		{
 			Path: apiPrefix + "/targets/metadata", Tag: "ResourceMetrics", Summary: "Target Metadata", OperationID: "targetMetadata",
 			Description:    "Lists metric names visible in Global Prometheus for optional selectors.",
 			Parameters:     metadataParams(false),
@@ -1137,6 +1143,19 @@ func metricsParams() []Parameter {
 	}
 }
 
+func alertMetricsParams() []Parameter {
+	return []Parameter{
+		queryParam("fleets", false, "Comma-separated Fleet selector. `regions` remains accepted as a hidden backward-compatible alias.", "string", "fleet-28,fleet-31"),
+		queryParam("clusters", false, "Comma-separated cluster selector for cluster or namespace alert counts.", "string", "host,c1"),
+		queryParam("workspaces", false, "Comma-separated workspace selector for workspace or namespace alert counts.", "string", "system-workspace,ws-a"),
+		queryParam("namespaces", false, "Comma-separated namespace selector for namespace alert counts.", "string", "kube-system,ns-a"),
+		queryParam("severities", false, "Comma-separated alert severity label values. Values are preserved from source alerts and not mapped by the API server.", "string", "critical,warning"),
+		queryParam("alertstates", false, "Comma-separated Prometheus alert states, usually `pending` and `firing`.", "string", "firing,pending"),
+		queryParam("metrics_filter", false, "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `workspace_alert_total`, `namespace_alert_total`.", "string", "alert_total|cluster_alert_total"),
+		queryParam("time", false, "Instant query timestamp in Unix seconds. If omitted, the server queries the current time.", "integer", 1782098089),
+	}
+}
+
 func metadataParams(requireMetric bool) []Parameter {
 	return []Parameter{
 		queryParam("metric", requireMetric, "Metric name used as Prometheus match expression.", "string", "global_cluster_cpu_usage_cores"),
@@ -1391,6 +1410,28 @@ func metricsResponseExample() map[string]any {
 						{
 							"metric": map[string]any{"fleet": "fleet-28", "cluster": "host"},
 							"value":  []any{1782098089, "4.7"},
+						},
+					},
+				},
+			},
+		},
+		"total_item": 1,
+	}
+}
+
+func alertMetricsResponseExample() map[string]any {
+	return map[string]any{
+		"status":    "healthy",
+		"updatedAt": 1782098089,
+		"results": []map[string]any{
+			{
+				"metric_name": "alert_total",
+				"data": map[string]any{
+					"resultType": "vector",
+					"result": []map[string]any{
+						{
+							"metric": map[string]any{"fleet": "fleet-28", "severity": "critical", "alertstate": "firing"},
+							"value":  []any{1782098089, "2"},
 						},
 					},
 				},

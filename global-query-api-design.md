@@ -65,6 +65,7 @@ Core routes:
 - `GET /namespace_metrics`
 - `GET /workload_metrics`
 - `GET /component_metrics`
+- `GET /alert_metrics`
 
 Metadata routes:
 
@@ -83,6 +84,8 @@ Common resource metrics parameters:
 - `workload_kind` for narrowing `/workload_metrics` default metric selection; it
   is not injected as a Prometheus label matcher
 - `component=etcd|apiserver|scheduler` for `/component_metrics`
+- `severities` and `alertstates` for `/alert_metrics`; these map to
+  Prometheus `severity` and `alertstate` labels
 - `metrics_filter`
 - `time`
 - `start`
@@ -222,6 +225,29 @@ Typical use:
 
 For `workload_kind=pod`, the default metric selection includes `pod_info`,
 `pod_phase`, `pod_qos_class`, and `pod_restart_count`.
+
+`GET /alert_metrics`
+
+Returns current alert classification counts only. It does not expose alert
+rules, silences, acknowledgements, notifications, alert history, or full alert
+center workflows.
+
+Typical use:
+
+- `/alert_metrics?metrics_filter=alert_total`
+- `/alert_metrics?fleets=f1&severities=critical,warning&alertstates=firing&metrics_filter=cluster_alert_total`
+- `/alert_metrics?workspaces=ws1&metrics_filter=workspace_alert_total|namespace_alert_total`
+
+Alert metric templates include:
+
+- `alert_total`, grouped by `fleet + severity + alertstate`
+- `cluster_alert_total`, grouped by `fleet + cluster + severity + alertstate`
+- `workspace_alert_total`, grouped by `fleet + workspace + severity + alertstate`
+- `namespace_alert_total`, grouped by `fleet + cluster + workspace + namespace + severity + alertstate`
+
+`alertstate` preserves Prometheus alert state values such as `pending` and
+`firing`. `severity` preserves the source alert label value; the API server does
+not map it to product display names.
 
 ### 5.0.1 Target Metadata APIs
 

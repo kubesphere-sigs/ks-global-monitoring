@@ -48,6 +48,8 @@ var allowedLabels = map[string]bool{
 	"persistentvolumeclaim": true,
 	"service":               true,
 	"ingress":               true,
+	"severity":              true,
+	"alertstate":            true,
 }
 
 // high-cardinality labels that must never be exposed.

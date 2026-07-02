@@ -468,6 +468,36 @@ If "compute node" is later confirmed to refer to GPU or AI compute nodes, the ad
 - `global_compute_node_total`
 - `global_compute_node_ready_total`
 - `global_compute_gpu_total`
+
+### 16.6 Alert Summary Metrics
+
+Required only for current alert classification count views. These metrics are
+derived from Prometheus `ALERTS` and do not represent alert rules, silences,
+acknowledgements, notifications, or alert history.
+
+- `global_alert_total`
+- `global_cluster_alert_total`
+- `global_workspace_alert_total`
+- `global_namespace_alert_total`
+
+Minimum labels:
+
+- `fleet`
+- `severity`
+- `alertstate`
+
+Additional labels by scope:
+
+- `cluster` for cluster and namespace alert counts
+- `workspace` for workspace and namespace alert counts
+- `namespace` for namespace alert counts
+
+Rules:
+
+- only `ALERTS{alertstate=~"pending|firing"}` is counted
+- `severity` and `alertstate` values are preserved from the source alerts
+- workspace and namespace alert counts are emitted only when the source alert
+  already carries the required labels
 - `global_compute_gpu_allocatable`
 - `global_compute_gpu_used`
 
@@ -628,6 +658,7 @@ Do not expose:
 - full workload raw resource time series
 - business application custom metrics
 - logs, traces, and events as monitoring metrics
+- alert rules, silences, acknowledgements, notifications, or alert history
 - hard quota metrics in phase-1 monitoring implementation
 
 The resource listing group (`global_namespace_info`, `global_pod_info`, `global_pod_phase`,
@@ -637,6 +668,10 @@ The resource listing group (`global_namespace_info`, `global_pod_info`, `global_
 (value=1 or status-value) carrying identity and status labels, not raw resource time
 series. They enable Global namespace, pod, workload, and object-count views without
 exposing per-pod resource consumption.
+
+The alert summary group (`global_alert_total`, `global_cluster_alert_total`,
+`global_workspace_alert_total`, `global_namespace_alert_total`) is permitted.
+These metrics expose current low-cardinality alert counts only.
 
 ## 19. Phase-1 Implementation Sequence
 
@@ -671,6 +706,7 @@ All of the following must work in a running adapter instance:
 - [ ] Transformer normalizes labels correctly: injects `region` from config and drops high-cardinality labels
 - [ ] Exporter exposes `/metrics` with valid Prometheus exposition format and correct `global_*` metric names
 - [ ] Resource listing group produces `global_namespace_info`, `global_pod_info`, `global_pod_phase`, `global_pod_qos_class`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`, `global_daemonset_info`, `global_job_info`, `global_cronjob_info`, `global_pvc_info`, `global_service_info`, and `global_ingress_info` metrics with correct identity labels
+- [ ] Alert summary group produces `global_alert_total`, `global_cluster_alert_total`, `global_workspace_alert_total`, and `global_namespace_alert_total` metrics with `severity` and `alertstate` labels
 - [ ] Scheduler runs periodic collection cycles with single-flight protection (no overlapping cycles)
 - [ ] Self-metrics are present and semantically correct on `/metrics`
 - [ ] `/healthz` and `/readyz` endpoints respond with the correct HTTP status and body

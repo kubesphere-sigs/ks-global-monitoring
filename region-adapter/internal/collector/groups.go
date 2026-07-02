@@ -172,6 +172,15 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_ingress_info", Expr: "max by (cluster,namespace,ingress) (kube_ingress_info) * 0 + 1", RequiredLabels: []string{"fleet", "cluster", "namespace", "ingress"}},
 			},
 		},
+		{
+			Name: "alert_summary",
+			Queries: []Query{
+				{Name: "global_alert_total", Expr: "count by (severity, alertstate) (ALERTS{alertstate=~\"pending|firing\"})", RequiredLabels: []string{"fleet", "severity", "alertstate"}},
+				{Name: "global_cluster_alert_total", Expr: "count by (cluster, severity, alertstate) (ALERTS{alertstate=~\"pending|firing\"})", RequiredLabels: []string{"fleet", "cluster", "severity", "alertstate"}},
+				{Name: "global_workspace_alert_total", Expr: "count by (workspace, severity, alertstate) (ALERTS{workspace!=\"\",alertstate=~\"pending|firing\"})", RequiredLabels: []string{"fleet", "workspace", "severity", "alertstate"}},
+				{Name: "global_namespace_alert_total", Expr: "count by (cluster, workspace, namespace, severity, alertstate) (ALERTS{workspace!=\"\",namespace!=\"\",alertstate=~\"pending|firing\"})", RequiredLabels: []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate"}},
+			},
+		},
 	}
 }
 

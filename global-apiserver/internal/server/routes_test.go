@@ -32,6 +32,7 @@ func TestRoutes_Exist(t *testing.T) {
 		"/namespace_metrics",
 		"/workload_metrics",
 		"/component_metrics?component=etcd",
+		"/alert_metrics",
 		"/targets/metadata",
 		"/targets/labelvalues?label=fleet",
 		"/targets/labelsets?metric=global_cluster_cpu_usage_cores",

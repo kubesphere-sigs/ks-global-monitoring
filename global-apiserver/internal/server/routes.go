@@ -44,6 +44,7 @@ func (s *Server) registerRoutes() {
 		{"/namespace_metrics", h.NamespaceMetrics},
 		{"/workload_metrics", h.WorkloadMetrics},
 		{"/component_metrics", h.ComponentMetrics},
+		{"/alert_metrics", h.AlertMetrics},
 		{"/targets/metadata", h.TargetMetadata},
 		{"/targets/labelvalues", h.TargetLabelValues},
 		{"/targets/labelsets", h.TargetLabelSets},

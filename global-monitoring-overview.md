@@ -62,6 +62,7 @@ Included:
 - workspace or enterprise-space resource usage
 - namespace or project level resource usage summary
 - namespace, pod, and workload list views (identity and status info, not raw resource time series)
+- current alert classification count summaries for overview cards
 
 Excluded from phase-1 monitoring implementation:
 
@@ -155,7 +156,8 @@ Conclusion:
 ## 8. Non-Goals
 
 - no global raw metrics collection for all pods or containers
-- no global logs, traces, or alert center in phase 1
+- no global logs, traces, or alert center in phase 1; only current alert
+  classification count summaries are supported
 - no cross-region runtime orchestration
 - no replacement of Region-local KubeSphere monitoring pages
 - no attempt to rebuild Region-internal multi-cluster monitoring aggregation outside KubeSphere global monitoring in phase 1

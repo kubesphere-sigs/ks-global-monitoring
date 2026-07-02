@@ -205,6 +205,59 @@ func TestWorkloadMetrics_WorkloadKindNarrowsTemplatesWithoutLabelMatcher(t *test
 	assert.Equal(t, []string{`global_deployment_info{fleet="fleet-a"}`}, mock.InstantCalls)
 }
 
+func TestAlertMetrics_FiltersByAlertClassifiers(t *testing.T) {
+	expr := `sum by (fleet, cluster, severity, alertstate) (global_cluster_alert_total{alertstate="firing",cluster="host",fleet="fleet-a",severity=~"critical|warning"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "severity": "critical", "alertstate": "firing"}, Value: 2},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "severity": "warning", "alertstate": "firing"}, Value: 3},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?fleets=fleet-a&clusters=host&severities=warning,critical,warning&alertstates=firing&metrics_filter=cluster_alert_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.AlertMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "cluster_alert_total", resp.Results[0].MetricName)
+	assert.Equal(t, 2, resp.TotalItems)
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestAlertMetrics_DefaultsToAllAlertTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?fleets=fleet-a", nil)
+	rec := httptest.NewRecorder()
+
+	h.AlertMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, []string{"alert_total", "cluster_alert_total", "workspace_alert_total", "namespace_alert_total"}, []string{
+		resp.Results[0].MetricName,
+		resp.Results[1].MetricName,
+		resp.Results[2].MetricName,
+		resp.Results[3].MetricName,
+	})
+}
+
+func TestSelectorFromMetricsRequest_ParsesAlertClassifiers(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/alert_metrics?severities=warning,critical,warning&alertstates=firing,pending", nil)
+
+	selector := selectorFromMetricsRequest(req)
+
+	assert.Equal(t, []string{"critical", "warning"}, selector["severity"])
+	assert.Equal(t, []string{"firing", "pending"}, selector["alertstate"])
+}
+
 func TestTargetLabelValues(t *testing.T) {
 	mock := &prometheus.MockClient{LabelValuesResponse: []string{"host", "member-a"}}
 	h := New(testConfig(), mock)

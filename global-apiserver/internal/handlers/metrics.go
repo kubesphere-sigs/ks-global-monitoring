@@ -248,6 +248,16 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				},
 			},
 		},
+		"alert": {
+			Name:   "alert",
+			Labels: []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate"},
+			Templates: []metricTemplate{
+				{Name: "alert_total", Expr: `sum by (fleet, severity, alertstate) (global_alert_total$selector)`},
+				{Name: "cluster_alert_total", Expr: `sum by (fleet, cluster, severity, alertstate) (global_cluster_alert_total$selector)`},
+				{Name: "workspace_alert_total", Expr: `sum by (fleet, workspace, severity, alertstate) (global_workspace_alert_total$selector)`},
+				{Name: "namespace_alert_total", Expr: `sum by (fleet, cluster, workspace, namespace, severity, alertstate) (global_namespace_alert_total$selector)`},
+			},
+		},
 	}
 }
 
@@ -277,6 +287,10 @@ func (h *Handlers) WorkloadMetrics(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handlers) ComponentMetrics(w http.ResponseWriter, r *http.Request) {
 	h.handleResourceMetrics(w, r, "component")
+}
+
+func (h *Handlers) AlertMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "alert")
 }
 
 func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request, resource string) {
@@ -474,6 +488,12 @@ func selectorFromMetricsRequest(r *http.Request) map[string][]string {
 	}
 	if values := parseCSV(q.Get("workloads")); len(values) > 0 {
 		selector["workload"] = values
+	}
+	if values := parseCSV(q.Get("severities")); len(values) > 0 {
+		selector["severity"] = values
+	}
+	if values := parseCSV(q.Get("alertstates")); len(values) > 0 {
+		selector["alertstate"] = values
 	}
 	return selector
 }

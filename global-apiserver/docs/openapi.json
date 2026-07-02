@@ -54,6 +54,143 @@
     }
   ],
   "paths": {
+    "/kapis/global-monitoring.kubesphere.io/v1alpha1/alert_metrics": {
+      "get": {
+        "tags": [
+          "ResourceMetrics"
+        ],
+        "summary": "Alert Metrics",
+        "description": "Queries current active alert count summaries from Global Prometheus. This endpoint covers alert classification counts only; it does not expose alert rules, silences, acknowledgements, notifications, or alert history.",
+        "operationId": "alertMetrics",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated Fleet selector. `regions` remains accepted as a hidden backward-compatible alias.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector for cluster or namespace alert counts.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "workspaces",
+            "in": "query",
+            "description": "Comma-separated workspace selector for workspace or namespace alert counts.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "system-workspace,ws-a"
+          },
+          {
+            "name": "namespaces",
+            "in": "query",
+            "description": "Comma-separated namespace selector for namespace alert counts.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "kube-system,ns-a"
+          },
+          {
+            "name": "severities",
+            "in": "query",
+            "description": "Comma-separated alert severity label values. Values are preserved from source alerts and not mapped by the API server.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "critical,warning"
+          },
+          {
+            "name": "alertstates",
+            "in": "query",
+            "description": "Comma-separated Prometheus alert states, usually `pending` and `firing`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "firing,pending"
+          },
+          {
+            "name": "metrics_filter",
+            "in": "query",
+            "description": "Regular expression over alert metric names: `alert_total`, `cluster_alert_total`, `workspace_alert_total`, `namespace_alert_total`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "alert_total|cluster_alert_total"
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Instant query timestamp in Unix seconds. If omitted, the server queries the current time.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1782098089
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Named alert metrics query response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "data": {
+                        "result": [
+                          {
+                            "metric": {
+                              "alertstate": "firing",
+                              "fleet": "fleet-28",
+                              "severity": "critical"
+                            },
+                            "value": [
+                              1782098089,
+                              "2"
+                            ]
+                          }
+                        ],
+                        "resultType": "vector"
+                      },
+                      "metric_name": "alert_total"
+                    }
+                  ],
+                  "status": "healthy",
+                  "total_item": 1,
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Returned when required query parameters are missing or unsupported values are used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Base"
+                },
+                "example": {
+                  "message": "workspace query parameter is required",
+                  "status": "healthy",
+                  "updatedAt": 1782098089
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics": {
       "get": {
         "tags": [

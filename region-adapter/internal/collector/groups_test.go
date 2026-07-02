@@ -228,6 +228,23 @@ func TestDefaultMetricGroups_UsesContainerResourceMetrics(t *testing.T) {
 	}
 }
 
+func TestDefaultMetricGroups_IncludesAlertSummary(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"alert_summary"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	required := map[string][]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+		required[q.Name] = q.RequiredLabels
+	}
+
+	assert.Contains(t, exprs["global_alert_total"], "ALERTS")
+	assert.Contains(t, exprs["global_alert_total"], `alertstate=~"pending|firing"`)
+	assert.Equal(t, []string{"fleet", "severity", "alertstate"}, required["global_alert_total"])
+	assert.Equal(t, []string{"fleet", "cluster", "workspace", "namespace", "severity", "alertstate"}, required["global_namespace_alert_total"])
+}
+
 func TestNewGroupCollector_PartialFailureContinues(t *testing.T) {
 	c := &stubClient{failExpr: "up{job=\"kube-etcd\"}"}
 	xf := transformer.New("fleet-a")
