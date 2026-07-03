@@ -73,8 +73,9 @@ helm template global-relay charts/global-relay \
 - `resource_listing`：资源清单类指标（如不需要可关闭）
 - `alert_summary`：当前 `ALERTS` 告警样本副本（保留源告警标签，不包含告警规则、静默、通知或历史）
 
-`workspace_usage` 当前除 CPU / 内存 / 存储 / Pod / Namespace / 常驻工作负载
-摘要外，还会产出 workspace 级 ResourceQuota hard/used 摘要和对象总数：
+`workspace_usage` 当前除 CPU / 内存 / PVC / Pod / Namespace / 常驻工作负载
+摘要外，还会产出 workspace 级 ResourceQuota hard/used 摘要、Pod OOMKilled
+摘要和对象总数：
 
 - Deployment
 - StatefulSet
@@ -90,6 +91,7 @@ helm template global-relay charts/global-relay \
   - used = `kubelet_volume_stats_used_bytes`
   - requested = `kube_persistentvolumeclaim_resource_requests_storage_bytes`
 - `emptyDir`、`hostPath`、容器 writable layer 等临时或非 PVC 存储不纳入 PVC 统计；如需统计应新增独立的 `ephemeral_storage_*` 或 container filesystem 指标
+- 对象存储和独立文件存储当前不产出 workspace 指标；不能用 PVC 指标冒充对象存储或产品层文件存储
 - region / cluster 的磁盘字段采用 node filesystem 语义：
   - region disk = `global_fleet_disk_used_bytes` / `global_fleet_disk_capacity_bytes`
   - cluster disk = `global_cluster_disk_used_bytes` / `global_cluster_disk_capacity_bytes`

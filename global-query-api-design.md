@@ -63,6 +63,11 @@ example, all-Region CPU usage ratio is computed as
 not as an average of per-Region ratios. `*_percent` names are kept for
 compatibility with existing monitoring APIs, but their values use the existing
 monitoring convention of `0~1` ratios rather than `0~100` percentage points.
+Workspace-specific `platform_workspace_*` metrics are an exception to the
+single-value aggregate shape: they return one series per `fleet + workspace`
+after applying the selected `fleets`, `clusters`, and `workspaces` filters.
+This supports platform pages that use the platform metrics API but need
+workspace-grouped cards or tables.
 
 Core routes:
 
@@ -566,6 +571,22 @@ Typical use:
 Replacement using core APIs:
 
 - `/workspace_metrics?metrics_filter=workspace_.*`
+
+Platform metrics can also return workspace-grouped rows for pages that use the
+platform metrics API as their single integration path:
+
+- `/platform_metrics?metrics_filter=platform_workspace_.*`
+
+These workspace platform metrics cover CPU/memory used and limits, PVC
+used/requested, Fleet/cluster/route/PVC counts, and pod buckets for total,
+Running, Succeeded, Failed, Pending, Unknown, OOMKilled, restart count,
+Guaranteed, Burstable, and BestEffort. Most metrics are grouped by
+`fleet + workspace`; `platform_workspace_fleet_total` is grouped by `workspace`
+and counts distinct Fleets containing that workspace. `platform_workspace_pvc_limit`
+maps to PVC requested bytes. Object storage and independent file-storage metrics
+are intentionally not exposed until the Region source metrics provide a
+workspace-attributable signal; PVC metrics must not be used as product-level
+file storage.
 
 ### 5.9 Namespaces
 

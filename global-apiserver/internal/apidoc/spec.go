@@ -322,7 +322,7 @@ func routeDocs() []routeDoc {
 				"updatedAt": 1782098089,
 			},
 		},
-		metricsRoute("/platform_metrics", "platformMetrics", "Platform Metrics", "ResourceMetrics", "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, or namespaces. Percentage metrics are calculated from aggregated numerators and denominators."),
+		metricsRoute("/platform_metrics", "platformMetrics", "Platform Metrics", "ResourceMetrics", "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, or namespaces. Percentage metrics are calculated from aggregated numerators and denominators. Most `platform_workspace_*` metrics return vectors grouped by `fleet` and `workspace`; `platform_workspace_fleet_total` is grouped by `workspace` and counts distinct Fleets. Object storage and independent file-storage metrics are not exposed without workspace-attributable Region source metrics."),
 		metricsRoute("/region_metrics", "regionMetrics", "Fleet Metrics", "ResourceMetrics", "Queries Fleet-level summary metrics from Global Prometheus. Use `fleets` as the Fleet selector."),
 		metricsRoute("/cluster_metrics", "clusterMetrics", "Cluster Metrics", "ResourceMetrics", "Queries cluster-level summary metrics grouped by Fleet and cluster."),
 		metricsRoute("/node_metrics", "nodeMetrics", "Node Metrics", "ResourceMetrics", "Queries node-level summary metrics grouped by Fleet, cluster, and node."),

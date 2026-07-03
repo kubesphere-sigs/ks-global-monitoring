@@ -244,15 +244,38 @@ Common metrics:
 - `platform_workspace_total`
 - `platform_namespace_total`
 - `platform_workspace_cpu_used_cores`
+- `platform_workspace_cpu_usage` (alias of `platform_workspace_cpu_used_cores`)
 - `platform_workspace_cpu_requests_cores`
 - `platform_workspace_cpu_limits_cores`
+- `platform_workspace_cpu_limit` (alias of `platform_workspace_cpu_limits_cores`)
 - `platform_workspace_cpu_requests_usage_percent`
 - `platform_workspace_cpu_limits_usage_percent`
 - `platform_workspace_memory_used_bytes`
+- `platform_workspace_memory_usage` (alias of `platform_workspace_memory_used_bytes`)
 - `platform_workspace_memory_requests_bytes`
 - `platform_workspace_memory_limits_bytes`
+- `platform_workspace_memory_limit` (alias of `platform_workspace_memory_limits_bytes`)
 - `platform_workspace_memory_requests_usage_percent`
 - `platform_workspace_memory_limits_usage_percent`
+- `platform_workspace_pvc_used_bytes`
+- `platform_workspace_pvc_usage` (alias of `platform_workspace_pvc_used_bytes`)
+- `platform_workspace_pvc_requested_bytes`
+- `platform_workspace_pvc_limit` (alias of `platform_workspace_pvc_requested_bytes`)
+- `platform_workspace_fleet_total`
+- `platform_workspace_cluster_total`
+- `platform_workspace_route_total`
+- `platform_workspace_pvc_total`
+- `platform_workspace_pod_total`
+- `platform_workspace_pod_running`
+- `platform_workspace_pod_succeeded`
+- `platform_workspace_pod_failed`
+- `platform_workspace_pod_pending`
+- `platform_workspace_pod_unknown`
+- `platform_workspace_pod_oomkilled`
+- `platform_workspace_pod_restart`
+- `platform_workspace_pod_guaranteed`
+- `platform_workspace_pod_burstable`
+- `platform_workspace_pod_besteffort`
 - `platform_namespace_cpu_used_cores`
 - `platform_namespace_cpu_requests_cores`
 - `platform_namespace_cpu_limits_cores`
@@ -267,6 +290,16 @@ Common metrics:
 Use `platform_cpu_usage_percent` for the all-selected-scope CPU usage trend.
 The server calculates it as aggregated CPU usage divided by aggregated CPU
 capacity; do not average Region or cluster percentages in the frontend.
+
+Most `platform_workspace_*` metrics are grouped by `fleet + workspace`.
+`platform_workspace_fleet_total` is grouped by `workspace` and returns the
+number of Fleets containing that workspace. Selectors such as `fleets`,
+`clusters`, and `workspaces` filter the source series before grouping.
+`platform_workspace_pvc_limit` follows the current PVC contract and maps to PVC
+requested bytes; it is not a hard storage quota. Object storage and independent
+file-storage metrics are not exposed until Region source metrics provide a
+workspace-attributable signal. Do not treat PVC metrics as object storage or
+product-level file storage.
 
 Physical capacity metrics such as `platform_cpu_usage_percent` support all
 data, Fleet, and cluster selectors. Workspace and namespace selectors should

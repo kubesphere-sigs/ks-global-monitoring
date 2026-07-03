@@ -133,6 +133,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_workspace_pvc_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_persistentvolumeclaim_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace"}},
 				{Name: "global_workspace_resourcequota_hard", Expr: "max by (cluster, workspace, resource) (last_over_time(kubesphere_resourcequota_hard[24h]))", RequiredLabels: []string{"fleet", "cluster", "workspace", "resource"}},
 				{Name: "global_workspace_resourcequota_used", Expr: "max by (cluster, workspace, resource) (kubesphere_resourcequota_used)", RequiredLabels: []string{"fleet", "cluster", "workspace", "resource"}},
+				{Name: "global_workspace_pod_oomkilled_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (max by (cluster, namespace, pod) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"} == 1) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace"}},
 			},
 		},
 		{
@@ -158,7 +159,7 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_pod_info", Expr: "max by (cluster,namespace,pod,node) (kube_pod_info) * 0 + 1", RequiredLabels: []string{"fleet", "cluster", "namespace", "pod", "node"}},
 				{Name: "global_pod_phase", Expr: "max by (cluster,namespace,pod,phase) (kube_pod_status_phase == 1) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"fleet", "cluster", "workspace", "namespace", "pod", "phase"}},
 				{Name: "global_pod_qos_class", Expr: "max by (cluster,namespace,pod,qos_class) (kube_pod_status_qos_class == 1) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels, RequiredLabels: []string{"fleet", "cluster", "workspace", "namespace", "pod", "qos_class"}},
-				{Name: "global_pod_restart_count", Expr: "sum by (cluster,namespace,pod) (kube_pod_container_status_restarts_total)", RequiredLabels: []string{"fleet", "cluster", "namespace", "pod"}},
+				{Name: "global_pod_restart_count", Expr: "sum by (cluster, namespace, pod, label_kubesphere_io_workspace) (sum by (cluster,namespace,pod) (kube_pod_container_status_restarts_total) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace", "namespace", "pod"}},
 				{Name: "global_deployment_info", Expr: "max by (cluster,namespace,deployment) (kube_deployment_created) * 0 + 1", RequiredLabels: []string{"fleet", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_desired", Expr: "max by (cluster,namespace,deployment) (kube_deployment_spec_replicas)", RequiredLabels: []string{"fleet", "cluster", "namespace", "deployment"}},
 				{Name: "global_deployment_replicas_available", Expr: "max by (cluster,namespace,deployment) (kube_deployment_status_replicas_available)", RequiredLabels: []string{"fleet", "cluster", "namespace", "deployment"}},
@@ -258,7 +259,8 @@ func SelectGroups(available []MetricGroup, names []string) []MetricGroup {
 // deployment, statefulset, daemonset, job, cronjob, persistentvolumeclaim,
 // service, ingress, phase) are preserved so that Global list APIs can build
 // namespace, pod, workload, and resource-count views.
-// global_namespace_info, global_pod_phase, and global_pod_qos_class derive workspace from
+// global_namespace_info, global_pod_phase, global_pod_qos_class, and
+// global_pod_restart_count derive workspace from
 // kube_namespace_labels.
 func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group string) []model.MetricSample {
 	out := make([]model.MetricSample, 0, len(samples))
@@ -270,6 +272,9 @@ func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group 
 
 		labels := map[string]string{
 			"cluster": s.Labels["cluster"],
+		}
+		if resource := s.Labels["resource"]; resource != "" {
+			labels["resource"] = resource
 		}
 
 		switch group {
@@ -285,7 +290,7 @@ func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group 
 			}
 			// namespace_info, pod_phase, and pod_qos_class join with
 			// kube_namespace_labels, so they own the workspace dimension.
-			if strings.HasPrefix(name, "global_namespace_info") || name == "global_pod_phase" || name == "global_pod_qos_class" {
+			if strings.HasPrefix(name, "global_namespace_info") || name == "global_pod_phase" || name == "global_pod_qos_class" || name == "global_pod_restart_count" {
 				ws := s.Labels["label_kubesphere_io_workspace"]
 				if ws == "" {
 					ws = "unknown"
@@ -297,6 +302,9 @@ func rewriteWorkspaceNamespace(samples []model.MetricSample, name string, group 
 			fallthrough
 		default:
 			ws := s.Labels["label_kubesphere_io_workspace"]
+			if ws == "" {
+				ws = s.Labels["workspace"]
+			}
 			if ws == "" {
 				ws = "unknown"
 			}

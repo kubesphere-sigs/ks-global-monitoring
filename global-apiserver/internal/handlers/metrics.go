@@ -116,16 +116,33 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "platform_workload_total", Expr: `sum(global_cluster_workload_total$selector)`, RejectBusinessScope: true},
 				{Name: "platform_workspace_total", Expr: `count(count by (fleet, workspace) (global_namespace_info$selector))`},
 				{Name: "platform_namespace_total", Expr: `count(global_namespace_info$selector)`},
-				{Name: "platform_workspace_cpu_used_cores", Expr: `sum(global_workspace_cpu_used_cores$selector)`},
-				{Name: "platform_workspace_cpu_requests_cores", Expr: `sum(global_workspace_cpu_requests_cores$selector)`},
-				{Name: "platform_workspace_cpu_limits_cores", Expr: `sum(global_workspace_cpu_limits_cores$selector)`},
-				{Name: "platform_workspace_cpu_requests_usage_percent", Expr: `(sum(global_workspace_cpu_used_cores$selector) / sum(global_workspace_cpu_requests_cores$selector))`},
-				{Name: "platform_workspace_cpu_limits_usage_percent", Expr: `(sum(global_workspace_cpu_used_cores$selector) / sum(global_workspace_cpu_limits_cores$selector))`},
-				{Name: "platform_workspace_memory_used_bytes", Expr: `sum(global_workspace_memory_used_bytes$selector)`},
-				{Name: "platform_workspace_memory_requests_bytes", Expr: `sum(global_workspace_memory_requests_bytes$selector)`},
-				{Name: "platform_workspace_memory_limits_bytes", Expr: `sum(global_workspace_memory_limits_bytes$selector)`},
-				{Name: "platform_workspace_memory_requests_usage_percent", Expr: `(sum(global_workspace_memory_used_bytes$selector) / sum(global_workspace_memory_requests_bytes$selector))`},
-				{Name: "platform_workspace_memory_limits_usage_percent", Expr: `(sum(global_workspace_memory_used_bytes$selector) / sum(global_workspace_memory_limits_bytes$selector))`},
+				{Name: "platform_workspace_cpu_used_cores", Aliases: []string{"platform_workspace_cpu_usage"}, Expr: `sum by (fleet, workspace) (global_workspace_cpu_used_cores$selector)`},
+				{Name: "platform_workspace_cpu_requests_cores", Expr: `sum by (fleet, workspace) (global_workspace_cpu_requests_cores$selector)`},
+				{Name: "platform_workspace_cpu_limits_cores", Aliases: []string{"platform_workspace_cpu_limit"}, Expr: `sum by (fleet, workspace) (global_workspace_cpu_limits_cores$selector)`},
+				{Name: "platform_workspace_cpu_requests_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_cpu_used_cores$selector) / sum by (fleet, workspace) (global_workspace_cpu_requests_cores$selector))`},
+				{Name: "platform_workspace_cpu_limits_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_cpu_used_cores$selector) / sum by (fleet, workspace) (global_workspace_cpu_limits_cores$selector))`},
+				{Name: "platform_workspace_memory_used_bytes", Aliases: []string{"platform_workspace_memory_usage"}, Expr: `sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector)`},
+				{Name: "platform_workspace_memory_requests_bytes", Expr: `sum by (fleet, workspace) (global_workspace_memory_requests_bytes$selector)`},
+				{Name: "platform_workspace_memory_limits_bytes", Aliases: []string{"platform_workspace_memory_limit"}, Expr: `sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector)`},
+				{Name: "platform_workspace_memory_requests_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_memory_requests_bytes$selector))`},
+				{Name: "platform_workspace_memory_limits_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector))`},
+				{Name: "platform_workspace_pvc_used_bytes", Aliases: []string{"platform_workspace_pvc_usage"}, Expr: `sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector)`},
+				{Name: "platform_workspace_pvc_requested_bytes", Aliases: []string{"platform_workspace_pvc_limit"}, Expr: `sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)`},
+				{Name: "platform_workspace_fleet_total", Expr: `count by (workspace) (count by (fleet, workspace) (global_namespace_info$selector))`},
+				{Name: "platform_workspace_cluster_total", Expr: `count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info$selector))`},
+				{Name: "platform_workspace_route_total", Expr: `sum by (fleet, workspace) (global_workspace_ingress_total$selector)`},
+				{Name: "platform_workspace_pvc_total", Expr: `sum by (fleet, workspace) (global_workspace_pvc_total$selector)`},
+				{Name: "platform_workspace_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_pod_total$selector)`},
+				{Name: "platform_workspace_pod_running", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Running)`},
+				{Name: "platform_workspace_pod_succeeded", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Succeeded)`},
+				{Name: "platform_workspace_pod_failed", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Failed)`},
+				{Name: "platform_workspace_pod_pending", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Pending)`},
+				{Name: "platform_workspace_pod_unknown", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Unknown)`},
+				{Name: "platform_workspace_pod_oomkilled", Expr: `sum by (fleet, workspace) (global_workspace_pod_oomkilled_total$selector)`},
+				{Name: "platform_workspace_pod_restart", Expr: `sum by (fleet, workspace) (global_pod_restart_count$selector)`},
+				{Name: "platform_workspace_pod_guaranteed", Expr: `sum by (fleet, workspace) (global_pod_qos_class$selector_qos_class_Guaranteed)`},
+				{Name: "platform_workspace_pod_burstable", Expr: `sum by (fleet, workspace) (global_pod_qos_class$selector_qos_class_Burstable)`},
+				{Name: "platform_workspace_pod_besteffort", Expr: `sum by (fleet, workspace) (global_pod_qos_class$selector_qos_class_BestEffort)`},
 				{Name: "platform_namespace_cpu_used_cores", Expr: `sum(global_namespace_cpu_used_cores$selector)`},
 				{Name: "platform_namespace_cpu_requests_cores", Expr: `sum(global_namespace_cpu_requests_cores$selector)`},
 				{Name: "platform_namespace_cpu_limits_cores", Expr: `sum(global_namespace_cpu_limits_cores$selector)`},
@@ -383,7 +400,7 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 			results = append(results, result)
 			continue
 		}
-		expr := strings.ReplaceAll(tmpl.Expr, "$selector", matchers(q.selector))
+		expr := renderMetricTemplateExpr(tmpl.Expr, q.selector)
 		if q.isRange() {
 			series, err := h.client.RangeQuery(r.Context(), expr, q.start, q.end, q.step)
 			if err != nil {
@@ -430,6 +447,36 @@ func validateMetricTemplateSelector(tmpl metricTemplate, selector map[string][]s
 		message = "metric uses cluster physical capacity and does not support workspace or namespace selectors"
 	}
 	return errors.New(message)
+}
+
+func renderMetricTemplateExpr(expr string, selector map[string][]string) string {
+	replacements := map[string]map[string][]string{
+		"$selector_phase_Running":        {"phase": {"Running"}},
+		"$selector_phase_Succeeded":      {"phase": {"Succeeded"}},
+		"$selector_phase_Failed":         {"phase": {"Failed"}},
+		"$selector_phase_Pending":        {"phase": {"Pending"}},
+		"$selector_phase_Unknown":        {"phase": {"Unknown"}},
+		"$selector_qos_class_Guaranteed": {"qos_class": {"Guaranteed"}},
+		"$selector_qos_class_Burstable":  {"qos_class": {"Burstable"}},
+		"$selector_qos_class_BestEffort": {"qos_class": {"BestEffort"}},
+	}
+	for token, fixedLabels := range replacements {
+		if strings.Contains(expr, token) {
+			expr = strings.ReplaceAll(expr, token, matchers(mergeSelectorLabels(selector, fixedLabels)))
+		}
+	}
+	return strings.ReplaceAll(expr, "$selector", matchers(selector))
+}
+
+func mergeSelectorLabels(selector, fixed map[string][]string) map[string][]string {
+	out := make(map[string][]string, len(selector)+len(fixed))
+	for k, v := range selector {
+		out[k] = append([]string(nil), v...)
+	}
+	for k, v := range fixed {
+		out[k] = append([]string(nil), v...)
+	}
+	return out
 }
 
 func (h *Handlers) TargetMetadata(w http.ResponseWriter, r *http.Request) {

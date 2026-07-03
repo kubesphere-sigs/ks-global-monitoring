@@ -269,6 +269,39 @@ func TestDefaultMetricGroups_IncludesWorkspaceResourceQuota(t *testing.T) {
 	assert.Equal(t, []string{"fleet", "cluster", "workspace", "resource"}, required["global_workspace_resourcequota_used"])
 }
 
+func TestDefaultMetricGroups_IncludesWorkspacePodOOMKilled(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"workspace_usage"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	required := map[string][]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+		required[q.Name] = q.RequiredLabels
+	}
+
+	assert.Contains(t, exprs["global_workspace_pod_oomkilled_total"], `kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}`)
+	assert.Contains(t, exprs["global_workspace_pod_oomkilled_total"], "max by (cluster, namespace, pod)")
+	assert.Contains(t, exprs["global_workspace_pod_oomkilled_total"], namespaceWorkspaceLabels)
+	assert.Equal(t, []string{"fleet", "cluster", "workspace"}, required["global_workspace_pod_oomkilled_total"])
+}
+
+func TestDefaultMetricGroups_PodRestartCountCarriesWorkspace(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"resource_listing"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	required := map[string][]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+		required[q.Name] = q.RequiredLabels
+	}
+
+	assert.Contains(t, exprs["global_pod_restart_count"], "kube_pod_container_status_restarts_total")
+	assert.Contains(t, exprs["global_pod_restart_count"], namespaceWorkspaceLabels)
+	assert.Equal(t, []string{"fleet", "cluster", "workspace", "namespace", "pod"}, required["global_pod_restart_count"])
+}
+
 func TestDefaultMetricGroups_IncludesAlertSummary(t *testing.T) {
 	groups := SelectGroups(DefaultMetricGroups(), []string{"alert_summary"})
 	require.Len(t, groups, 1)
@@ -408,6 +441,28 @@ func TestRewriteWorkspaceNamespace_MapsPodQOSWorkspace(t *testing.T) {
 	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
 	assert.Equal(t, "pod-a", converted[0].Labels["pod"])
 	assert.Equal(t, "Burstable", converted[0].Labels["qos_class"])
+	assert.NotContains(t, converted[0].Labels, "label_kubesphere_io_workspace")
+}
+
+func TestRewriteWorkspaceNamespace_MapsPodRestartWorkspace(t *testing.T) {
+	raw := []model.MetricSample{
+		{
+			Name:   "global_pod_restart_count",
+			Labels: map[string]string{"cluster": "c1", "namespace": "ns1", "pod": "pod-a", "label_kubesphere_io_workspace": "ws-a"},
+			Value:  3,
+		},
+	}
+
+	xf := transformer.New("fleet-a")
+	rewritten := rewriteWorkspaceNamespace(raw, "global_pod_restart_count", "resource_listing")
+	converted, err := xf.Transform("global_pod_restart_count", rewritten, []string{"fleet", "cluster", "workspace", "namespace", "pod"})
+	require.NoError(t, err)
+	require.Len(t, converted, 1)
+	assert.Equal(t, "fleet-a", converted[0].Labels["fleet"])
+	assert.Equal(t, "c1", converted[0].Labels["cluster"])
+	assert.Equal(t, "ws-a", converted[0].Labels["workspace"])
+	assert.Equal(t, "ns1", converted[0].Labels["namespace"])
+	assert.Equal(t, "pod-a", converted[0].Labels["pod"])
 	assert.NotContains(t, converted[0].Labels, "label_kubesphere_io_workspace")
 }
 

@@ -646,6 +646,7 @@ If the team needs a strict minimum set to start implementation, the adapter must
 
 - workspace CPU, memory, PVC requested/used
 - workspace pod count
+- workspace pod OOMKilled count
 - workspace workload count
 - namespace CPU, memory, PVC requested/used
 - namespace pod count
@@ -669,7 +670,9 @@ The resource listing group (`global_namespace_info`, `global_pod_info`, `global_
 `global_service_info`, `global_ingress_info`) is permitted. These are info-metrics
 (value=1 or status-value) carrying identity and status labels, not raw resource time
 series. They enable Global namespace, pod, workload, and object-count views without
-exposing per-pod resource consumption.
+exposing per-pod resource consumption. `global_pod_restart_count` must carry
+`workspace` via the namespace workspace mapping so workspace-level platform
+metrics can aggregate restart counts without ambiguous ownership.
 
 The alert summary group (`global_alerts`) is permitted. It exposes current
 Prometheus `ALERTS` samples with all source alert labels so the Global API can

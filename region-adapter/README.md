@@ -30,6 +30,7 @@ Out of scope for phase 1:
 
 - `compute_node_summary` / `global_compute_*` metrics (deferred until compute-node definition is confirmed)
 - namespace-level hard quota metrics; workspace ResourceQuota hard/used summaries are exported by `workspace_usage`
+- object storage and independent file-storage usage metrics until Region source metrics expose a stable workspace-attributable signal; PVC metrics are not used as a substitute for those storage products
 
 ## Validation
 
