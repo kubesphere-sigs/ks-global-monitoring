@@ -35,7 +35,13 @@ global-relay:
     scrapeTimeout: 10s
     additionalLabels: {}
 
-  resources: {}
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
 
   serviceAccount:
     create: true
