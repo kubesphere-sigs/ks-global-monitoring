@@ -86,10 +86,14 @@ helm template global-relay charts/global-relay \
 
 当前口径说明：
 
-- workspace / namespace 的存储字段采用 PVC 语义：
+- workspace / namespace 的持久化存储字段采用 PVC 语义：
   - used = `kubelet_volume_stats_used_bytes`
   - requested = `kube_persistentvolumeclaim_resource_requests_storage_bytes`
-- cluster 的磁盘字段采用 node filesystem 语义
+- `emptyDir`、`hostPath`、容器 writable layer 等临时或非 PVC 存储不纳入 PVC 统计；如需统计应新增独立的 `ephemeral_storage_*` 或 container filesystem 指标
+- region / cluster 的磁盘字段采用 node filesystem 语义：
+  - region disk = `global_fleet_disk_used_bytes` / `global_fleet_disk_capacity_bytes`
+  - cluster disk = `global_cluster_disk_used_bytes` / `global_cluster_disk_capacity_bytes`
+- region storage 字段继续保留，用于兼容已有 API 和前端查询；workspace / namespace 不再新增 `storage_*` 指标
 - namespace 入/出站流量当前不在 Phase 1 内，因为 Region 查询层没有稳定的 namespace 级网络源指标
 
 ### Remote Write (`global-relay.config.remoteWrite`)

@@ -64,6 +64,8 @@ spec:
           echo "${RECORDING_RULES}" | grep -q 'role="compute"' || { echo "node role priority does not include compute" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'role!~"control-plane|master|compute"' || { echo "node role priority does not include worker fallback" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_pod_qos_class' || { echo "missing pod QoS class rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_fleet_disk_used_bytes' || { echo "missing fleet disk used rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_fleet_disk_capacity_bytes' || { echo "missing fleet disk capacity rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_alerts' || { echo "missing alert summary rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'alertstate=~"pending|firing"' || { echo "alert summary does not filter active alert states" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'severity' || { echo "alert summary does not preserve severity labels" >&2; exit 1; }

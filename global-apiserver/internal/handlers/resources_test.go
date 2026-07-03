@@ -31,7 +31,6 @@ func TestListNamespaces_FiltersByWorkspace(t *testing.T) {
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)":     {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)": {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)":   {},
-			"sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)":    {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)":   {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)":        {},
 			"sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total)":             {},
@@ -90,7 +89,6 @@ func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)`:     {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)`: {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)`:   {},
-			`sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)`:    {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 7},
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 8},
@@ -118,8 +116,10 @@ func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(
 	assert.Equal(t, "c1", resp.Items[0].Cluster)
 	assert.Equal(t, 3.0, resp.Items[0].CPURequestsCores)
 	assert.Equal(t, 7.0, resp.Items[0].PVCRequestedBytes)
+	assert.Equal(t, 9.0, resp.Items[0].StorageUsedBytes)
 	assert.Equal(t, "c2", resp.Items[1].Cluster)
 	assert.Equal(t, 10.0, resp.Items[1].PVCUsedBytes)
+	assert.Equal(t, 10.0, resp.Items[1].StorageUsedBytes)
 }
 
 func TestListNamespaces_SortsAndPagesWithMetricsNames(t *testing.T) {
@@ -140,7 +140,6 @@ func TestListNamespaces_SortsAndPagesWithMetricsNames(t *testing.T) {
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)`:     {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)`: {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)`:   {},
-			`sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)`:    {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)`:   {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)`:        {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total)`:             {},
@@ -185,7 +184,6 @@ func TestListNamespaces_SortsByComputedUsagePercent(t *testing.T) {
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes)`:     {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)`: {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)`:   {},
-			`sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes)`:    {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)`:   {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)`:        {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_total)`:             {},

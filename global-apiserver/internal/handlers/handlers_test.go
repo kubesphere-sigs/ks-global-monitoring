@@ -507,7 +507,6 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 			`sum by (fleet, workspace) (global_workspace_memory_limits_bytes{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 4000},
 			},
-			`sum by (fleet, workspace) (global_workspace_storage_used_bytes{workspace="ws1"})`: {},
 			`sum by (fleet, workspace) (global_workspace_pvc_requested_bytes{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1"}, Value: 3000},
 			},
@@ -568,6 +567,7 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	assert.Equal(t, 5.0, resp.Items[0].CPULimitsCores)
 	assert.Equal(t, 2000.0, resp.Items[0].MemoryRequestsBytes)
 	assert.Equal(t, 4000.0, resp.Items[0].MemoryLimitsBytes)
+	assert.Equal(t, 1500.0, resp.Items[0].StorageUsedBytes)
 	assert.Equal(t, 3000.0, resp.Items[0].PVCRequestedBytes)
 	assert.Equal(t, 1500.0, resp.Items[0].PVCUsedBytes)
 	assert.Equal(t, 3.0, resp.Items[0].DeploymentTotal)

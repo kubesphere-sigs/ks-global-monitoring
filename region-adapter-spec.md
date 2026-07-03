@@ -547,7 +547,8 @@ Required because phase-1 includes workspace or enterprise-space resource usage v
 
 - `global_workspace_cpu_used_cores`
 - `global_workspace_memory_used_bytes`
-- `global_workspace_storage_used_bytes`
+- `global_workspace_pvc_requested_bytes`
+- `global_workspace_pvc_used_bytes`
 - `global_workspace_pod_total`
 - `global_workspace_running_pod_total`
 - `global_workspace_workload_total`
@@ -569,7 +570,8 @@ Required because phase-1 includes namespace management, project permissions, and
 
 - `global_namespace_cpu_used_cores`
 - `global_namespace_memory_used_bytes`
-- `global_namespace_storage_used_bytes`
+- `global_namespace_pvc_requested_bytes`
+- `global_namespace_pvc_used_bytes`
 - `global_namespace_pod_total`
 - `global_namespace_running_pod_total`
 - `global_namespace_workload_total`
@@ -636,10 +638,10 @@ If the team needs a strict minimum set to start implementation, the adapter must
 
 ### Business Resource Minimum
 
-- workspace CPU, memory, storage used
+- workspace CPU, memory, PVC requested/used
 - workspace pod count
 - workspace workload count
-- namespace CPU, memory, storage used
+- namespace CPU, memory, PVC requested/used
 - namespace pod count
 - namespace workload count
 

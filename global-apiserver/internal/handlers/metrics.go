@@ -23,6 +23,7 @@ var (
 
 type metricTemplate struct {
 	Name                     string
+	Aliases                  []string
 	Expr                     string
 	RejectBusinessScope      bool
 	BusinessScopeRejectError string
@@ -141,22 +142,25 @@ func builtInMetricSets() map[string]metricTemplateSet {
 			Name:   "region",
 			Labels: []string{"fleet"},
 			Templates: []metricTemplate{
-				{Name: "region_cpu_usage_cores", Expr: `sum by (fleet) (global_fleet_cpu_usage_cores$selector)`},
-				{Name: "region_cpu_capacity_cores", Expr: `sum by (fleet) (global_fleet_cpu_capacity_cores$selector)`},
-				{Name: "region_cpu_usage_percent", Expr: `(sum by (fleet) (global_fleet_cpu_usage_cores$selector) / sum by (fleet) (global_fleet_cpu_capacity_cores$selector)) * 100`},
-				{Name: "region_memory_usage_bytes", Expr: `sum by (fleet) (global_fleet_memory_usage_bytes$selector)`},
-				{Name: "region_memory_capacity_bytes", Expr: `sum by (fleet) (global_fleet_memory_capacity_bytes$selector)`},
-				{Name: "region_memory_usage_percent", Expr: `(sum by (fleet) (global_fleet_memory_usage_bytes$selector) / sum by (fleet) (global_fleet_memory_capacity_bytes$selector)) * 100`},
-				{Name: "region_storage_usage_bytes", Expr: `sum by (fleet) (global_fleet_storage_usage_bytes$selector)`},
-				{Name: "region_storage_capacity_bytes", Expr: `sum by (fleet) (global_fleet_storage_capacity_bytes$selector)`},
-				{Name: "region_storage_usage_percent", Expr: `(sum by (fleet) (global_fleet_storage_usage_bytes$selector) / sum by (fleet) (global_fleet_storage_capacity_bytes$selector)) * 100`},
-				{Name: "region_node_total", Expr: `sum by (fleet) (global_fleet_node_total$selector)`},
-				{Name: "region_node_ready_total", Expr: `sum by (fleet) (global_fleet_node_ready_total$selector)`},
-				{Name: "region_cluster_total", Expr: `sum by (fleet) (global_fleet_cluster_total$selector)`},
-				{Name: "region_namespace_total", Expr: `count by (fleet) (global_namespace_info$selector)`},
-				{Name: "region_workspace_total", Expr: `count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total$selector))`},
-				{Name: "region_adapter_up", Expr: `global_fleet_adapter_up$selector`},
-				{Name: "region_freshness_timestamp_seconds", Expr: `global_fleet_adapter_last_successful_collect_timestamp_seconds$selector`},
+				{Name: "fleet_cpu_usage_cores", Aliases: []string{"region_cpu_usage_cores"}, Expr: `sum by (fleet) (global_fleet_cpu_usage_cores$selector)`},
+				{Name: "fleet_cpu_capacity_cores", Aliases: []string{"region_cpu_capacity_cores"}, Expr: `sum by (fleet) (global_fleet_cpu_capacity_cores$selector)`},
+				{Name: "fleet_cpu_usage_percent", Aliases: []string{"region_cpu_usage_percent"}, Expr: `(sum by (fleet) (global_fleet_cpu_usage_cores$selector) / sum by (fleet) (global_fleet_cpu_capacity_cores$selector)) * 100`},
+				{Name: "fleet_memory_usage_bytes", Aliases: []string{"region_memory_usage_bytes"}, Expr: `sum by (fleet) (global_fleet_memory_usage_bytes$selector)`},
+				{Name: "fleet_memory_capacity_bytes", Aliases: []string{"region_memory_capacity_bytes"}, Expr: `sum by (fleet) (global_fleet_memory_capacity_bytes$selector)`},
+				{Name: "fleet_memory_usage_percent", Aliases: []string{"region_memory_usage_percent"}, Expr: `(sum by (fleet) (global_fleet_memory_usage_bytes$selector) / sum by (fleet) (global_fleet_memory_capacity_bytes$selector)) * 100`},
+				{Name: "fleet_storage_usage_bytes", Aliases: []string{"region_storage_usage_bytes"}, Expr: `sum by (fleet) (global_fleet_storage_usage_bytes$selector)`},
+				{Name: "fleet_storage_capacity_bytes", Aliases: []string{"region_storage_capacity_bytes"}, Expr: `sum by (fleet) (global_fleet_storage_capacity_bytes$selector)`},
+				{Name: "fleet_storage_usage_percent", Aliases: []string{"region_storage_usage_percent"}, Expr: `(sum by (fleet) (global_fleet_storage_usage_bytes$selector) / sum by (fleet) (global_fleet_storage_capacity_bytes$selector)) * 100`},
+				{Name: "fleet_disk_used_bytes", Aliases: []string{"region_disk_used_bytes"}, Expr: `sum by (fleet) (global_fleet_disk_used_bytes$selector)`},
+				{Name: "fleet_disk_capacity_bytes", Aliases: []string{"region_disk_capacity_bytes"}, Expr: `sum by (fleet) (global_fleet_disk_capacity_bytes$selector)`},
+				{Name: "fleet_disk_usage_percent", Aliases: []string{"region_disk_usage_percent"}, Expr: `(sum by (fleet) (global_fleet_disk_used_bytes$selector) / sum by (fleet) (global_fleet_disk_capacity_bytes$selector)) * 100`},
+				{Name: "fleet_node_total", Aliases: []string{"region_node_total"}, Expr: `sum by (fleet) (global_fleet_node_total$selector)`},
+				{Name: "fleet_node_ready_total", Aliases: []string{"region_node_ready_total"}, Expr: `sum by (fleet) (global_fleet_node_ready_total$selector)`},
+				{Name: "fleet_cluster_total", Aliases: []string{"region_cluster_total"}, Expr: `sum by (fleet) (global_fleet_cluster_total$selector)`},
+				{Name: "fleet_namespace_total", Aliases: []string{"region_namespace_total"}, Expr: `count by (fleet) (global_namespace_info$selector)`},
+				{Name: "fleet_workspace_total", Aliases: []string{"region_workspace_total"}, Expr: `count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total$selector))`},
+				{Name: "fleet_adapter_up", Aliases: []string{"region_adapter_up"}, Expr: `global_fleet_adapter_up$selector`},
+				{Name: "fleet_freshness_timestamp_seconds", Aliases: []string{"region_freshness_timestamp_seconds"}, Expr: `global_fleet_adapter_last_successful_collect_timestamp_seconds$selector`},
 			},
 		},
 		"cluster": {
@@ -217,7 +221,6 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "workspace_memory_limits_bytes", Expr: `sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector)`},
 				{Name: "workspace_memory_requests_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_memory_requests_bytes$selector)) * 100`},
 				{Name: "workspace_memory_limits_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector)) * 100`},
-				{Name: "workspace_storage_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_storage_used_bytes$selector)`},
 				{Name: "workspace_pvc_requested_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)`},
 				{Name: "workspace_pvc_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector)`},
 				{Name: "workspace_pvc_requested_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)) * 100`},
@@ -250,7 +253,6 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "namespace_memory_limits_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes$selector)`},
 				{Name: "namespace_memory_requests_usage_percent", Expr: `(sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes$selector) / sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes$selector)) * 100`},
 				{Name: "namespace_memory_limits_usage_percent", Expr: `(sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_used_bytes$selector) / sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes$selector)) * 100`},
-				{Name: "namespace_storage_used_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_storage_used_bytes$selector)`},
 				{Name: "namespace_pvc_requested_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes$selector)`},
 				{Name: "namespace_pvc_used_bytes", Expr: `sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes$selector)`},
 				{Name: "namespace_pvc_requested_usage_percent", Expr: `(sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes$selector) / sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes$selector)) * 100`},
@@ -633,11 +635,26 @@ func selectMetricTemplates(set metricTemplateSet, q metricsQuery) ([]metricTempl
 	}
 	selected := make([]metricTemplate, 0, len(templates))
 	for _, tmpl := range templates {
-		if re.MatchString(tmpl.Name) {
+		if metricTemplateMatches(re, tmpl) {
 			selected = append(selected, tmpl)
 		}
 	}
+	if q.metricFilter != "" && len(selected) == 0 {
+		return nil, fmt.Errorf("unknown metrics_filter %q", q.metricFilter)
+	}
 	return selected, nil
+}
+
+func metricTemplateMatches(re *regexp.Regexp, tmpl metricTemplate) bool {
+	if re.MatchString(tmpl.Name) {
+		return true
+	}
+	for _, alias := range tmpl.Aliases {
+		if re.MatchString(alias) {
+			return true
+		}
+	}
+	return false
 }
 
 func (q metricsQuery) isRange() bool {
@@ -731,6 +748,7 @@ func seriesMetricData(series []prometheus.Series) MetricData {
 }
 
 func sortAndPageMetricResults(results []MetricResult, q metricsQuery) int {
+	sortMetric := canonicalResultMetricName(results, q.sortMetric)
 	if q.sortMetric == "" || q.isRange() {
 		total := 0
 		for _, result := range results {
@@ -743,7 +761,7 @@ func sortAndPageMetricResults(results []MetricResult, q metricsQuery) int {
 
 	var order []string
 	for _, result := range results {
-		if result.MetricName != q.sortMetric || result.Data.ResultType != "vector" {
+		if result.MetricName != sortMetric || result.Data.ResultType != "vector" {
 			continue
 		}
 		sort.SliceStable(result.Data.Result, func(i, j int) bool {
@@ -804,6 +822,21 @@ func sortAndPageMetricResults(results []MetricResult, q metricsQuery) int {
 		results[i].Data.Result = values
 	}
 	return total
+}
+
+func canonicalResultMetricName(results []MetricResult, metric string) string {
+	if metric == "" {
+		return ""
+	}
+	for _, result := range results {
+		if result.MetricName == metric {
+			return metric
+		}
+		if strings.HasPrefix(metric, "region_") && result.MetricName == "fleet_"+strings.TrimPrefix(metric, "region_") {
+			return result.MetricName
+		}
+	}
+	return metric
 }
 
 func metricPointValue(point *MetricPoint) float64 {

@@ -77,7 +77,10 @@ Global Relay path:
 
 Current phase-1 implications:
 
-- namespace/workspace storage fields should use PVC requested/used semantics
+- namespace/workspace persistent storage fields should use PVC requested/used semantics
+- emptyDir, hostPath, container writable layer, and other ephemeral storage are
+  not included in PVC metrics; they require separate ephemeral/container
+  filesystem metrics if needed later
 - cluster disk fields should use node filesystem used/total semantics
 - namespace ingress/egress traffic is not included in phase 1 because the
   current Region query layer does not expose a stable namespace-level traffic

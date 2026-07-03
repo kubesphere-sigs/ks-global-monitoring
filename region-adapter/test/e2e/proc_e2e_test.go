@@ -227,7 +227,8 @@ func mockPromResponse(query string) map[string]any {
 
 	if strings.Contains(query, "global_workspace_cpu_used_cores") ||
 		strings.Contains(query, "global_workspace_memory_used_bytes") ||
-		strings.Contains(query, "global_workspace_storage_used_bytes") ||
+		strings.Contains(query, "global_workspace_pvc_requested_bytes") ||
+		strings.Contains(query, "global_workspace_pvc_used_bytes") ||
 		strings.Contains(query, "global_workspace_pod_total") ||
 		strings.Contains(query, "global_workspace_running_pod_total") ||
 		strings.Contains(query, "global_workspace_workload_total") ||

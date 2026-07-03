@@ -251,7 +251,7 @@
           "ResourceMetrics"
         ],
         "summary": "Cluster Metrics",
-        "description": "Queries cluster-level summary metrics grouped by Region/Fleet and cluster.",
+        "description": "Queries cluster-level summary metrics grouped by Fleet and cluster.",
         "operationId": "clusterMetrics",
         "parameters": [
           {
@@ -1130,7 +1130,7 @@
           "ResourceMetrics"
         ],
         "summary": "Namespace Metrics",
-        "description": "Queries namespace-level summary metrics grouped by Region/Fleet, cluster, workspace, and namespace.",
+        "description": "Queries namespace-level summary metrics grouped by Fleet, cluster, workspace, and namespace.",
         "operationId": "namespaceMetrics",
         "parameters": [
           {
@@ -1463,7 +1463,7 @@
           "ResourceMetrics"
         ],
         "summary": "Node Metrics",
-        "description": "Queries node-level summary metrics grouped by Region/Fleet, cluster, and node.",
+        "description": "Queries node-level summary metrics grouped by Fleet, cluster, and node.",
         "operationId": "nodeMetrics",
         "parameters": [
           {
@@ -2498,8 +2498,8 @@
         "tags": [
           "ResourceMetrics"
         ],
-        "summary": "Region Metrics",
-        "description": "Queries Region-level summary metrics from Global Prometheus. Use `fleets` as the Fleet selector.",
+        "summary": "Fleet Metrics",
+        "description": "Queries Fleet-level summary metrics from Global Prometheus. Use `fleets` as the Fleet selector.",
         "operationId": "regionMetrics",
         "parameters": [
           {
@@ -3666,7 +3666,7 @@
           "ResourceMetrics"
         ],
         "summary": "Workspace Metrics",
-        "description": "Queries workspace-level summary metrics grouped by Region/Fleet and workspace.",
+        "description": "Queries workspace-level summary metrics grouped by Fleet and workspace.",
         "operationId": "workspaceMetrics",
         "parameters": [
           {

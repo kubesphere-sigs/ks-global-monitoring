@@ -11,7 +11,7 @@ make generate-api-docs
 
 ## Happy Path
 
-1. `GET /kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?metrics_filter=region_cpu_usage_percent|region_memory_usage_percent|region_cluster_total|region_namespace_total`
+1. `GET /kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?metrics_filter=fleet_cpu_usage_percent|fleet_memory_usage_percent|fleet_cluster_total|fleet_namespace_total`
    Expected:
    - HTTP `200`
    - JSON body with `status=healthy`

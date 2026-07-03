@@ -84,9 +84,8 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 		"global_namespace_memory_used_bytes":     func(item *NamespaceItem, v float64) { item.MemoryUsedBytes = v },
 		"global_namespace_memory_requests_bytes": func(item *NamespaceItem, v float64) { item.MemoryRequestsBytes = v },
 		"global_namespace_memory_limits_bytes":   func(item *NamespaceItem, v float64) { item.MemoryLimitsBytes = v },
-		"global_namespace_storage_used_bytes":    func(item *NamespaceItem, v float64) { item.StorageUsedBytes = v },
 		"global_namespace_pvc_requested_bytes":   func(item *NamespaceItem, v float64) { item.PVCRequestedBytes = v },
-		"global_namespace_pvc_used_bytes":        func(item *NamespaceItem, v float64) { item.PVCUsedBytes = v },
+		"global_namespace_pvc_used_bytes":        func(item *NamespaceItem, v float64) { item.PVCUsedBytes = v; item.StorageUsedBytes = v },
 		"global_namespace_pod_total":             func(item *NamespaceItem, v float64) { item.PodTotal = v },
 		"global_namespace_running_pod_total":     func(item *NamespaceItem, v float64) { item.RunningPodTotal = v },
 		"global_namespace_workload_total":        func(item *NamespaceItem, v float64) { item.WorkloadTotal = v },
@@ -198,8 +197,6 @@ func sortNamespaceItems(items []NamespaceItem, sortMetric, sortType string) {
 			return percent(item.MemoryUsedBytes, item.MemoryRequestsBytes)
 		case "namespace_memory_limits_usage_percent":
 			return percent(item.MemoryUsedBytes, item.MemoryLimitsBytes)
-		case "namespace_storage_used_bytes":
-			return item.StorageUsedBytes
 		case "namespace_pvc_requested_bytes":
 			return item.PVCRequestedBytes
 		case "namespace_pvc_used_bytes":

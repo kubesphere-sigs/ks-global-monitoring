@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -159,6 +160,27 @@ func TestPlatformMetrics_WorkspaceSelectorUsesWorkspaceBusinessMetrics(t *testin
 	assert.Equal(t, []string{expr}, mock.InstantCalls)
 }
 
+func TestResourceMetrics_RejectsRemovedWorkspaceNamespaceStorageFilters(t *testing.T) {
+	h := New(testConfig(), &prometheus.MockClient{})
+
+	for _, path := range []string{
+		"/workspace_metrics?metrics_filter=workspace_storage_used_bytes",
+		"/namespace_metrics?metrics_filter=namespace_storage_used_bytes",
+	} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+
+		switch {
+		case strings.HasPrefix(path, "/workspace_metrics"):
+			h.WorkspaceMetrics(rec, req)
+		case strings.HasPrefix(path, "/namespace_metrics"):
+			h.NamespaceMetrics(rec, req)
+		}
+
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+	}
+}
+
 func TestClusterMetrics_SupportsBackwardCompatibleRegions(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
@@ -197,6 +219,122 @@ func TestClusterMetrics_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
 
 	assert.Equal(t, []string{
 		`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`,
+	}, mock.InstantCalls)
+}
+
+func TestRegionMetrics_SupportsDiskTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
+			},
+			`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 100},
+			},
+			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/region_metrics?fleets=fleet-a&metrics_filter=fleet_disk_used_bytes|fleet_disk_capacity_bytes|fleet_disk_usage_percent", nil)
+	rec := httptest.NewRecorder()
+
+	h.RegionMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 3)
+	assert.Equal(t, "fleet_disk_used_bytes", resp.Results[0].MetricName)
+	assert.Equal(t, "fleet_disk_capacity_bytes", resp.Results[1].MetricName)
+	assert.Equal(t, "fleet_disk_usage_percent", resp.Results[2].MetricName)
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`,
+		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`,
+	}, mock.InstantCalls)
+}
+
+func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet) (global_fleet_cpu_usage_cores{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
+			},
+			`sum by (fleet) (global_fleet_memory_usage_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 2},
+			},
+			`sum by (fleet) (global_fleet_storage_usage_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 3},
+			},
+			`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
+			},
+			`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 100},
+			},
+			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
+			},
+			`sum by (fleet) (global_fleet_node_total{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 3},
+			},
+			`sum by (fleet) (global_fleet_cluster_total{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
+			},
+			`global_fleet_adapter_up{fleet="fleet-a"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
+			},
+			`global_fleet_adapter_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1000},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/region_metrics?fleets=fleet-a&metrics_filter=region_cpu_usage_cores|region_memory_usage_bytes|region_storage_usage_bytes|region_disk_used_bytes|region_disk_capacity_bytes|region_disk_usage_percent|region_node_total|region_cluster_total|region_adapter_up|region_freshness_timestamp_seconds", nil)
+	rec := httptest.NewRecorder()
+
+	h.RegionMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 10)
+	assert.Equal(t, []string{
+		"fleet_cpu_usage_cores",
+		"fleet_memory_usage_bytes",
+		"fleet_storage_usage_bytes",
+		"fleet_disk_used_bytes",
+		"fleet_disk_capacity_bytes",
+		"fleet_disk_usage_percent",
+		"fleet_node_total",
+		"fleet_cluster_total",
+		"fleet_adapter_up",
+		"fleet_freshness_timestamp_seconds",
+	}, []string{
+		resp.Results[0].MetricName,
+		resp.Results[1].MetricName,
+		resp.Results[2].MetricName,
+		resp.Results[3].MetricName,
+		resp.Results[4].MetricName,
+		resp.Results[5].MetricName,
+		resp.Results[6].MetricName,
+		resp.Results[7].MetricName,
+		resp.Results[8].MetricName,
+		resp.Results[9].MetricName,
+	})
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet) (global_fleet_cpu_usage_cores{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_memory_usage_bytes{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_storage_usage_bytes{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`,
+		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`,
+		`sum by (fleet) (global_fleet_node_total{fleet="fleet-a"})`,
+		`sum by (fleet) (global_fleet_cluster_total{fleet="fleet-a"})`,
+		`global_fleet_adapter_up{fleet="fleet-a"}`,
+		`global_fleet_adapter_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`,
 	}, mock.InstantCalls)
 }
 

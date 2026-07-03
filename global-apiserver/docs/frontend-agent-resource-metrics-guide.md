@@ -14,7 +14,8 @@ pages:
 
 - `GET /platform_metrics` for aggregate platform cards and all-selected-scope
   trend charts.
-- `GET /region_metrics` for Region/Fleet-level summary cards and Region lists.
+- `GET /region_metrics` for Fleet-level summary cards and lists. The endpoint
+  name is retained for compatibility.
 - `GET /cluster_metrics` for cluster resource cards, cluster tables, and
   cluster rankings.
 - `GET /node_metrics` for node tables and node-level resource cards.
@@ -260,28 +261,35 @@ Physical capacity metrics such as `platform_cpu_usage_percent` support all
 data, Fleet, and cluster selectors. Workspace and namespace selectors should
 use the workspace or namespace request/limit percentage metrics instead.
 
-### Region Metrics
+### Fleet Metrics
 
 Endpoint: `/region_metrics`
 
 Common metrics:
 
-- `region_cpu_usage_cores`
-- `region_cpu_capacity_cores`
-- `region_cpu_usage_percent`
-- `region_memory_usage_bytes`
-- `region_memory_capacity_bytes`
-- `region_memory_usage_percent`
-- `region_storage_usage_bytes`
-- `region_storage_capacity_bytes`
-- `region_storage_usage_percent`
-- `region_node_total`
-- `region_node_ready_total`
-- `region_cluster_total`
-- `region_namespace_total`
-- `region_workspace_total`
-- `region_adapter_up`
-- `region_freshness_timestamp_seconds`
+- `fleet_cpu_usage_cores`
+- `fleet_cpu_capacity_cores`
+- `fleet_cpu_usage_percent`
+- `fleet_memory_usage_bytes`
+- `fleet_memory_capacity_bytes`
+- `fleet_memory_usage_percent`
+- `fleet_storage_usage_bytes`
+- `fleet_storage_capacity_bytes`
+- `fleet_storage_usage_percent`
+- `fleet_disk_used_bytes`
+- `fleet_disk_capacity_bytes`
+- `fleet_disk_usage_percent`
+- `fleet_node_total`
+- `fleet_node_ready_total`
+- `fleet_cluster_total`
+- `fleet_namespace_total`
+- `fleet_workspace_total`
+- `fleet_adapter_up`
+- `fleet_freshness_timestamp_seconds`
+
+Deprecated `region_*` metric filters are still accepted, but responses return
+canonical `fleet_*` metric names. Fleet disk metrics use the same node
+filesystem semantics as cluster disk metrics.
 
 ### Cluster Metrics
 
@@ -345,7 +353,6 @@ Common metrics:
 - `workspace_memory_limits_bytes`
 - `workspace_memory_requests_usage_percent`
 - `workspace_memory_limits_usage_percent`
-- `workspace_storage_used_bytes`
 - `workspace_pvc_requested_bytes`
 - `workspace_pvc_used_bytes`
 - `workspace_pvc_requested_usage_percent`
@@ -379,7 +386,6 @@ Common metrics:
 - `namespace_memory_limits_bytes`
 - `namespace_memory_requests_usage_percent`
 - `namespace_memory_limits_usage_percent`
-- `namespace_storage_used_bytes`
 - `namespace_pvc_requested_bytes`
 - `namespace_pvc_used_bytes`
 - `namespace_pvc_requested_usage_percent`
@@ -481,16 +487,16 @@ as `critical`, `error`, `warning`, and `info` to localized display text.
 
 ### Region Overview
 
-Use `/region_metrics` for high-level Region cards:
+Use `/region_metrics` for high-level Fleet cards:
 
 ```text
-/region_metrics?metrics_filter=region_cpu_usage_cores|region_cpu_usage_percent|region_memory_usage_bytes|region_memory_usage_percent|region_cluster_total|region_namespace_total|region_workspace_total
+/region_metrics?metrics_filter=fleet_cpu_usage_cores|fleet_cpu_usage_percent|fleet_memory_usage_bytes|fleet_memory_usage_percent|fleet_cluster_total|fleet_namespace_total|fleet_workspace_total
 ```
 
 For per-Region health/freshness:
 
 ```text
-/region_metrics?metrics_filter=region_adapter_up|region_freshness_timestamp_seconds
+/region_metrics?metrics_filter=fleet_adapter_up|fleet_freshness_timestamp_seconds
 ```
 
 Compose one row/card per `fleet`.
