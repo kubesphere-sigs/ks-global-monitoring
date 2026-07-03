@@ -39,7 +39,14 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 
 	// Discover all fleets that have data in Global Prometheus.
 	fleetSamples, err := h.instant(ctx, fmt.Sprintf("count by (fleet) (global_fleet_cluster_total%s)", matchers(selector)))
-	if err != nil || len(fleetSamples) == 0 {
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListFleetsResponse{
+			Base:  response.ErrorBase(response.StatusAdapterFailure, err.Error()),
+			Items: []FleetItem{},
+		})
+		return
+	}
+	if len(fleetSamples) == 0 {
 		response.JSON(w, http.StatusOK, ListFleetsResponse{
 			Base:  base,
 			Items: []FleetItem{},

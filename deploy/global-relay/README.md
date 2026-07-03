@@ -71,7 +71,7 @@ helm template global-relay charts/global-relay \
 - `workspace_usage`：Workspace 聚合用量
 - `namespace_usage`：Namespace 聚合用量
 - `resource_listing`：资源清单类指标（如不需要可关闭）
-- `alert_summary`：当前 `ALERTS` 告警样本副本（保留源告警标签，不包含告警规则、静默、通知或历史）
+- `alert_summary`：可显式启用的当前 `ALERTS` 告警样本副本；默认关闭，因为告警中心不属于 Phase 1 范围
 
 `workspace_usage` 当前除 CPU / 内存 / PVC / Pod / Namespace / 常驻工作负载
 摘要外，还会产出 workspace 级 ResourceQuota hard/used 摘要、Pod OOMKilled

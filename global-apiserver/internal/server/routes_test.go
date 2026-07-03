@@ -33,7 +33,6 @@ func TestRoutes_Exist(t *testing.T) {
 		"/namespace_metrics",
 		"/workload_metrics",
 		"/component_metrics?component=etcd",
-		"/alert_metrics",
 		"/targets/metadata",
 		"/targets/labelvalues?label=fleet",
 		"/targets/labelsets?metric=global_cluster_cpu_usage_cores",
@@ -72,7 +71,7 @@ func TestRoutes_UnknownPathNotRegistered(t *testing.T) {
 	srv, err := New(cfg, &prometheus.MockClient{})
 	require.NoError(t, err)
 
-	for _, p := range []string{"/query", "/kapis/global-monitoring.kubesphere.io/v1alpha1/query"} {
+	for _, p := range []string{"/query", "/kapis/global-monitoring.kubesphere.io/v1alpha1/query", "/alert_metrics", "/kapis/global-monitoring.kubesphere.io/v1alpha1/alert_metrics"} {
 		req := httptest.NewRequest(http.MethodGet, p, nil)
 		rec := httptest.NewRecorder()
 		srv.Handler().ServeHTTP(rec, req)

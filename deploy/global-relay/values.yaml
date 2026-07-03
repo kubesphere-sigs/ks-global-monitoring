@@ -74,7 +74,6 @@ global-relay:
       - workspace_usage
       - namespace_usage
       - resource_listing
-      - alert_summary
 
     # Compatibility metrics that recreate adapter status signals (up, freshness,
     # failure count, exported-series) so that Global API continues to observe

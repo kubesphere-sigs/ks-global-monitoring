@@ -9,24 +9,24 @@ import (
 
 // EtcdSummary describes the etcd control plane summary.
 type EtcdSummary struct {
-	Up                   float64 `json:"up"`
-	HasLeader            float64 `json:"hasLeader"`
-	CommitLatencyP99     float64 `json:"commitLatencyP99"`
-	RequestFailuresTotal float64 `json:"requestFailuresTotal"`
+	Up                  float64 `json:"up"`
+	HasLeader           float64 `json:"hasLeader"`
+	CommitLatencyP99    float64 `json:"commitLatencyP99"`
+	RequestFailuresRate float64 `json:"requestFailuresRate"`
 }
 
 // APIServerSummary describes the API server control plane summary.
 type APIServerSummary struct {
-	RequestQPS         float64 `json:"requestQPS"`
-	RequestLatencyP99  float64 `json:"requestLatencyP99"`
-	RequestErrorsTotal float64 `json:"requestErrorsTotal"`
+	RequestQPS        float64 `json:"requestQPS"`
+	RequestLatencyP99 float64 `json:"requestLatencyP99"`
+	RequestErrorsRate float64 `json:"requestErrorsRate"`
 }
 
 // SchedulerSummary describes the scheduler control plane summary.
 type SchedulerSummary struct {
-	ScheduleAttemptsTotal float64 `json:"scheduleAttemptsTotal"`
-	ScheduleLatencyP99    float64 `json:"scheduleLatencyP99"`
-	ScheduleFailuresTotal float64 `json:"scheduleFailuresTotal"`
+	ScheduleAttemptsRate float64 `json:"scheduleAttemptsRate"`
+	ScheduleLatencyP99   float64 `json:"scheduleLatencyP99"`
+	ScheduleFailuresRate float64 `json:"scheduleFailuresRate"`
 }
 
 // ControlPlaneResponse is the response for ControlPlaneOverview.
@@ -53,13 +53,13 @@ func (h *Handlers) ControlPlaneOverview(w http.ResponseWriter, r *http.Request) 
 		{fmt.Sprintf("sum(global_etcd_up%s)", matchers(m)), &cp.Etcd.Up},
 		{fmt.Sprintf("sum(global_etcd_has_leader%s)", matchers(m)), &cp.Etcd.HasLeader},
 		{fmt.Sprintf("avg(global_etcd_backend_commit_duration_seconds_p99%s)", matchers(m)), &cp.Etcd.CommitLatencyP99},
-		{fmt.Sprintf("sum(global_etcd_request_failures_total%s)", matchers(m)), &cp.Etcd.RequestFailuresTotal},
+		{fmt.Sprintf("sum(global_etcd_request_failures_rate%s)", matchers(m)), &cp.Etcd.RequestFailuresRate},
 		{fmt.Sprintf("sum(global_apiserver_request_qps%s)", matchers(m)), &cp.APIServer.RequestQPS},
 		{fmt.Sprintf("avg(global_apiserver_request_duration_seconds_p99%s)", matchers(m)), &cp.APIServer.RequestLatencyP99},
-		{fmt.Sprintf("sum(global_apiserver_request_errors_total%s)", matchers(m)), &cp.APIServer.RequestErrorsTotal},
-		{fmt.Sprintf("sum(global_scheduler_schedule_attempts_total%s)", matchers(m)), &cp.Scheduler.ScheduleAttemptsTotal},
+		{fmt.Sprintf("sum(global_apiserver_request_errors_rate%s)", matchers(m)), &cp.APIServer.RequestErrorsRate},
+		{fmt.Sprintf("sum(global_scheduler_schedule_attempts_rate%s)", matchers(m)), &cp.Scheduler.ScheduleAttemptsRate},
 		{fmt.Sprintf("avg(global_scheduler_e2e_scheduling_duration_seconds_p99%s)", matchers(m)), &cp.Scheduler.ScheduleLatencyP99},
-		{fmt.Sprintf("sum(global_scheduler_schedule_failures_total%s)", matchers(m)), &cp.Scheduler.ScheduleFailuresTotal},
+		{fmt.Sprintf("sum(global_scheduler_schedule_failures_rate%s)", matchers(m)), &cp.Scheduler.ScheduleFailuresRate},
 	}
 
 	var lastErr error

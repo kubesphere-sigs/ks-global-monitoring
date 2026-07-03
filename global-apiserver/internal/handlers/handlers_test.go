@@ -11,6 +11,7 @@ import (
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/config"
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
+	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -92,6 +93,22 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 	assert.Contains(t, mock.InstantCalls, "sum by (fleet) (global_fleet_cluster_total)")
 	assert.Contains(t, mock.InstantCalls, "count by (fleet) (global_namespace_info)")
 	assert.Contains(t, mock.InstantCalls, "count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))")
+}
+
+func TestListFleets_ReportsDiscoveryQueryError(t *testing.T) {
+	mock := &prometheus.MockClient{InstantErr: fmt.Errorf("prometheus unavailable")}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/fleets", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListFleets(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListFleetsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, response.StatusAdapterFailure, resp.Status)
+	assert.Contains(t, resp.Message, "prometheus unavailable")
+	assert.Empty(t, resp.Items)
 }
 
 func TestOverview_FiltersBySelectedFleets(t *testing.T) {
@@ -265,13 +282,13 @@ func TestControlPlaneOverview_FiltersByCluster(t *testing.T) {
 			`sum(global_etcd_up{cluster="c1",fleet="fleet-a"})`:                                       {{Value: 1}},
 			`sum(global_etcd_has_leader{cluster="c1",fleet="fleet-a"})`:                               {{Value: 1}},
 			`avg(global_etcd_backend_commit_duration_seconds_p99{cluster="c1",fleet="fleet-a"})`:      {{Value: 0.02}},
-			`sum(global_etcd_request_failures_total{cluster="c1",fleet="fleet-a"})`:                   {{Value: 0}},
+			`sum(global_etcd_request_failures_rate{cluster="c1",fleet="fleet-a"})`:                    {{Value: 0}},
 			`sum(global_apiserver_request_qps{cluster="c1",fleet="fleet-a"})`:                         {{Value: 20}},
 			`avg(global_apiserver_request_duration_seconds_p99{cluster="c1",fleet="fleet-a"})`:        {{Value: 0.03}},
-			`sum(global_apiserver_request_errors_total{cluster="c1",fleet="fleet-a"})`:                {{Value: 0}},
-			`sum(global_scheduler_schedule_attempts_total{cluster="c1",fleet="fleet-a"})`:             {{Value: 10}},
+			`sum(global_apiserver_request_errors_rate{cluster="c1",fleet="fleet-a"})`:                 {{Value: 0}},
+			`sum(global_scheduler_schedule_attempts_rate{cluster="c1",fleet="fleet-a"})`:              {{Value: 10}},
 			`avg(global_scheduler_e2e_scheduling_duration_seconds_p99{cluster="c1",fleet="fleet-a"})`: {{Value: 0.04}},
-			`sum(global_scheduler_schedule_failures_total{cluster="c1",fleet="fleet-a"})`:             {{Value: 1}},
+			`sum(global_scheduler_schedule_failures_rate{cluster="c1",fleet="fleet-a"})`:              {{Value: 1}},
 		},
 	}
 	h := New(testConfig(), mock)

@@ -14,6 +14,7 @@ type MockClient struct {
 	InstantResponse []Sample
 	InstantErr      error
 	InstantResults  map[string][]Sample
+	InstantErrors   map[string]error
 
 	RangeResponse []Series
 	RangeErr      error
@@ -47,6 +48,11 @@ func (m *MockClient) InstantQueryAt(_ context.Context, expr string, ts time.Time
 	m.InstantAtCalls = append(m.InstantAtCalls, fmt.Sprintf("%s|%d", expr, ts.Unix()))
 	if m.InstantErr != nil {
 		return nil, m.InstantErr
+	}
+	if m.InstantErrors != nil {
+		if err, ok := m.InstantErrors[expr]; ok {
+			return nil, err
+		}
 	}
 	if m.InstantResults != nil {
 		if res, ok := m.InstantResults[expr]; ok {

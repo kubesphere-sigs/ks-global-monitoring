@@ -2,11 +2,13 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/prometheus"
+	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -240,6 +242,56 @@ func TestListPods_ReturnsPodList(t *testing.T) {
 	assert.Equal(t, "Running", resp.Items[0].Phase)
 	assert.Equal(t, 2.0, resp.Items[0].RestartCount)
 	assert.Equal(t, "ws1", resp.Items[0].Workspace)
+}
+
+func TestListPods_ReportsCoreQueryError(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`global_namespace_info{namespace="ns1",workspace="ws1"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+			},
+		},
+		InstantErrors: map[string]error{
+			`global_pod_info{namespace="ns1"}`: fmt.Errorf("query failed"),
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/pods?workspaces=ws1&namespaces=ns1", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListPods(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListPodsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, response.StatusAdapterFailure, resp.Status)
+	assert.Contains(t, resp.Message, "query failed")
+	assert.Empty(t, resp.Items)
+}
+
+func TestListWorkloads_PropagatesSubQueryError(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`global_namespace_info{namespace="ns1",workspace="ws1"}`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "ns1"}, Value: 1},
+			},
+		},
+		InstantErrors: map[string]error{
+			`global_deployment_info{namespace="ns1"}`: fmt.Errorf("deployment query failed"),
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workloads?workspaces=ws1&namespaces=ns1", nil)
+	rec := httptest.NewRecorder()
+
+	h.ListWorkloads(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp ListWorkloadsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, response.StatusAdapterFailure, resp.Status)
+	assert.Contains(t, resp.Message, "deployment query failed")
+	assert.Empty(t, resp.Items)
 }
 
 func TestListWorkloads_ReturnsAllWorkloads(t *testing.T) {

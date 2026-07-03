@@ -74,7 +74,6 @@ helm install global-relay ./charts/global-relay \
 | `metrics.additionalLabels` | Extra labels added to the `ServiceMonitor` | `{}` |
 | `resources` | CPU / memory requests and limits for quota-enabled clusters | `requests: 100m/128Mi, limits: 500m/512Mi` |
 
-Default rule groups include `alert_summary`, which records current Prometheus
-`ALERTS` samples as `global_alerts` with source alert labels preserved. It does
-not deliver Alertmanager state, alert rules, silences, notifications, or alert
-history.
+`alert_summary` can be enabled explicitly to record current Prometheus `ALERTS`
+samples as `global_alerts` with source alert labels preserved. It is disabled by
+default because alert center behavior is outside the phase-1 monitoring scope.

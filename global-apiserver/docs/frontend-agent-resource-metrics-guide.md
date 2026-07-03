@@ -25,8 +25,6 @@ pages:
   rankings.
 - `GET /component_metrics` for etcd, kube-apiserver, and scheduler panels.
 - `GET /workload_metrics` for phase-1 workload identity and status lists.
-- `GET /alert_metrics` for current alert classification counts and, when
-  explicitly requested, raw current alert samples.
 
 Use metadata APIs for filter options and identity discovery:
 
@@ -89,19 +87,6 @@ Metric and component parameters:
 | `metrics_filter` | Selects named server-side metric templates. It is not PromQL. |
 | `component` | Required for `/component_metrics`; one of `etcd`, `apiserver`, `scheduler`. |
 | `workload_kind` | Narrows `/workload_metrics` default metric selection. It is not injected as a label matcher. |
-
-Alert parameters for `/alert_metrics`:
-
-| Parameter | Meaning |
-| --- | --- |
-| `severities` | Alert severity label selector. Values are preserved from source alerts. |
-| `alertstates` | Prometheus alert state selector, usually `pending` or `firing`. |
-| `alertnames` | Source `alertname` label selector. |
-| `rule_groups` | Source `rule_group` label selector. |
-| `rule_ids` | Source `rule_id` label selector. |
-| `rule_levels` | Source `rule_level` label selector. |
-| `rule_types` | Source `rule_type` label selector. |
-| `alerttypes` | Source `alerttype` label selector. |
 
 Time parameters:
 
@@ -185,11 +170,6 @@ Frontend composition rules:
   - Workspace: `fleet + workspace`
   - Namespace: `fleet + cluster + workspace + namespace`
   - Component: usually `fleet + cluster`
-  - Alert counts: use the grouping labels returned by the selected alert
-    metric, such as `fleet + severity + alertstate` or
-    `fleet + cluster + severity + alertstate`
-  - Raw alerts: preserve the full returned label set and do not merge by
-    `alertname` alone
 - Some metrics add extra grouping labels such as `phase` or `node_role`.
   Preserve those labels for distributions or display, but do not use them to
   merge unrelated resources.
@@ -497,56 +477,19 @@ Endpoint: `/component_metrics`
 - `etcd_up`
 - `etcd_has_leader`
 - `etcd_backend_commit_duration_seconds_p99`
-- `etcd_request_failures_total`
+- `etcd_request_failures_rate`
 
 `component=apiserver` metrics:
 
 - `apiserver_request_qps`
 - `apiserver_request_duration_seconds_p99`
-- `apiserver_request_errors_total`
+- `apiserver_request_errors_rate`
 
 `component=scheduler` metrics:
 
-- `scheduler_schedule_attempts_total`
+- `scheduler_schedule_attempts_rate`
 - `scheduler_e2e_scheduling_duration_seconds_p99`
-- `scheduler_schedule_failures_total`
-
-### Alert Metrics
-
-Endpoint: `/alert_metrics`
-
-Common metrics:
-
-- `alert_total`
-- `cluster_alert_total`
-- `namespace_alert_total`
-- `rule_alert_total`
-- `alertname_total`
-- `alerts`
-
-Default metric selection:
-
-```text
-alert_total|cluster_alert_total|namespace_alert_total|rule_alert_total|alertname_total
-```
-
-`alerts` returns raw current `global_alerts` samples and is returned only when
-selected with `metrics_filter=alerts`.
-
-Alert grouping:
-
-- `alert_total`: `fleet + severity + alertstate`
-- `cluster_alert_total`: `fleet + cluster + severity + alertstate`
-- `namespace_alert_total`: `fleet + cluster + namespace + severity + alertstate`
-- `rule_alert_total`: `fleet + rule_group + rule_id + severity + alertstate`
-- `alertname_total`: `fleet + alertname + severity + alertstate`
-
-`severity` is not translated by the API server. Product UI may map values such
-as `critical`, `error`, `warning`, and `info` to localized display text.
-`alertstate` preserves Prometheus values such as `pending` and `firing`.
-For `alert_total`, when the target Fleet is known, the API fills missing
-`critical`, `error`, `warning`, and `info` severity buckets with zero values so
-severity cards remain stable.
+- `scheduler_schedule_failures_rate`
 
 ## 7. Page Composition Recipes
 
@@ -702,36 +645,6 @@ For combined workload list pages, request the needed identity metrics:
 Preserve source labels. Do not merge objects that have the same name but
 different `fleet`, `cluster`, `workspace`, or `namespace`.
 
-### Alert Summary Views
-
-For global alert severity cards:
-
-```text
-/alert_metrics?fleets=<fleet>&metrics_filter=alert_total
-```
-
-For cluster alert counts:
-
-```text
-/alert_metrics?fleets=<fleet>&alertstates=firing&metrics_filter=cluster_alert_total
-```
-
-For namespace alert counts under a workspace:
-
-```text
-/alert_metrics?fleets=<fleet>&workspaces=<workspace>&metrics_filter=namespace_alert_total
-```
-
-For current alert rows:
-
-```text
-/alert_metrics?fleets=<fleet>&severities=critical,warning&alertstates=firing&metrics_filter=alerts
-```
-
-Use alert count metrics for cards, summaries, and rankings. Use raw `alerts`
-only for current alert sample lists. Do not build alert rule management,
-silence, acknowledgement, notification, or history workflows from this API.
-
 ### Trend Charts
 
 Use `start`, `end`, and `step` on the same resource endpoint used for the
@@ -784,13 +697,6 @@ List valid namespace identities in one workspace:
 /targets/labelsets?metric=global_namespace_cpu_used_cores&workspaces=<workspace>
 ```
 
-List alert severities or alert names:
-
-```text
-/targets/labelvalues?label=severity&metric=global_alerts
-/targets/labelvalues?label=alertname&metric=global_alerts
-```
-
 Use `labelsets` for namespace pickers when the selected value must include
 `fleet`, `cluster`, and `workspace`. Do not construct namespace identities by
 combining separate `labelvalues` results.
@@ -805,7 +711,7 @@ resource metrics APIs.
 Before coding a page:
 
 1. Identify the page resource level: Region, cluster, node, workspace,
-   namespace, component, workload, or alert.
+   namespace, component, or workload.
 2. Choose the matching resource metrics endpoint.
 3. Choose the minimum `metrics_filter` set needed by the page.
 4. Add selectors from the current page scope.
@@ -822,8 +728,8 @@ Before coding a page:
 Do not implement frontend behavior that assumes unavailable data:
 
 - No full raw pod/container resource time series in Global.
-- No logs, traces, alert center, or event history. Current alert samples and
-  classification counts are available through `/alert_metrics`.
+- No logs, traces, alert center, current alert samples, alert classification
+  counts, or event history in the phase-1 Global API surface.
 - No namespace-level quota display until Region source metrics include
   namespace identity. Workspace-level ResourceQuota hard/used summaries are
   available.

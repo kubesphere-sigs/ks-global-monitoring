@@ -144,9 +144,21 @@ func (h *Handlers) ListPods(w http.ResponseWriter, r *http.Request) {
 	phaseExpr := fmt.Sprintf("global_pod_phase%s", matchers(resourceSelector))
 	restartExpr := fmt.Sprintf("global_pod_restart_count%s", matchers(resourceSelector))
 
-	infoSamples, _ := h.instant(ctx, infoExpr)
-	phaseSamples, _ := h.instant(ctx, phaseExpr)
-	restartSamples, _ := h.instant(ctx, restartExpr)
+	infoSamples, err := h.instant(ctx, infoExpr)
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListPodsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []PodItem{}})
+		return
+	}
+	phaseSamples, err := h.instant(ctx, phaseExpr)
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListPodsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []PodItem{}})
+		return
+	}
+	restartSamples, err := h.instant(ctx, restartExpr)
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListPodsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []PodItem{}})
+		return
+	}
 
 	phaseMap := make(map[string]string)
 	for _, s := range phaseSamples {
@@ -216,10 +228,26 @@ func (h *Handlers) ListDeployments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	infoSamples, _ := h.instant(ctx, fmt.Sprintf("global_deployment_info%s", matchers(resourceSelector)))
-	desiredSamples, _ := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_desired%s", matchers(resourceSelector)))
-	availSamples, _ := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_available%s", matchers(resourceSelector)))
-	readySamples, _ := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_ready%s", matchers(resourceSelector)))
+	infoSamples, err := h.instant(ctx, fmt.Sprintf("global_deployment_info%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDeploymentsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DeploymentItem{}})
+		return
+	}
+	desiredSamples, err := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_desired%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDeploymentsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DeploymentItem{}})
+		return
+	}
+	availSamples, err := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_available%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDeploymentsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DeploymentItem{}})
+		return
+	}
+	readySamples, err := h.instant(ctx, fmt.Sprintf("global_deployment_replicas_ready%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDeploymentsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DeploymentItem{}})
+		return
+	}
 
 	items := make(map[string]*DeploymentItem)
 	for _, s := range infoSamples {
@@ -269,9 +297,21 @@ func (h *Handlers) ListStatefulSets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	infoSamples, _ := h.instant(ctx, fmt.Sprintf("global_statefulset_info%s", matchers(resourceSelector)))
-	desiredSamples, _ := h.instant(ctx, fmt.Sprintf("global_statefulset_replicas_desired%s", matchers(resourceSelector)))
-	readySamples, _ := h.instant(ctx, fmt.Sprintf("global_statefulset_replicas_ready%s", matchers(resourceSelector)))
+	infoSamples, err := h.instant(ctx, fmt.Sprintf("global_statefulset_info%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListStatefulSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []StatefulSetItem{}})
+		return
+	}
+	desiredSamples, err := h.instant(ctx, fmt.Sprintf("global_statefulset_replicas_desired%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListStatefulSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []StatefulSetItem{}})
+		return
+	}
+	readySamples, err := h.instant(ctx, fmt.Sprintf("global_statefulset_replicas_ready%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListStatefulSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []StatefulSetItem{}})
+		return
+	}
 
 	items := make(map[string]*StatefulSetItem)
 	for _, s := range infoSamples {
@@ -316,9 +356,21 @@ func (h *Handlers) ListDaemonSets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	infoSamples, _ := h.instant(ctx, fmt.Sprintf("global_daemonset_info%s", matchers(resourceSelector)))
-	desiredSamples, _ := h.instant(ctx, fmt.Sprintf("global_daemonset_replicas_desired%s", matchers(resourceSelector)))
-	readySamples, _ := h.instant(ctx, fmt.Sprintf("global_daemonset_replicas_ready%s", matchers(resourceSelector)))
+	infoSamples, err := h.instant(ctx, fmt.Sprintf("global_daemonset_info%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDaemonSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DaemonSetItem{}})
+		return
+	}
+	desiredSamples, err := h.instant(ctx, fmt.Sprintf("global_daemonset_replicas_desired%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDaemonSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DaemonSetItem{}})
+		return
+	}
+	readySamples, err := h.instant(ctx, fmt.Sprintf("global_daemonset_replicas_ready%s", matchers(resourceSelector)))
+	if err != nil {
+		response.JSON(w, http.StatusOK, ListDaemonSetsResponse{Base: response.ErrorBase(response.StatusAdapterFailure, err.Error()), Items: []DaemonSetItem{}})
+		return
+	}
 
 	items := make(map[string]*DaemonSetItem)
 	for _, s := range infoSamples {
@@ -358,6 +410,10 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	h.ListDeployments(addDeployments, r)
 	var deployments ListDeploymentsResponse
 	_ = json.Unmarshal(addDeployments.Body.Bytes(), &deployments)
+	if deployments.Status != response.StatusHealthy {
+		response.JSON(w, http.StatusOK, ListWorkloadsResponse{Base: deployments.Base, Items: []WorkloadItem{}})
+		return
+	}
 	for _, item := range deployments.Items {
 		items = append(items, WorkloadItem{Name: item.Deployment, Kind: "Deployment", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
@@ -366,6 +422,10 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	h.ListStatefulSets(addStatefulsets, r)
 	var statefulsets ListStatefulSetsResponse
 	_ = json.Unmarshal(addStatefulsets.Body.Bytes(), &statefulsets)
+	if statefulsets.Status != response.StatusHealthy {
+		response.JSON(w, http.StatusOK, ListWorkloadsResponse{Base: statefulsets.Base, Items: []WorkloadItem{}})
+		return
+	}
 	for _, item := range statefulsets.Items {
 		items = append(items, WorkloadItem{Name: item.StatefulSet, Kind: "StatefulSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
@@ -374,6 +434,10 @@ func (h *Handlers) ListWorkloads(w http.ResponseWriter, r *http.Request) {
 	h.ListDaemonSets(addDaemonsets, r)
 	var daemonsets ListDaemonSetsResponse
 	_ = json.Unmarshal(addDaemonsets.Body.Bytes(), &daemonsets)
+	if daemonsets.Status != response.StatusHealthy {
+		response.JSON(w, http.StatusOK, ListWorkloadsResponse{Base: daemonsets.Base, Items: []WorkloadItem{}})
+		return
+	}
 	for _, item := range daemonsets.Items {
 		items = append(items, WorkloadItem{Name: item.DaemonSet, Kind: "DaemonSet", Namespace: item.Namespace, Workspace: item.Workspace, Cluster: item.Cluster, Fleet: item.Fleet, UpdatedAt: item.UpdatedAt})
 	}
