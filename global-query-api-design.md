@@ -58,9 +58,11 @@ metrics APIs.
 
 `/platform_metrics` is the aggregate resource metrics endpoint for charts and
 cards that need one value or one time series across the selected scope. For
-example, all-Region CPU usage percentage is computed as
-`sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores) *
-100`, not as an average of per-Region percentages.
+example, all-Region CPU usage ratio is computed as
+`sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores)`,
+not as an average of per-Region ratios. `*_percent` names are kept for
+compatibility with existing monitoring APIs, but their values use the existing
+monitoring convention of `0~1` ratios rather than `0~100` percentage points.
 
 Core routes:
 

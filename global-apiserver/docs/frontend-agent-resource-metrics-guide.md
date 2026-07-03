@@ -203,7 +203,7 @@ Frontend composition rules:
 | --- | --- | --- |
 | `_cores` | CPU cores | Number with reasonable precision. |
 | `_bytes` | Bytes | Format as KiB/MiB/GiB/TiB. |
-| `_percent` | Percent value from `0` to `100` | Append `%`; clamp display only if needed. |
+| `_percent` | Ratio value from `0` to `1`, compatible with the existing monitoring API. Values can exceed `1` when usage is over the denominator. | Multiply by `100`, append `%`, and clamp display only if needed. |
 | `_total` | Count | Integer-style count. |
 | `_seconds` | Duration seconds | Duration formatting. |
 | `_timestamp_seconds` | Unix seconds timestamp | Time or relative freshness. |
@@ -545,7 +545,7 @@ Use core APIs instead of page-specific BFF APIs when building new UI:
 
 Use the first call for summary cards, the second for Top lists, and the third
 for aggregate trend charts. For `platform_cpu_usage_percent`, the server
-calculates `sum(cpu usage) / sum(cpu capacity) * 100`.
+calculates `sum(cpu usage) / sum(cpu capacity)`.
 
 ### Cluster List Or Cluster Resource Page
 

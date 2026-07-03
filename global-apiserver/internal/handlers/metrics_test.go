@@ -49,10 +49,10 @@ func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
 func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`: {
+			`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 50},
 			},
-			`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})) * 100`: {
+			`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 75},
 			},
 		},
@@ -70,15 +70,15 @@ func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 	assert.Equal(t, "cluster_cpu_usage_percent", resp.Results[0].MetricName)
 	assert.Equal(t, "50", resp.Results[0].Data.Result[0].Value[1])
 	assert.ElementsMatch(t, []string{
-		`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"})) * 100`,
-		`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"})) * 100`,
+		`(sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_cpu_capacity_cores{fleet="fleet-a"}))`,
+		`(sum by (fleet, cluster) (global_cluster_memory_usage_bytes{fleet="fleet-a"}) / sum by (fleet, cluster) (global_cluster_memory_capacity_bytes{fleet="fleet-a"}))`,
 	}, mock.InstantCalls)
 }
 
 func TestPlatformMetrics_RangeQueryAggregatesPhysicalCPUPercent(t *testing.T) {
 	start := time.Unix(1000, 0)
 	end := time.Unix(1600, 0)
-	expr := `(sum(global_cluster_cpu_usage_cores{cluster="host",fleet="fleet-a"}) / sum(global_cluster_cpu_capacity_cores{cluster="host",fleet="fleet-a"})) * 100`
+	expr := `(sum(global_cluster_cpu_usage_cores{cluster="host",fleet="fleet-a"}) / sum(global_cluster_cpu_capacity_cores{cluster="host",fleet="fleet-a"}))`
 	mock := &prometheus.MockClient{
 		RangeResults: map[string][]prometheus.Series{
 			expr + `|` + start.Format(time.RFC3339) + `|` + end.Format(time.RFC3339) + `|1m0s`: {
@@ -137,7 +137,7 @@ func TestPlatformMetrics_RejectsPhysicalMetricsForBusinessScopeAndKeepsOtherResu
 }
 
 func TestPlatformMetrics_WorkspaceSelectorUsesWorkspaceBusinessMetrics(t *testing.T) {
-	expr := `(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_requests_cores{workspace="ws-a"})) * 100`
+	expr := `(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_requests_cores{workspace="ws-a"}))`
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			expr: {
@@ -231,7 +231,7 @@ func TestRegionMetrics_SupportsDiskTemplates(t *testing.T) {
 			`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 100},
 			},
-			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`: {
+			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
 			},
 		},
@@ -252,7 +252,7 @@ func TestRegionMetrics_SupportsDiskTemplates(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`,
 		`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`,
-		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`,
+		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"}))`,
 	}, mock.InstantCalls)
 }
 
@@ -274,7 +274,7 @@ func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
 			`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 100},
 			},
-			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`: {
+			`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 25},
 			},
 			`sum by (fleet) (global_fleet_node_total{fleet="fleet-a"})`: {
@@ -330,7 +330,7 @@ func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
 		`sum by (fleet) (global_fleet_storage_usage_bytes{fleet="fleet-a"})`,
 		`sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"})`,
 		`sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})`,
-		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"})) * 100`,
+		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"}))`,
 		`sum by (fleet) (global_fleet_node_total{fleet="fleet-a"})`,
 		`sum by (fleet) (global_fleet_cluster_total{fleet="fleet-a"})`,
 		`global_fleet_adapter_up{fleet="fleet-a"}`,
@@ -344,7 +344,7 @@ func TestNamespaceMetrics_SupportsProjectTablePercentSort(t *testing.T) {
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a", "namespace": "ns-a"}, Value: 1},
 			},
-			`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"})) * 100`: {
+			`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a", "namespace": "ns-a"}, Value: 25},
 			},
 		},
@@ -362,7 +362,7 @@ func TestNamespaceMetrics_SupportsProjectTablePercentSort(t *testing.T) {
 	assert.Equal(t, 1, resp.TotalItems)
 	assert.ElementsMatch(t, []string{
 		`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"})`,
-		`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"})) * 100`,
+		`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"}))`,
 	}, mock.InstantCalls)
 }
 

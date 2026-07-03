@@ -207,7 +207,7 @@ func (h *Handlers) OverviewTimeseries(w http.ResponseWriter, r *http.Request) {
 	switch metric {
 	case "cpu_usage_rate":
 		m := matchers(selector)
-		expr = fmt.Sprintf("sum(global_fleet_cpu_usage_cores%s) / sum(global_fleet_cpu_capacity_cores%s) * 100", m, m)
+		expr = fmt.Sprintf("sum(global_fleet_cpu_usage_cores%s) / sum(global_fleet_cpu_capacity_cores%s)", m, m)
 	default:
 		errorResponse(w, http.StatusBadRequest, response.StatusAdapterFailure, fmt.Sprintf("unsupported metric: %s", metric))
 		return

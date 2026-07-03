@@ -266,7 +266,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespaces?fleets=fleet-28,fleet-31\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026page=1\u0026limit={{limit}}\u0026sort_metric=namespace_cpu_used_cores\u0026sort_type=desc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -290,8 +290,20 @@
                   "value": "kube-system,ns-a"
                 },
                 {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
                   "key": "limit",
                   "value": "{{limit}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "namespace_cpu_used_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
                 }
               ]
             }
@@ -571,7 +583,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/rankings?scope=cluster\u0026metric=cpu_usage_percent\u0026fleets=fleet-28,fleet-31\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -588,11 +600,1243 @@
                 },
                 {
                   "key": "metric",
-                  "value": "cpu"
+                  "value": "cpu_usage_percent"
                 },
                 {
                   "key": "fleets",
                   "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ResourceMetrics",
+      "item": [
+        {
+          "name": "Alert Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/alert_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026severities=critical,warning\u0026alertstates=firing,pending\u0026alertnames=Watchdog,KubePodNotReady\u0026rule_groups=general-rules,thanos-rule\u0026rule_ids=rule-a,rule-b\u0026rule_levels=global\u0026rule_types=custom\u0026alerttypes=metric\u0026metrics_filter=alert_total|cluster_alert_total\u0026time=1782098089",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "alert_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "severities",
+                  "value": "critical,warning"
+                },
+                {
+                  "key": "alertstates",
+                  "value": "firing,pending"
+                },
+                {
+                  "key": "alertnames",
+                  "value": "Watchdog,KubePodNotReady"
+                },
+                {
+                  "key": "rule_groups",
+                  "value": "general-rules,thanos-rule"
+                },
+                {
+                  "key": "rule_ids",
+                  "value": "rule-a,rule-b"
+                },
+                {
+                  "key": "rule_levels",
+                  "value": "global"
+                },
+                {
+                  "key": "rule_types",
+                  "value": "custom"
+                },
+                {
+                  "key": "alerttypes",
+                  "value": "metric"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "alert_total|cluster_alert_total"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cluster Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "cluster_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Component Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}\u0026component=etcd",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "component_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                },
+                {
+                  "key": "component",
+                  "value": "etcd"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fleet Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "region_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Namespace Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "namespace_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Node Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "node_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Platform Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/platform_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "platform_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Target Label Sets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelsets?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "targets",
+                "labelsets"
+              ],
+              "query": [
+                {
+                  "key": "metric",
+                  "value": "global_cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Target Label Values",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/labelvalues?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089\u0026label=cluster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "targets",
+                "labelvalues"
+              ],
+              "query": [
+                {
+                  "key": "metric",
+                  "value": "global_cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "label",
+                  "value": "cluster"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Target Metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/targets/metadata?metric=global_cluster_cpu_usage_cores\u0026fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026start=1782094489\u0026end=1782098089",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "targets",
+                "metadata"
+              ],
+              "query": [
+                {
+                  "key": "metric",
+                  "value": "global_cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workload Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "workload_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response has status field\", function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"status\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kapis",
+                "global-monitoring.kubesphere.io",
+                "v1alpha1",
+                "workspace_metrics"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "nodes",
+                  "value": "node-1,node-2"
+                },
+                {
+                  "key": "workspaces",
+                  "value": "system-workspace,ws-a"
+                },
+                {
+                  "key": "namespaces",
+                  "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "workloads",
+                  "value": "deploy-a,deploy-b"
+                },
+                {
+                  "key": "workload_kind",
+                  "value": "deployment"
+                },
+                {
+                  "key": "metrics_filter",
+                  "value": "cluster_cpu_usage_cores|cluster_memory_usage_bytes"
+                },
+                {
+                  "key": "time",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "start",
+                  "value": "1782094489"
+                },
+                {
+                  "key": "end",
+                  "value": "1782098089"
+                },
+                {
+                  "key": "step",
+                  "value": "{{step}}"
+                },
+                {
+                  "key": "sort_metric",
+                  "value": "cluster_cpu_usage_cores"
+                },
+                {
+                  "key": "sort_type",
+                  "value": "desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
                 },
                 {
                   "key": "limit",

@@ -211,7 +211,7 @@ func (h *Handlers) fillPlatformRealtimeUsage(ctx context.Context, params queryPa
 	usage.MemoryUsagePercent = percent(usage.MemoryUsageBytes, usage.MemoryCapacityBytes)
 	usage.StorageUsagePercent = percent(usage.StorageUsageBytes, usage.StorageCapacityBytes)
 
-	expr := "sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores) * 100"
+	expr := "sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores)"
 	seriesList, err := h.rangeQuery(ctx, expr, params.start, params.end, params.step)
 	if err != nil {
 		recordFirstErr(lastErr, err)

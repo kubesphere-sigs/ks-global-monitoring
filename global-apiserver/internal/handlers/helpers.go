@@ -234,7 +234,7 @@ func percent(numerator, denominator float64) float64 {
 	if denominator == 0 {
 		return 0
 	}
-	return numerator / denominator * 100
+	return numerator / denominator
 }
 
 // errorResponse writes a JSON error response with the given HTTP status.

@@ -161,5 +161,5 @@ func rankedSumExpr(groupLabels, metric string, params queryParams) string {
 
 func rankedPercentExpr(groupLabels, numerator, denominator string, params queryParams) string {
 	m := matchers(selectorFromParams(params))
-	return fmt.Sprintf("(sum by (%s) (%s%s) / sum by (%s) (%s%s)) * 100", groupLabels, numerator, m, groupLabels, denominator, m)
+	return fmt.Sprintf("(sum by (%s) (%s%s) / sum by (%s) (%s%s))", groupLabels, numerator, m, groupLabels, denominator, m)
 }

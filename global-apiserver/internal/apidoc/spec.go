@@ -361,7 +361,7 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/overview/timeseries", Tag: "Overview", Summary: "Overview Timeseries", OperationID: "overviewTimeseries",
-			Description: "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage percentage across the selected fleets.",
+			Description: "Returns a single aggregate time-series for the requested overview metric. Currently only `cpu_usage_rate` is supported and represents overall CPU usage ratio across the selected fleets.",
 			Parameters: []Parameter{
 				queryParam("metric", false, "Timeseries metric. Currently only `cpu_usage_rate` is supported. Defaults to `cpu_usage_rate`.", "string", "cpu_usage_rate"),
 				queryParam("fleets", false, "Optional comma-separated fleet selector.", "string", "fleet-28,fleet-31"),
@@ -405,7 +405,7 @@ func routeDocs() []routeDoc {
 		},
 		{
 			Path: apiPrefix + "/rankings", Tag: "Rankings", Summary: "Rankings", OperationID: "rankings",
-			Description: "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values include absolute usage (`cpu`, `memory`) and usage percentages such as `cpu_usage_percent` and `memory_usage_percent`.",
+			Description: "Top-N ranking query. Supported `scope` values are `cluster`, `workspace`, and `namespace`. Supported `metric` values include absolute usage (`cpu`, `memory`) and usage ratios such as `cpu_usage_percent` and `memory_usage_percent`.",
 			Parameters: []Parameter{
 				queryParam("scope", true, "Ranking scope: `cluster`, `workspace`, or `namespace`.", "string", "cluster"),
 				queryParam("metric", true, "Ranking metric: `cpu`, `memory`, `cpu_usage_percent`, `memory_usage_percent`, or explicit request/limit percent variants where supported.", "string", "cpu_usage_percent"),
@@ -656,7 +656,7 @@ func schemaComponents() map[string]any {
 		}, "status", "cpuUsageCores", "cpuCapacityCores", "memoryUsageBytes", "memoryCapacityBytes", "nodeTotal", "nodeReadyTotal", "clusterTotal", "podTotal", "runningPodTotal", "podPhases", "fleets"),
 		"TimeseriesPoint": obj(map[string]any{
 			"timestamp": intSchema("Unix timestamp for the sample.", 1782098089),
-			"value":     numSchema("Sample value.", 45.5),
+			"value":     numSchema("Sample value.", 0.455),
 		}, "timestamp", "value"),
 		"Timeseries": obj(map[string]any{
 			"metric": obj(map[string]any{
@@ -688,13 +688,13 @@ func schemaComponents() map[string]any {
 		"PlatformRealtimeUsage": obj(map[string]any{
 			"cpuUsageCores":         numSchema("CPU usage in cores.", 3.8),
 			"cpuCapacityCores":      numSchema("CPU capacity in cores.", 24),
-			"cpuUsagePercent":       numSchema("CPU usage percentage.", 15.83),
+			"cpuUsagePercent":       numSchema("CPU usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.1583),
 			"memoryUsageBytes":      numSchema("Memory usage in bytes.", 38356860928),
 			"memoryCapacityBytes":   numSchema("Memory capacity in bytes.", 65735213056),
-			"memoryUsagePercent":    numSchema("Memory usage percentage.", 58.35),
+			"memoryUsagePercent":    numSchema("Memory usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.5835),
 			"storageUsageBytes":     numSchema("Storage usage in bytes.", 114396233728),
 			"storageCapacityBytes":  numSchema("Storage capacity in bytes.", 339999211520),
-			"storageUsagePercent":   numSchema("Storage usage percentage.", 33.65),
+			"storageUsagePercent":   numSchema("Storage usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.3365),
 			"cpuUsagePercentSeries": arraySchema(ref("#/components/schemas/TimeseriesPoint")),
 		}, "cpuUsageCores", "cpuCapacityCores", "cpuUsagePercent", "memoryUsageBytes", "memoryCapacityBytes", "memoryUsagePercent", "storageUsageBytes", "storageCapacityBytes", "storageUsagePercent", "cpuUsagePercentSeries"),
 		"RegionStatusSummary": obj(map[string]any{
@@ -712,14 +712,14 @@ func schemaComponents() map[string]any {
 		}, "total", "running", "updating", "unready", "failed"),
 		"PlatformTopRegion": obj(map[string]any{
 			"region":             strSchema("Region name.", "cn-east-prod"),
-			"cpuUsagePercent":    numSchema("CPU usage percentage.", 48.32),
-			"memoryUsagePercent": numSchema("Memory usage percentage.", 48.32),
+			"cpuUsagePercent":    numSchema("CPU usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.4832),
+			"memoryUsagePercent": numSchema("Memory usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.4832),
 		}, "region", "cpuUsagePercent", "memoryUsagePercent"),
 		"PlatformTopCluster": obj(map[string]any{
 			"cluster":            strSchema("Cluster name.", "cloud-foundation"),
 			"region":             strSchema("Region name.", "cn-south-prod"),
-			"cpuUsagePercent":    numSchema("CPU usage percentage.", 48.32),
-			"memoryUsagePercent": numSchema("Memory usage percentage.", 48.32),
+			"cpuUsagePercent":    numSchema("CPU usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.4832),
+			"memoryUsagePercent": numSchema("Memory usage ratio using the existing monitoring API convention: 0 to 1 means 0% to 100%.", 0.4832),
 		}, "cluster", "region", "cpuUsagePercent", "memoryUsagePercent"),
 		"PlatformOverviewResponse": obj(map[string]any{
 			"status":              strSchema("Logical response status.", "healthy"),
@@ -740,22 +740,22 @@ func schemaComponents() map[string]any {
 			"cpuRequestsCores":     numSchema("CPU requests.", 3.9),
 			"cpuLimitsCores":       numSchema("CPU limits.", 8.1),
 			"cpuCapacityCores":     numSchema("CPU capacity.", 7.6),
-			"cpuRequestPercent":    numSchema("CPU requests as a percentage of capacity.", 51.31),
-			"cpuLimitPercent":      numSchema("CPU limits as a percentage of capacity.", 106.57),
+			"cpuRequestPercent":    numSchema("CPU requests ratio against capacity using the existing monitoring API convention.", 0.5131),
+			"cpuLimitPercent":      numSchema("CPU limits ratio against capacity using the existing monitoring API convention.", 1.0657),
 			"memoryUsageBytes":     numSchema("Memory usage.", 4252766208),
 			"memoryRequestsBytes":  numSchema("Memory requests.", 8589934592),
 			"memoryLimitsBytes":    numSchema("Memory limits.", 17179869184),
 			"memoryCapacityBytes":  numSchema("Memory capacity.", 15400210625),
-			"memoryRequestPercent": numSchema("Memory requests as a percentage of capacity.", 55.78),
-			"memoryLimitPercent":   numSchema("Memory limits as a percentage of capacity.", 111.56),
+			"memoryRequestPercent": numSchema("Memory requests ratio against capacity using the existing monitoring API convention.", 0.5578),
+			"memoryLimitPercent":   numSchema("Memory limits ratio against capacity using the existing monitoring API convention.", 1.1156),
 			"diskUsedBytes":        numSchema("Node filesystem used bytes aggregated by cluster.", 22972657664),
 			"diskCapacityBytes":    numSchema("Node filesystem capacity bytes aggregated by cluster.", 158342787072),
-			"diskUsagePercent":     numSchema("Disk used as a percentage of capacity.", 14.51),
+			"diskUsagePercent":     numSchema("Disk used ratio against capacity using the existing monitoring API convention.", 0.1451),
 			"nodeTotal":            numSchema("Node count.", 1),
 			"nodeReadyTotal":       numSchema("Ready node count.", 1),
 			"podTotal":             numSchema("Pod count.", 52),
 			"podCapacity":          numSchema("Pod capacity.", 110),
-			"podUsagePercent":      numSchema("Pod usage as a percentage of capacity.", 47.27),
+			"podUsagePercent":      numSchema("Pod usage ratio against capacity using the existing monitoring API convention.", 0.4727),
 			"runningPodTotal":      numSchema("Running pod count.", 51),
 			"podPhases": map[string]any{
 				"type":                 "object",
@@ -1370,16 +1370,16 @@ func platformOverviewExample() map[string]any {
 		"realtimeUsage": map[string]any{
 			"cpuUsageCores":        3.8,
 			"cpuCapacityCores":     24,
-			"cpuUsagePercent":      15.83,
+			"cpuUsagePercent":      0.1583,
 			"memoryUsageBytes":     38356860928,
 			"memoryCapacityBytes":  65735213056,
-			"memoryUsagePercent":   58.35,
+			"memoryUsagePercent":   0.5835,
 			"storageUsageBytes":    114396233728,
 			"storageCapacityBytes": 339999211520,
-			"storageUsagePercent":  33.65,
+			"storageUsagePercent":  0.3365,
 			"cpuUsagePercentSeries": []map[string]any{
-				{"timestamp": 1782097789, "value": 45.5},
-				{"timestamp": 1782098089, "value": 46.2},
+				{"timestamp": 1782097789, "value": 0.455},
+				{"timestamp": 1782098089, "value": 0.462},
 			},
 		},
 		"regionStatus": map[string]any{
@@ -1396,10 +1396,10 @@ func platformOverviewExample() map[string]any {
 			"failed":   nil,
 		},
 		"topRegions": []map[string]any{
-			{"region": "cn-east-prod", "cpuUsagePercent": 48.32, "memoryUsagePercent": 48.32},
+			{"region": "cn-east-prod", "cpuUsagePercent": 0.4832, "memoryUsagePercent": 0.4832},
 		},
 		"topClusters": []map[string]any{
-			{"cluster": "cloud-foundation", "region": "cn-south-prod", "cpuUsagePercent": 48.32, "memoryUsagePercent": 48.32},
+			{"cluster": "cloud-foundation", "region": "cn-south-prod", "cpuUsagePercent": 0.4832, "memoryUsagePercent": 0.4832},
 		},
 	}
 }
@@ -1512,7 +1512,7 @@ func listFleetsExample() map[string]any {
 }
 
 func listClustersExample() map[string]any {
-	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "cluster": "host", "status": "healthy", "cpuUsageCores": 4.7, "cpuRequestsCores": 8.2, "cpuLimitsCores": 16, "cpuRequestPercent": 52.21, "memoryUsageBytes": 33715493273, "memoryRequestsBytes": 25769803776, "memoryLimitsBytes": 171798691840, "memoryRequestPercent": 54.76, "diskUsedBytes": 22972657664, "diskCapacityBytes": 158342787072, "diskUsagePercent": 14.51, "podTotal": 50, "podCapacity": 110, "podUsagePercent": 45.45}}}
+	return map[string]any{"status": "healthy", "items": []map[string]any{{"fleet": "fleet-28", "cluster": "host", "status": "healthy", "cpuUsageCores": 4.7, "cpuRequestsCores": 8.2, "cpuLimitsCores": 16, "cpuRequestPercent": 0.5221, "memoryUsageBytes": 33715493273, "memoryRequestsBytes": 25769803776, "memoryLimitsBytes": 171798691840, "memoryRequestPercent": 0.5476, "diskUsedBytes": 22972657664, "diskCapacityBytes": 158342787072, "diskUsagePercent": 0.1451, "podTotal": 50, "podCapacity": 110, "podUsagePercent": 0.4545}}}
 }
 
 func listNodesExample() map[string]any {
@@ -1552,8 +1552,8 @@ func rankingsExample() map[string]any {
 		"scope":  "cluster",
 		"metric": "cpu_usage_percent",
 		"items": []map[string]any{
-			{"name": "host", "fleet": "fleet-28", "value": 48.32, "unit": "%"},
-			{"name": "host", "fleet": "fleet-31", "value": 41.5, "unit": "%"},
+			{"name": "host", "fleet": "fleet-28", "value": 0.4832, "unit": "%"},
+			{"name": "host", "fleet": "fleet-31", "value": 0.415, "unit": "%"},
 		},
 	}
 }
@@ -1705,8 +1705,8 @@ func overviewTimeseriesExample() map[string]any {
 		"series": map[string]any{
 			"metric": map[string]any{},
 			"points": []map[string]any{
-				{"timestamp": 1782097789, "value": 45.5},
-				{"timestamp": 1782098089, "value": 46.2},
+				{"timestamp": 1782097789, "value": 0.455},
+				{"timestamp": 1782098089, "value": 0.462},
 			},
 		},
 	}
