@@ -3592,7 +3592,18 @@
                     },
                     "total": 52
                   },
-                  "quota": null,
+                  "quota": {
+                    "requests.cpu": {
+                      "hard": 10,
+                      "usagePercent": 0.4,
+                      "used": 4
+                    },
+                    "requests.storage": {
+                      "hard": 0,
+                      "usagePercent": null,
+                      "used": 139586437120
+                    }
+                  },
                   "resourceStats": {
                     "clusterTotal": 1,
                     "cronJobTotal": 3,
@@ -3933,6 +3944,18 @@
                       },
                       "pvcRequestedBytes": 107374182400,
                       "pvcUsedBytes": 74616664064,
+                      "quota": {
+                        "requests.cpu": {
+                          "hard": 10,
+                          "usagePercent": 0.4,
+                          "used": 4
+                        },
+                        "requests.storage": {
+                          "hard": 0,
+                          "usagePercent": null,
+                          "used": 139586437120
+                        }
+                      },
                       "routeTotal": 17,
                       "serviceTotal": 423,
                       "statefulSetTotal": 4,
@@ -6185,6 +6208,9 @@
             "example": 74616664064,
             "type": "number"
           },
+          "quota": {
+            "$ref": "#/components/schemas/WorkspaceQuotaMap"
+          },
           "routeTotal": {
             "description": "Application route count, backed by ingress info in phase 1.",
             "example": 17,
@@ -6228,7 +6254,8 @@
         },
         "required": [
           "fleet",
-          "workspace"
+          "workspace",
+          "quota"
         ],
         "type": "object"
       },
@@ -6279,8 +6306,7 @@
             "$ref": "#/components/schemas/WorkspacePodStatus"
           },
           "quota": {
-            "description": "Reserved for future hard quota data; null in phase 1.",
-            "nullable": true
+            "$ref": "#/components/schemas/WorkspaceQuotaMap"
           },
           "resourceStats": {
             "$ref": "#/components/schemas/WorkspaceResourceStats"
@@ -6315,7 +6341,8 @@
           "resourceUsage",
           "podStatus",
           "podQOS",
-          "clusters"
+          "clusters",
+          "quota"
         ],
         "type": "object"
       },
@@ -6340,6 +6367,51 @@
         "required": [
           "total",
           "phases"
+        ],
+        "type": "object"
+      },
+      "WorkspaceQuotaMap": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/WorkspaceQuotaValue"
+        },
+        "description": "Workspace ResourceQuota values keyed by resource, such as requests.cpu, limits.memory, or requests.storage.",
+        "example": {
+          "requests.cpu": {
+            "hard": 10,
+            "usagePercent": 0.4,
+            "used": 4
+          },
+          "requests.storage": {
+            "hard": 0,
+            "usagePercent": null,
+            "used": 139586437120
+          }
+        },
+        "type": "object"
+      },
+      "WorkspaceQuotaValue": {
+        "properties": {
+          "hard": {
+            "description": "Hard quota. CPU is cores, memory/storage are bytes, count resources are counts.",
+            "example": 10,
+            "type": "number"
+          },
+          "usagePercent": {
+            "description": "used / hard. Null when hard is zero.",
+            "example": 0.4,
+            "nullable": true,
+            "type": "number"
+          },
+          "used": {
+            "description": "Current quota usage. CPU is cores, memory/storage are bytes, count resources are counts.",
+            "example": 4,
+            "type": "number"
+          }
+        },
+        "required": [
+          "used",
+          "hard",
+          "usagePercent"
         ],
         "type": "object"
       },

@@ -549,6 +549,14 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 			`sum by (fleet, workspace, phase) (global_pod_phase{workspace="ws1"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "phase": "Running"}, Value: 8},
 			},
+			`sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "resource": "requests.cpu"}, Value: 10},
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "resource": "requests.storage"}, Value: 0},
+			},
+			`sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws1"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "resource": "requests.cpu"}, Value: 4},
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws1", "resource": "requests.storage"}, Value: 100},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -577,6 +585,12 @@ func TestListWorkspaces_ReturnsGroupedUsage(t *testing.T) {
 	assert.Equal(t, 2.0, resp.Items[0].CronJobTotal)
 	assert.Equal(t, 4.0, resp.Items[0].ServiceTotal)
 	assert.Equal(t, 6.0, resp.Items[0].RouteTotal)
+	require.NotNil(t, resp.Items[0].Quota)
+	assert.Equal(t, 4.0, resp.Items[0].Quota["requests.cpu"].Used)
+	assert.Equal(t, 10.0, resp.Items[0].Quota["requests.cpu"].Hard)
+	require.NotNil(t, resp.Items[0].Quota["requests.cpu"].UsagePercent)
+	assert.Equal(t, 0.4, *resp.Items[0].Quota["requests.cpu"].UsagePercent)
+	assert.Nil(t, resp.Items[0].Quota["requests.storage"].UsagePercent)
 }
 
 func TestWorkspaceOverview_ReturnsOnePagePayload(t *testing.T) {
@@ -632,6 +646,14 @@ func TestWorkspaceOverview_ReturnsOnePagePayload(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "qos_class": "Burstable"}, Value: 8},
 				{Metric: map[string]string{"fleet": "fleet-b", "cluster": "c1", "qos_class": "BestEffort"}, Value: 10},
 			},
+			`sum by (resource) (global_workspace_resourcequota_hard{workspace="ws1"})`: {
+				{Metric: map[string]string{"resource": "requests.cpu"}, Value: 11},
+				{Metric: map[string]string{"resource": "requests.storage"}, Value: 0},
+			},
+			`sum by (resource) (global_workspace_resourcequota_used{workspace="ws1"})`: {
+				{Metric: map[string]string{"resource": "requests.cpu"}, Value: 4.4},
+				{Metric: map[string]string{"resource": "requests.storage"}, Value: 139586437120},
+			},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -657,6 +679,12 @@ func TestWorkspaceOverview_ReturnsOnePagePayload(t *testing.T) {
 	assert.Equal(t, 8.0, resp.Clusters[0].PodQOS["Burstable"])
 	assert.Equal(t, "fleet-b", resp.Clusters[1].Fleet)
 	assert.Equal(t, 10.0, resp.Clusters[1].PodQOS["BestEffort"])
+	require.NotNil(t, resp.Quota)
+	assert.Equal(t, 4.4, resp.Quota["requests.cpu"].Used)
+	assert.Equal(t, 11.0, resp.Quota["requests.cpu"].Hard)
+	require.NotNil(t, resp.Quota["requests.cpu"].UsagePercent)
+	assert.Equal(t, 0.4, *resp.Quota["requests.cpu"].UsagePercent)
+	assert.Nil(t, resp.Quota["requests.storage"].UsagePercent)
 	assert.Contains(t, mock.InstantCalls, `sum by (qos_class) (global_pod_qos_class{workspace="ws1"})`)
 }
 

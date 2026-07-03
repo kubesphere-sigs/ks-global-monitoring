@@ -127,6 +127,27 @@ func TestRewriteWorkspaceNamespace_PreservesClusterDimension(t *testing.T) {
 	assert.Equal(t, "c1", out[0].Labels["cluster"])
 }
 
+func TestRewriteWorkspaceNamespace_PreservesQuotaWorkspaceLabel(t *testing.T) {
+	// global_workspace_resourcequota_hard and global_workspace_resourcequota_used
+	// produce a `workspace` label directly via `max by (cluster, workspace, resource)`;
+	// they do not carry label_kubesphere_io_workspace. The default branch of
+	// rewriteWorkspaceNamespace ignores the existing workspace label and falls back
+	// to unknown, overwriting the real workspace value.
+	raw := []model.MetricSample{
+		{
+			Name:   "global_workspace_resourcequota_hard",
+			Labels: map[string]string{"cluster": "c1", "workspace": "ws-a", "resource": "requests.cpu"},
+			Value:  8,
+		},
+	}
+
+	out := rewriteWorkspaceNamespace(raw, "global_workspace_resourcequota_hard", "workspace_usage")
+	require.Len(t, out, 1)
+	assert.Equal(t, "c1", out[0].Labels["cluster"])
+	assert.Equal(t, "ws-a", out[0].Labels["workspace"], "existing workspace label should be preserved")
+	assert.Equal(t, "requests.cpu", out[0].Labels["resource"])
+}
+
 func TestSelectGroups_ReturnsAllWhenNamesEmpty(t *testing.T) {
 	all := DefaultMetricGroups()
 	selected := SelectGroups(all, nil)
@@ -207,6 +228,9 @@ func TestDefaultMetricGroups_DeduplicatesNamespaceWorkspaceLabels(t *testing.T) 
 
 	for _, group := range groups {
 		for _, query := range group.Queries {
+			if strings.Contains(query.Name, "_resourcequota_") {
+				continue
+			}
 			assert.Contains(t, query.Expr, namespaceWorkspaceLabels, query.Name)
 			assert.Equal(t, 1, strings.Count(query.Expr, "kube_namespace_labels"), query.Name)
 		}
@@ -226,6 +250,23 @@ func TestDefaultMetricGroups_UsesContainerResourceMetrics(t *testing.T) {
 			assert.NotContains(t, query.Expr, "kube_pod_resource_", query.Name)
 		}
 	}
+}
+
+func TestDefaultMetricGroups_IncludesWorkspaceResourceQuota(t *testing.T) {
+	groups := SelectGroups(DefaultMetricGroups(), []string{"workspace_usage"})
+	require.Len(t, groups, 1)
+
+	exprs := map[string]string{}
+	required := map[string][]string{}
+	for _, q := range groups[0].Queries {
+		exprs[q.Name] = q.Expr
+		required[q.Name] = q.RequiredLabels
+	}
+
+	assert.Equal(t, "max by (cluster, workspace, resource) (last_over_time(kubesphere_resourcequota_hard[24h]))", exprs["global_workspace_resourcequota_hard"])
+	assert.Equal(t, "max by (cluster, workspace, resource) (kubesphere_resourcequota_used)", exprs["global_workspace_resourcequota_used"])
+	assert.Equal(t, []string{"fleet", "cluster", "workspace", "resource"}, required["global_workspace_resourcequota_hard"])
+	assert.Equal(t, []string{"fleet", "cluster", "workspace", "resource"}, required["global_workspace_resourcequota_used"])
 }
 
 func TestDefaultMetricGroups_IncludesAlertSummary(t *testing.T) {

@@ -29,7 +29,7 @@ Runtime notes:
 Out of scope for phase 1:
 
 - `compute_node_summary` / `global_compute_*` metrics (deferred until compute-node definition is confirmed)
-- hard quota metrics
+- namespace-level hard quota metrics; workspace ResourceQuota hard/used summaries are exported by `workspace_usage`
 
 ## Validation
 

@@ -186,9 +186,10 @@ Typical use:
 - `/workspace_metrics?workspaces=system-workspace&metrics_filter=workspace_.*`
 
 Workspace metric templates include CPU/memory used, requests, limits, PVC
-requested/used, object totals, pod phase, and request/limit usage percentages.
-Workspace percentage metrics use workspace requests or limits as the
-denominator, not hard quota.
+requested/used, workspace ResourceQuota hard/used values, object totals, pod
+phase, and request/limit usage percentages. Request/limit percentage metrics
+use workspace requests or limits as the denominator. Quota percentage metrics
+use workspace ResourceQuota hard values as the denominator.
 
 `GET /namespace_metrics`
 
@@ -523,8 +524,8 @@ server aggregates that workspace across all fleets and clusters; `fleets` and
 `clusters` remain optional filters for drill-down or troubleshooting.
 
 The response includes topology, resource-count statistics, CPU/memory/PVC
-usage, pod phase distribution, pod QoS distribution, and per-fleet/per-cluster
-breakdown. Hard quota remains out of phase-1 scope and is returned as `null`.
+usage, workspace ResourceQuota hard/used values keyed by `resource`, pod phase
+distribution, pod QoS distribution, and per-fleet/per-cluster breakdown.
 
 Typical use:
 
@@ -551,6 +552,11 @@ uses PVC semantics: `pvcUsedBytes` is backed by PVC used bytes and
 `storageUsedBytes` response field is also populated from PVC used bytes; it is
 not a separate metric and does not include `emptyDir`, `hostPath`, container
 writable layer, or other ephemeral storage.
+
+Workspace summaries also include a `quota` object keyed by ResourceQuota
+`resource`, for example `requests.cpu`, `limits.memory`, and
+`requests.storage`. Each entry contains `used`, `hard`, and nullable
+`usagePercent`; `usagePercent` is `null` when `hard` is zero.
 
 Typical use:
 
@@ -586,6 +592,10 @@ same namespace metric names used by `/namespace_metrics`, including computed
 request/limit usage percentage fields. Namespace ingress and egress traffic are
 not part of phase 1 because the current Region query layer does not provide a
 stable namespace-level traffic source.
+
+Namespace quota fields are not exposed because the current Region
+`kubesphere_resourcequota_*` source metrics are workspace-level and do not carry
+a namespace label.
 
 ### 5.10 Resource Lists
 

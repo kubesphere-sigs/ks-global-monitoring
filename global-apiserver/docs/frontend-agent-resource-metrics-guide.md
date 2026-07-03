@@ -591,8 +591,12 @@ For namespace breakdown under the workspace:
 Compose workspace cards by `fleet + workspace`. Compose namespace rows by
 `fleet + cluster + workspace + namespace`.
 
-Hard quota is out of phase-1 scope. Do not infer quota from request/limit
-metrics.
+Workspace ResourceQuota data is available from `/workspace_metrics` with
+`workspace_resourcequota_hard`, `workspace_resourcequota_used`, and
+`workspace_resourcequota_usage_percent`, or from the `quota` object on
+`/workspaces` and `/workspace-overview`. The quota object is keyed by resource,
+for example `requests.cpu`, `limits.memory`, or `requests.storage`. Do not infer
+quota from request/limit metrics.
 
 ### Namespace / Project Table
 
@@ -626,7 +630,8 @@ Namespace CPU requests usage percent:
 
 For cluster usage percentages, the denominator is cluster capacity. For
 workspace and namespace request/limit usage percentages, the denominator is
-requests or limits, not hard quota.
+requests or limits. Workspace quota usage percentages use ResourceQuota hard
+values as the denominator.
 
 ### Control Plane Page
 
@@ -786,7 +791,9 @@ Do not implement frontend behavior that assumes unavailable data:
 - No full raw pod/container resource time series in Global.
 - No logs, traces, alert center, or event history. Current alert samples and
   classification counts are available through `/alert_metrics`.
-- No hard quota collection or hard quota display.
+- No namespace-level quota display until Region source metrics include
+  namespace identity. Workspace-level ResourceQuota hard/used summaries are
+  available.
 - No compute/GPU node summary until the definition and detection rule are
   resolved.
 - No namespace ingress/egress traffic until a stable source exists.

@@ -131,6 +131,38 @@ func TestTransformPreservesAllowedOptionalLabels(t *testing.T) {
 	}, samples[0].Labels)
 }
 
+func TestTransformPreservesQuotaResourceAndDropsSourceLabels(t *testing.T) {
+	xf := New("fleet-a")
+	samples, err := xf.Transform("global_workspace_resourcequota_hard", []model.MetricSample{
+		{
+			Name: "kubesphere_resourcequota_hard",
+			Labels: map[string]string{
+				"cluster":                "host",
+				"workspace":              "system-workspace",
+				"resource":               "requests.cpu",
+				"resourcequota":          "system-workspace",
+				"type":                   "hard",
+				"customresource_group":   "quota.kubesphere.io",
+				"customresource_kind":    "ResourceQuota",
+				"customresource_version": "v1alpha2",
+				"instance":               "10.0.0.1:8080",
+				"job":                    "kube-state-metrics",
+				"prometheus":             "kubesphere-monitoring-system/k8s",
+			},
+			Value: 3,
+		},
+	}, []string{"fleet", "cluster", "workspace", "resource"})
+
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, map[string]string{
+		"fleet":     "fleet-a",
+		"cluster":   "host",
+		"workspace": "system-workspace",
+		"resource":  "requests.cpu",
+	}, samples[0].Labels)
+}
+
 func TestTransformKeepsFleetAlreadyPresent(t *testing.T) {
 	xf := New("fleet-a")
 	samples, err := xf.Transform("global_fleet_cpu_usage_cores", []model.MetricSample{

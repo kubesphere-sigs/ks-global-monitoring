@@ -4,36 +4,38 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
 )
 
 // WorkspaceItem is the response item for /workspaces.
 type WorkspaceItem struct {
-	Fleet               string             `json:"fleet"`
-	Workspace           string             `json:"workspace"`
-	CPUUsedCores        float64            `json:"cpuUsedCores"`
-	CPURequestsCores    float64            `json:"cpuRequestsCores"`
-	CPULimitsCores      float64            `json:"cpuLimitsCores"`
-	MemoryUsedBytes     float64            `json:"memoryUsedBytes"`
-	MemoryRequestsBytes float64            `json:"memoryRequestsBytes"`
-	MemoryLimitsBytes   float64            `json:"memoryLimitsBytes"`
-	StorageUsedBytes    float64            `json:"storageUsedBytes"`
-	PVCRequestedBytes   float64            `json:"pvcRequestedBytes"`
-	PVCUsedBytes        float64            `json:"pvcUsedBytes"`
-	PodTotal            float64            `json:"podTotal"`
-	RunningPodTotal     float64            `json:"runningPodTotal"`
-	PodPhases           map[string]float64 `json:"podPhases"`
-	WorkloadTotal       float64            `json:"workloadTotal"`
-	NamespaceTotal      float64            `json:"namespaceTotal"`
-	DeploymentTotal     float64            `json:"deploymentTotal"`
-	StatefulSetTotal    float64            `json:"statefulSetTotal"`
-	DaemonSetTotal      float64            `json:"daemonSetTotal"`
-	JobTotal            float64            `json:"jobTotal"`
-	CronJobTotal        float64            `json:"cronJobTotal"`
-	ServiceTotal        float64            `json:"serviceTotal"`
-	RouteTotal          float64            `json:"routeTotal"`
-	UpdatedAt           int64              `json:"updatedAt"`
+	Fleet               string                `json:"fleet"`
+	Workspace           string                `json:"workspace"`
+	CPUUsedCores        float64               `json:"cpuUsedCores"`
+	CPURequestsCores    float64               `json:"cpuRequestsCores"`
+	CPULimitsCores      float64               `json:"cpuLimitsCores"`
+	MemoryUsedBytes     float64               `json:"memoryUsedBytes"`
+	MemoryRequestsBytes float64               `json:"memoryRequestsBytes"`
+	MemoryLimitsBytes   float64               `json:"memoryLimitsBytes"`
+	StorageUsedBytes    float64               `json:"storageUsedBytes"`
+	PVCRequestedBytes   float64               `json:"pvcRequestedBytes"`
+	PVCUsedBytes        float64               `json:"pvcUsedBytes"`
+	PodTotal            float64               `json:"podTotal"`
+	RunningPodTotal     float64               `json:"runningPodTotal"`
+	PodPhases           map[string]float64    `json:"podPhases"`
+	WorkloadTotal       float64               `json:"workloadTotal"`
+	NamespaceTotal      float64               `json:"namespaceTotal"`
+	DeploymentTotal     float64               `json:"deploymentTotal"`
+	StatefulSetTotal    float64               `json:"statefulSetTotal"`
+	DaemonSetTotal      float64               `json:"daemonSetTotal"`
+	JobTotal            float64               `json:"jobTotal"`
+	CronJobTotal        float64               `json:"cronJobTotal"`
+	ServiceTotal        float64               `json:"serviceTotal"`
+	RouteTotal          float64               `json:"routeTotal"`
+	Quota               map[string]QuotaValue `json:"quota"`
+	UpdatedAt           int64                 `json:"updatedAt"`
 }
 
 // ListWorkspacesResponse is the response for /workspaces.
@@ -132,8 +134,39 @@ func (h *Handlers) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	quota, err := h.workspaceQuotaByWorkspace(ctx, selector)
+	if err != nil {
+		lastErr = err
+	}
+	for key, values := range quota {
+		parts := strings.SplitN(key, "/", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		fleet := parts[0]
+		workspace := parts[1]
+		if fleet == "" {
+			fleet = "unknown"
+		}
+		if workspace == "" {
+			workspace = "unknown"
+		}
+		if items[key] == nil {
+			items[key] = &WorkspaceItem{
+				Fleet:     fleet,
+				Workspace: workspace,
+				PodPhases: make(map[string]float64),
+				UpdatedAt: base.UpdatedAt,
+			}
+		}
+		items[key].Quota = values
+	}
+
 	result := make([]WorkspaceItem, 0, len(items))
 	for _, item := range items {
+		if item.Quota == nil {
+			item.Quota = map[string]QuotaValue{}
+		}
 		result = append(result, *item)
 	}
 	sort.Slice(result, func(i, j int) bool {

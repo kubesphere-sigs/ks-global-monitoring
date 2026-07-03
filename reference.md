@@ -57,7 +57,7 @@ Exposed through adapter self-metrics per [region-adapter-spec.md](region-adapter
 
 The following technical details remain unresolved at the design level. Do not silently invent answers for these — either mark as TBD in the relevant document or ask the user.
 
-- exact quota metric source
+- namespace-level quota metric source, if namespace quota is later required
 - exact workspace-to-namespace mapping source
 - exact compute-node or GPU-node definition
 - exact Vector Aggregator Secret contract details in the target environment
@@ -74,6 +74,8 @@ Global Relay path:
 - `kube_node_status_capacity{resource="pods"}`
 - `node:node_filesystem_used_bytes:sum`
 - `node:node_filesystem_bytes_total:sum`
+- `kubesphere_resourcequota_hard`
+- `kubesphere_resourcequota_used`
 
 Current phase-1 implications:
 
@@ -85,3 +87,5 @@ Current phase-1 implications:
 - namespace ingress/egress traffic is not included in phase 1 because the
   current Region query layer does not expose a stable namespace-level traffic
   source
+- workspace quota fields should use KubeSphere ResourceQuota CRD metrics; these
+  metrics carry `cluster`, `workspace`, and `resource`, but not `namespace`

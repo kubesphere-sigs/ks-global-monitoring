@@ -96,7 +96,7 @@ type WorkspaceOverviewResponse struct {
 	PodStatus     WorkspacePodStatus         `json:"podStatus"`
 	PodQOS        map[string]float64         `json:"podQOS"`
 	Clusters      []WorkspaceClusterOverview `json:"clusters"`
-	Quota         any                        `json:"quota"`
+	Quota         map[string]QuotaValue      `json:"quota"`
 }
 
 // WorkspaceOverview returns all data needed by the workspace overview page.
@@ -124,7 +124,7 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 			Phases: make(map[string]float64),
 		},
 		PodQOS: make(map[string]float64),
-		Quota:  nil,
+		Quota:  make(map[string]QuotaValue),
 	}
 
 	clusters := make(map[string]*WorkspaceClusterOverview)
@@ -216,6 +216,13 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 			item := ensureWorkspaceCluster(clusters, fallbackLabel(s.Metric["fleet"]), fallbackLabel(s.Metric["cluster"]))
 			item.PodQOS[qos] += s.Value
 		}
+	}
+
+	if quota, err := h.workspaceQuotaTotal(ctx, selector); err != nil {
+		resp.Quota = quota
+		lastErr = err
+	} else {
+		resp.Quota = quota
 	}
 
 	resp.Clusters = sortedWorkspaceClusters(clusters)

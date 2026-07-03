@@ -867,6 +867,25 @@ func schemaComponents() map[string]any {
 				"example":              map[string]any{"Running": 51, "Pending": 1},
 			},
 		}, "total", "phases"),
+		"WorkspaceQuotaValue": obj(map[string]any{
+			"used": numSchema("Current quota usage. CPU is cores, memory/storage are bytes, count resources are counts.", 4),
+			"hard": numSchema("Hard quota. CPU is cores, memory/storage are bytes, count resources are counts.", 10),
+			"usagePercent": map[string]any{
+				"type":        "number",
+				"nullable":    true,
+				"description": "used / hard. Null when hard is zero.",
+				"example":     0.4,
+			},
+		}, "used", "hard", "usagePercent"),
+		"WorkspaceQuotaMap": map[string]any{
+			"type":                 "object",
+			"description":          "Workspace ResourceQuota values keyed by resource, such as requests.cpu, limits.memory, or requests.storage.",
+			"additionalProperties": ref("#/components/schemas/WorkspaceQuotaValue"),
+			"example": map[string]any{
+				"requests.cpu":     map[string]any{"used": 4, "hard": 10, "usagePercent": 0.4},
+				"requests.storage": map[string]any{"used": 139586437120, "hard": 0, "usagePercent": nil},
+			},
+		},
 		"WorkspaceClusterOverview": obj(map[string]any{
 			"fleet":           strSchema("Fleet name.", "fleet-28"),
 			"cluster":         strSchema("Cluster name.", "host"),
@@ -895,8 +914,8 @@ func schemaComponents() map[string]any {
 				"example":              map[string]any{"Burstable": 43, "BestEffort": 6},
 			},
 			"clusters": arraySchema(ref("#/components/schemas/WorkspaceClusterOverview")),
-			"quota":    map[string]any{"nullable": true, "description": "Reserved for future hard quota data; null in phase 1."},
-		}, "status", "workspace", "topology", "resourceStats", "resourceUsage", "podStatus", "podQOS", "clusters"),
+			"quota":    ref("#/components/schemas/WorkspaceQuotaMap"),
+		}, "status", "workspace", "topology", "resourceStats", "resourceUsage", "podStatus", "podQOS", "clusters", "quota"),
 		"WorkspaceItem": obj(map[string]any{
 			"fleet":               strSchema("Fleet name.", "fleet-28"),
 			"workspace":           strSchema("Workspace name.", "system-workspace"),
@@ -925,8 +944,9 @@ func schemaComponents() map[string]any {
 			"cronJobTotal":     numSchema("CronJob count.", 3),
 			"serviceTotal":     numSchema("Service count.", 423),
 			"routeTotal":       numSchema("Application route count, backed by ingress info in phase 1.", 17),
+			"quota":            ref("#/components/schemas/WorkspaceQuotaMap"),
 			"updatedAt":        intSchema("Response timestamp.", 1782098089),
-		}, "fleet", "workspace"),
+		}, "fleet", "workspace", "quota"),
 		"ListWorkspacesResponse": listResponseWithTotal("WorkspaceItem"),
 		"NamespaceItem": obj(map[string]any{
 			"fleet":               strSchema("Fleet name.", "fleet-28"),
@@ -1580,7 +1600,11 @@ func listWorkspacesExample() map[string]any {
 			"cronJobTotal":        3,
 			"serviceTotal":        423,
 			"routeTotal":          17,
-			"podPhases":           map[string]any{"Running": 51, "Pending": 1},
+			"quota": map[string]any{
+				"requests.cpu":     map[string]any{"used": 4, "hard": 10, "usagePercent": 0.4},
+				"requests.storage": map[string]any{"used": 139586437120, "hard": 0, "usagePercent": nil},
+			},
+			"podPhases": map[string]any{"Running": 51, "Pending": 1},
 		}},
 	}
 }
@@ -1634,7 +1658,10 @@ func workspaceOverviewExample() map[string]any {
 			"podTotal":        52,
 			"podQOS":          map[string]any{"Burstable": 43, "BestEffort": 6},
 		}},
-		"quota": nil,
+		"quota": map[string]any{
+			"requests.cpu":     map[string]any{"used": 4, "hard": 10, "usagePercent": 0.4},
+			"requests.storage": map[string]any{"used": 139586437120, "hard": 0, "usagePercent": nil},
+		},
 	}
 }
 

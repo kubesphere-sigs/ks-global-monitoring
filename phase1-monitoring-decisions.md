@@ -104,13 +104,15 @@
 | B | 不纳入 Phase-1，只展示 used | 保持当前边界 |
 | C | 纳入但只读展示 quota limit，不参与任何 quota 计算/修改 | ✅ 折中推荐 |
 
-**已决定：B**（不纳入 Phase-1）。quota 数据来源未确定，保持当前 hard quota 排除边界。
+**已更新决定：A**（纳入 Phase-1 的 workspace 级只读展示）。已在 Region 28 验证
+`kubesphere_resourcequota_hard` 和 `kubesphere_resourcequota_used` 来源于
+KubeSphere workspace ResourceQuota CRD 指标，携带 `cluster`、`workspace` 和
+`resource` 标签；Global 仅聚合展示 hard/used，不提供 quota 修改能力。
 
 Quota 数据可能来源：
 
-- KubeSphere workspace 级别的 ResourceQuota CR
-- KSE 自定义的 workspace quota CRD
-- K8s native ResourceQuota 在 workspace 命名空间上的聚合
+- `kubesphere_resourcequota_hard`
+- `kubesphere_resourcequota_used`
 
 ## 3. 推荐版本划分
 

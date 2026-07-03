@@ -38,6 +38,7 @@ var allowedLabels = map[string]bool{
 	"namespace":             true,
 	"component":             true,
 	"node_role":             true,
+	"resource":              true,
 	"resource_type":         true,
 	"rank_type":             true,
 	"node":                  true,
@@ -159,8 +160,8 @@ func (t *Transformer) Transform(name string, samples []model.MetricSample, requi
 			s.Labels["fleet"] = t.fleet
 		}
 
-		// 2. Node mapping: node defaults to instance.
-		if s.Labels["node"] == "" && s.Labels["instance"] != "" {
+		// 2. Node mapping: node defaults to instance for node metrics.
+		if isNodeMetric(s.Name) && s.Labels["node"] == "" && s.Labels["instance"] != "" {
 			s.Labels["node"] = s.Labels["instance"]
 		}
 

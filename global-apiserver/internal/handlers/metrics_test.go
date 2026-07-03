@@ -397,6 +397,39 @@ func TestWorkspaceMetrics_RangeQuery(t *testing.T) {
 	assert.Len(t, resp.Results[0].Data.Result[0].Values, 2)
 }
 
+func TestWorkspaceMetrics_SupportsResourceQuotaTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "resource": "requests.cpu"}, Value: 10},
+			},
+			`sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "resource": "requests.cpu"}, Value: 4},
+			},
+			`(sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"}) / sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws-a"}))`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "resource": "requests.cpu"}, Value: 0.4},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&metrics_filter=workspace_resourcequota_hard|workspace_resourcequota_used|workspace_resourcequota_usage_percent", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 3)
+	assert.Equal(t, "workspace_resourcequota_hard", resp.Results[0].MetricName)
+	assert.Equal(t, "requests.cpu", resp.Results[0].Data.Result[0].Metric["resource"])
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws-a"})`,
+		`sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"})`,
+		`(sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"}) / sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws-a"}))`,
+	}, mock.InstantCalls)
+}
+
 func TestComponentMetrics_RequiresKnownComponent(t *testing.T) {
 	h := New(testConfig(), &prometheus.MockClient{})
 	req := httptest.NewRequest(http.MethodGet, "/component_metrics?component=unknown", nil)

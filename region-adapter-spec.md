@@ -554,6 +554,8 @@ Required because phase-1 includes workspace or enterprise-space resource usage v
 - `global_workspace_workload_total`
 - `global_workspace_namespace_total`
 - `global_workspace_pvc_total`
+- `global_workspace_resourcequota_hard`
+- `global_workspace_resourcequota_used`
 
 Minimum labels:
 
@@ -563,6 +565,10 @@ Minimum labels:
 Optional if workspace spans multiple clusters:
 
 - `cluster`
+
+Additional label for workspace quota metrics:
+
+- `resource`
 
 ### 16.9 Namespace or Project-Level Metrics
 
@@ -655,7 +661,7 @@ Do not expose:
 - business application custom metrics
 - logs, traces, and events as monitoring metrics
 - alert rules, silences, acknowledgements, notifications, or alert history
-- hard quota metrics in phase-1 monitoring implementation
+- namespace-level hard quota metrics without stable namespace identity
 
 The resource listing group (`global_namespace_info`, `global_pod_info`, `global_pod_phase`,
 `global_pod_qos_class`, `global_pod_restart_count`, `global_deployment_info`, `global_statefulset_info`,

@@ -144,7 +144,7 @@ Not stored in Global in phase 1:
 - All workload-level raw resource time series
 - Logs, traces, and events
 - Alertmanager state, alert rules, silences, acknowledgements, notifications, and alert history
-- Hard quota metrics
+- Namespace-level hard quota metrics without stable namespace identity
 
 ## 6. Push and Delivery Model
 
@@ -200,5 +200,5 @@ These decisions are fixed for phase 1 and must not be re-opened without explicit
 - Global Prometheus is the only metrics receiver.
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
-- Phase-1 monitoring implementation focuses on used resource data and aggregated statistics only.
-- Hard quota is out of scope for the phase-1 monitoring implementation.
+- Phase-1 monitoring implementation focuses on used resource data, aggregated statistics, and workspace ResourceQuota hard/used summaries.
+- Namespace-level hard quota remains out of scope until Region source metrics expose namespace identity.

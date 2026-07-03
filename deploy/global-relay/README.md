@@ -74,7 +74,7 @@ helm template global-relay charts/global-relay \
 - `alert_summary`：当前 `ALERTS` 告警样本副本（保留源告警标签，不包含告警规则、静默、通知或历史）
 
 `workspace_usage` 当前除 CPU / 内存 / 存储 / Pod / Namespace / 常驻工作负载
-摘要外，还会产出 workspace 级对象总数：
+摘要外，还会产出 workspace 级 ResourceQuota hard/used 摘要和对象总数：
 
 - Deployment
 - StatefulSet

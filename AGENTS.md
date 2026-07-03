@@ -35,8 +35,8 @@ Do not re-open these decisions unless the user explicitly changes requirements:
 - Global Prometheus is the only metrics receiver.
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
-- Phase-1 monitoring implementation focuses on used resource data and aggregated statistics only.
-- Hard quota is out of scope for the phase-1 monitoring implementation.
+- Phase-1 monitoring implementation focuses on used resource data, aggregated statistics, and workspace ResourceQuota hard/used summaries.
+- Namespace-level hard quota is out of scope until Region source metrics expose namespace identity.
 
 ## Scope Boundaries
 
@@ -57,7 +57,7 @@ Excluded in phase 1:
 - full pod-level raw observability
 - cross-region runtime orchestration
 - compute node summaries until definition and detection rule are resolved
-- hard quota collection and hard quota display in the monitoring implementation
+- namespace-level hard quota collection and display in the monitoring implementation
 
 ## Relevant Reference Repositories
 
@@ -98,7 +98,7 @@ Global Relay should:
 - depend on Region unified monitoring query capability
 - evaluate phase-1 fixed recording rules to produce `global_*` summary metrics
 - remote_write results to Global Prometheus
-- provide only phase-1 used-resource and aggregated monitoring data
+- provide only phase-1 used-resource, aggregated monitoring, and workspace quota summary data
 - inject per-Region identity (e.g. `region` label) through rendered rule files
 - expose runtime metrics so Region health and freshness remain observable
 
@@ -112,7 +112,7 @@ The Region Adapter should:
 - depend on Region unified monitoring query capability
 - expose summary metrics through `/metrics`
 - be scraped by existing Vector Aggregator
-- provide only phase-1 used-resource and aggregated monitoring data
+- provide only phase-1 used-resource, aggregated monitoring, and workspace quota summary data
 - be accompanied by plugin-owned Secret configuration that extends existing Vector Aggregator behavior
 
 ### Global Side
@@ -229,7 +229,7 @@ If an issue is still uncertain, do one of the following:
 
 Typical examples of unresolved details:
 
-- exact quota metric source
+- namespace-level quota metric source, if namespace quota is later required
 - exact workspace-to-namespace mapping source
 - exact compute-node or GPU-node definition
 - exact Vector Aggregator Secret contract details in the target environment

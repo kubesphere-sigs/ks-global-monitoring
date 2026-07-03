@@ -131,6 +131,8 @@ func DefaultMetricGroups() []MetricGroup {
 				{Name: "global_workspace_namespace_total", Expr: "count by (cluster, label_kubesphere_io_workspace) (" + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace"}},
 				{Name: "global_workspace_pvc_requested_bytes", Expr: "sum by (cluster, label_kubesphere_io_workspace) (sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace"}},
 				{Name: "global_workspace_pvc_total", Expr: "sum by (cluster, label_kubesphere_io_workspace) (count(kube_persistentvolumeclaim_info) by (cluster,namespace) * on(cluster,namespace) group_left(label_kubesphere_io_workspace) " + namespaceWorkspaceLabels + ")", RequiredLabels: []string{"fleet", "cluster", "workspace"}},
+				{Name: "global_workspace_resourcequota_hard", Expr: "max by (cluster, workspace, resource) (last_over_time(kubesphere_resourcequota_hard[24h]))", RequiredLabels: []string{"fleet", "cluster", "workspace", "resource"}},
+				{Name: "global_workspace_resourcequota_used", Expr: "max by (cluster, workspace, resource) (kubesphere_resourcequota_used)", RequiredLabels: []string{"fleet", "cluster", "workspace", "resource"}},
 			},
 		},
 		{

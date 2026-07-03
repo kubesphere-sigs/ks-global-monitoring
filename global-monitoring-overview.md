@@ -60,6 +60,7 @@ Included:
 - CPU and memory ranking views
 - resource usage summaries
 - workspace or enterprise-space resource usage
+- workspace ResourceQuota hard/used summaries
 - namespace or project level resource usage summary
 - namespace, pod, and workload list views (identity and status info, not raw resource time series)
 - current alert samples and query-time classification counts for overview cards
@@ -67,7 +68,7 @@ Included:
 Excluded from phase-1 monitoring implementation:
 
 - compute node summaries (definition is TBD / deferred; no GPU/AI node labels observed)
-- hard quota data
+- namespace-level quota data unless the Region source metrics add a namespace dimension
 
 Not included:
 
@@ -83,7 +84,7 @@ Additional phase-1 prerequisite:
 
 - for multi-cluster Regions, KubeSphere global monitoring must be enabled
 - the Region Adapter depends on the Region-level unified monitoring query layer rather than directly querying each member cluster Prometheus
-- phase-1 monitoring implementation focuses on used resource data and aggregated statistics only, and does not include hard quota data
+- phase-1 monitoring implementation focuses on used resource data and aggregated statistics, including workspace-level ResourceQuota hard/used summaries
 - compute node summaries are out of scope for phase 1 because the definition and detection rule are still TBD
 
 ## 5. Requirement Interpretation
@@ -161,7 +162,7 @@ Conclusion:
 - no cross-region runtime orchestration
 - no replacement of Region-local KubeSphere monitoring pages
 - no attempt to rebuild Region-internal multi-cluster monitoring aggregation outside KubeSphere global monitoring in phase 1
-- no hard quota collection or hard quota display in phase-1 monitoring implementation
+- no namespace-level quota display until Region metrics provide namespace-level quota identity
 
 ## 9. Required Phase-1 Pages And Views
 
