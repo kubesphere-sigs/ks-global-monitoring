@@ -224,7 +224,7 @@ func (h *Handlers) OverviewTimeseries(w http.ResponseWriter, r *http.Request) {
 	resp := OverviewTimeseriesResponse{
 		Base:   base,
 		Metric: metric,
-		Unit:   "%",
+		Unit:   "ratio",
 	}
 
 	if len(seriesList) > 0 {

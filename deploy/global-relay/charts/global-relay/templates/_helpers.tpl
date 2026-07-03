@@ -318,10 +318,21 @@ groups:
             max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
+      # Last timestamp when rule evaluation did not record any new failures in the
+      # trailing window. This approximates "last successful collect" because the
+      # raw rule_group timestamp advances even when evaluation fails.
       - record: global_fleet_adapter_last_successful_collect_timestamp_seconds
         expr: |
           label_replace(
-            max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}) or vector(0),
+            max(
+              (
+                prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}
+                == bool on ()
+                (
+                  sum by () (increase(prometheus_rule_evaluation_failures_total{job=~".*global-relay.*"}[5m])) == 0
+                )
+              ) * prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}
+            ) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
       - record: global_fleet_adapter_query_failure_total

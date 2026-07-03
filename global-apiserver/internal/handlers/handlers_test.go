@@ -468,7 +468,7 @@ func TestOverviewTimeseries_ReturnsAggregateCPUsageRate(t *testing.T) {
 	var resp OverviewTimeseriesResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.Equal(t, "cpu_usage_rate", resp.Metric)
-	assert.Equal(t, "%", resp.Unit)
+	assert.Equal(t, "ratio", resp.Unit)
 	require.Len(t, resp.Series.Points, 2)
 	assert.Equal(t, 25.0, resp.Series.Points[0].Value)
 	assert.Equal(t, 30.0, resp.Series.Points[1].Value)

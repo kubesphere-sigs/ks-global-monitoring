@@ -4172,8 +4172,8 @@
         "properties": {
           "apiserver": {
             "properties": {
-              "requestErrorsTotal": {
-                "description": "API server 5xx request count.",
+              "requestErrorsRate": {
+                "description": "API server 5xx request error rate.",
                 "example": 0,
                 "type": "number"
               },
@@ -4205,8 +4205,8 @@
                 "example": 1,
                 "type": "number"
               },
-              "requestFailuresTotal": {
-                "description": "etcd request failures.",
+              "requestFailuresRate": {
+                "description": "etcd request failure rate.",
                 "example": 0,
                 "type": "number"
               },
@@ -4228,13 +4228,13 @@
           },
           "scheduler": {
             "properties": {
-              "scheduleAttemptsTotal": {
-                "description": "Scheduler attempts.",
+              "scheduleAttemptsRate": {
+                "description": "Scheduler attempt rate.",
                 "example": 10,
                 "type": "number"
               },
-              "scheduleFailuresTotal": {
-                "description": "Scheduler failures.",
+              "scheduleFailuresRate": {
+                "description": "Scheduler failure rate.",
                 "example": 0,
                 "type": "number"
               },
@@ -4245,7 +4245,7 @@
               }
             },
             "required": [
-              "scheduleAttemptsTotal"
+              "scheduleAttemptsRate"
             ],
             "type": "object"
           },
@@ -4672,6 +4672,53 @@
           "clusterTotal",
           "podTotal",
           "runningPodTotal"
+        ],
+        "type": "object"
+      },
+      "FleetStatus": {
+        "properties": {
+          "adapterUp": {
+            "description": "Whether the Fleet adapter is currently healthy.",
+            "example": true,
+            "type": "boolean"
+          },
+          "connected": {
+            "description": "Whether the Fleet is connected.",
+            "example": true,
+            "type": "boolean"
+          },
+          "freshnessSeconds": {
+            "description": "Age of the latest successful collect result in seconds.",
+            "example": 45,
+            "type": "number"
+          },
+          "lastDataTimestamp": {
+            "description": "Last successful collect timestamp.",
+            "example": 1782098089,
+            "type": "integer"
+          },
+          "monitoringEnabled": {
+            "description": "Whether monitoring is enabled.",
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Fleet name.",
+            "example": "fleet-28",
+            "type": "string"
+          },
+          "status": {
+            "description": "Logical Fleet monitoring status.",
+            "example": "healthy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "connected",
+          "monitoringEnabled",
+          "adapterUp",
+          "status"
         ],
         "type": "object"
       },
@@ -5261,7 +5308,7 @@
           },
           "fleets": {
             "items": {
-              "$ref": "#/components/schemas/FleetItem"
+              "$ref": "#/components/schemas/FleetStatus"
             },
             "type": "array"
           },
@@ -5500,8 +5547,8 @@
             "type": "string"
           },
           "unit": {
-            "description": "Unit for the series values.",
-            "example": "%",
+            "description": "Unit for the series values; ratio means 0 to 1 maps to 0% to 100%.",
+            "example": "ratio",
             "type": "string"
           },
           "updatedAt": {

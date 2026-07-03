@@ -114,7 +114,7 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "platform_pod_total", Expr: `sum(global_cluster_pod_total$selector)`, RejectBusinessScope: true},
 				{Name: "platform_running_pod_total", Expr: `sum(global_cluster_running_pod_total$selector)`, RejectBusinessScope: true},
 				{Name: "platform_workload_total", Expr: `sum(global_cluster_workload_total$selector)`, RejectBusinessScope: true},
-				{Name: "platform_workspace_total", Expr: `count(count by (fleet, workspace) (global_namespace_info$selector))`},
+				{Name: "platform_workspace_total", Expr: `count(count by (workspace) (global_namespace_info$selector))`},
 				{Name: "platform_namespace_total", Expr: `count(global_namespace_info$selector)`},
 				{Name: "platform_workspace_cpu_used_cores", Aliases: []string{"platform_workspace_cpu_usage"}, Expr: `sum by (fleet, workspace) (global_workspace_cpu_used_cores$selector)`},
 				{Name: "platform_workspace_cpu_requests_cores", Expr: `sum by (fleet, workspace) (global_workspace_cpu_requests_cores$selector)`},
