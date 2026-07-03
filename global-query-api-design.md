@@ -79,6 +79,7 @@ Core routes:
 - `GET /namespace_metrics`
 - `GET /workload_metrics`
 - `GET /component_metrics`
+- `GET /alert_metrics`
 
 Metadata routes:
 
@@ -97,6 +98,8 @@ Common resource metrics parameters:
 - `workload_kind` for narrowing `/workload_metrics` default metric selection; it
   is not injected as a Prometheus label matcher
 - `component=etcd|apiserver|scheduler` for `/component_metrics`
+- `severities` and `alertstates` for `/alert_metrics`; these map to
+  Prometheus `severity` and `alertstate` labels
 - `metrics_filter`
 - `time`
 - `start`
@@ -237,6 +240,36 @@ Typical use:
 
 For `workload_kind=pod`, the default metric selection includes `pod_info`,
 `pod_phase`, `pod_qos_class`, and `pod_restart_count`.
+
+`GET /alert_metrics`
+
+Returns current alert count summaries and, when explicitly requested, raw
+current alert samples. This endpoint is for monitoring summary views only. It
+does not expose Alertmanager state, alert rules, silences, acknowledgements,
+notifications, alert history, or full alert center workflows.
+
+Typical use:
+
+- `/alert_metrics?metrics_filter=alert_total`
+- `/alert_metrics?alertstates=firing&metrics_filter=alert_total`
+- `/alert_metrics?fleets=f1&severities=critical,warning&alertstates=firing&metrics_filter=cluster_alert_total`
+- `/alert_metrics?alertnames=Watchdog&metrics_filter=alerts`
+
+Alert metric templates include:
+
+- `alert_total`, grouped by `fleet + severity + alertstate`
+- `cluster_alert_total`, grouped by `fleet + cluster + severity + alertstate`
+- `namespace_alert_total`, grouped by `fleet + cluster + namespace + severity + alertstate`
+- `rule_alert_total`, grouped by `fleet + rule_group + rule_id + severity + alertstate`
+- `alertname_total`, grouped by `fleet + alertname + severity + alertstate`
+- `alerts`, raw `global_alerts` samples with all source `ALERTS` labels,
+  returned only when selected with `metrics_filter`
+
+`alertstate` preserves Prometheus alert state values such as `pending` and
+`firing`. `severity` preserves the source alert label value; the API server does
+not translate it. Missing `critical/error/warning/info` buckets are returned as
+zero for `alert_total` when the target fleet is known, so frontend severity
+cards can stay stable.
 
 ### 5.0.1 Target Metadata APIs
 

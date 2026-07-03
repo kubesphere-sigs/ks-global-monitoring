@@ -65,6 +65,7 @@ config:
     - workspace_usage
     - namespace_usage
     - resource_listing
+    - alert_summary
   # Compatibility metrics that recreate adapter status signals.
   compatibilityMetricsRules: true
   # Remote write configuration.

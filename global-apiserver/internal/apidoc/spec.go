@@ -336,6 +336,12 @@ func routeDocs() []routeDoc {
 			ResponseSchema: "MetricsResponse", ResponseDesc: "Named metrics query response.", ResponseExample: metricsResponseExample(),
 		},
 		{
+			Path: apiPrefix + "/alert_metrics", Tag: "ResourceMetrics", Summary: "Alert Metrics", OperationID: "alertMetrics",
+			Description:    "Queries current active alert counts and optional raw current `global_alerts` samples from Global Prometheus. This is a lightweight monitoring summary API; it does not expose Alertmanager state, alert rules, silences, acknowledgements, notifications, or alert history.",
+			Parameters:     alertMetricsParams(),
+			ResponseSchema: "MetricsResponse", ResponseDesc: "Named alert metrics query response.", ResponseExample: alertMetricsResponseExample(),
+		},
+		{
 			Path: apiPrefix + "/targets/metadata", Tag: "ResourceMetrics", Summary: "Target Metadata", OperationID: "targetMetadata",
 			Description:    "Lists metric names visible in Global Prometheus for optional selectors.",
 			Parameters:     metadataParams(false),

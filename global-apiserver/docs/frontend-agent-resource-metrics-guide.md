@@ -25,6 +25,8 @@ pages:
   rankings.
 - `GET /component_metrics` for etcd, kube-apiserver, and scheduler panels.
 - `GET /workload_metrics` for phase-1 workload identity and status lists.
+- `GET /alert_metrics` for current global alert counts, severity buckets, and
+  optional current alert sample lists.
 
 Use metadata APIs for filter options and identity discovery:
 
@@ -87,6 +89,19 @@ Metric and component parameters:
 | `metrics_filter` | Selects named server-side metric templates. It is not PromQL. |
 | `component` | Required for `/component_metrics`; one of `etcd`, `apiserver`, `scheduler`. |
 | `workload_kind` | Narrows `/workload_metrics` default metric selection. It is not injected as a label matcher. |
+
+Alert parameters for `/alert_metrics`:
+
+| Parameter | Meaning |
+| --- | --- |
+| `severities` | Alert severity label selector. Values are preserved from source alerts. |
+| `alertstates` | Prometheus alert state selector, usually `pending` or `firing`. |
+| `alertnames` | Source `alertname` label selector. |
+| `rule_groups` | Source `rule_group` label selector. |
+| `rule_ids` | Source `rule_id` label selector. |
+| `rule_levels` | Source `rule_level` label selector. |
+| `rule_types` | Source `rule_type` label selector. |
+| `alerttypes` | Source `alerttype` label selector. |
 
 Time parameters:
 
@@ -170,6 +185,11 @@ Frontend composition rules:
   - Workspace: `fleet + workspace`
   - Namespace: `fleet + cluster + workspace + namespace`
   - Component: usually `fleet + cluster`
+  - Alert counts: use the grouping labels returned by the selected alert
+    metric, such as `fleet + severity + alertstate` or
+    `fleet + cluster + severity + alertstate`
+  - Raw alerts: preserve the full returned label set and do not merge by
+    `alertname` alone
 - Some metrics add extra grouping labels such as `phase` or `node_role`.
   Preserve those labels for distributions or display, but do not use them to
   merge unrelated resources.
@@ -491,6 +511,48 @@ Endpoint: `/component_metrics`
 - `scheduler_e2e_scheduling_duration_seconds_p99`
 - `scheduler_schedule_failures_rate`
 
+### Alert Metrics
+
+Endpoint: `/alert_metrics`
+
+Use this endpoint for current alert summaries. It is not an Alertmanager or
+alert-center API.
+
+Common metrics:
+
+- `alert_total`
+- `cluster_alert_total`
+- `namespace_alert_total`
+- `rule_alert_total`
+- `alertname_total`
+- `alerts`
+
+Default metric selection:
+
+```text
+alert_total|cluster_alert_total|namespace_alert_total|rule_alert_total|alertname_total
+```
+
+For global alert total and severity cards:
+
+```text
+/alert_metrics?metrics_filter=alert_total
+```
+
+For only current firing alerts:
+
+```text
+/alert_metrics?alertstates=firing&metrics_filter=alert_total
+```
+
+`alert_total` is grouped by `fleet + severity + alertstate`. Sum all returned
+values for the global count, and group by `severity` for different levels.
+When the target Fleet is known, missing `critical`, `error`, `warning`, and
+`info` buckets are filled with zero values so severity cards remain stable.
+
+`alerts` returns raw current `global_alerts` samples and is returned only when
+selected with `metrics_filter=alerts`.
+
 ## 7. Page Composition Recipes
 
 ### Region Overview
@@ -706,12 +768,19 @@ mean either no matching resource or delayed/missing metric delivery.
 They also honor the same `fleets`/hidden `regions` alias merging used by
 resource metrics APIs.
 
+For alert filters:
+
+```text
+/targets/labelvalues?label=severity&metric=global_alerts
+/targets/labelvalues?label=alertname&metric=global_alerts
+```
+
 ## 9. Implementation Checklist For Frontend Agents
 
 Before coding a page:
 
 1. Identify the page resource level: Region, cluster, node, workspace,
-   namespace, component, or workload.
+   namespace, component, workload, or alert summary.
 2. Choose the matching resource metrics endpoint.
 3. Choose the minimum `metrics_filter` set needed by the page.
 4. Add selectors from the current page scope.
@@ -728,8 +797,9 @@ Before coding a page:
 Do not implement frontend behavior that assumes unavailable data:
 
 - No full raw pod/container resource time series in Global.
-- No logs, traces, alert center, current alert samples, alert classification
-  counts, or event history in the phase-1 Global API surface.
+- No logs, traces, alert center management, alert rules, silences,
+  notifications, or event history. Current alert counts and current alert
+  samples are available through `/alert_metrics`.
 - No namespace-level quota display until Region source metrics include
   namespace identity. Workspace-level ResourceQuota hard/used summaries are
   available.
