@@ -76,6 +76,9 @@ Rules:
 - Omit a selector to query all values for that dimension.
 - Pass multiple values as `a,b,c`.
 - The server trims, de-duplicates, and sorts selector values.
+- `regions` is merged with `fleets` before trimming, de-duplication, and
+  sorting. Prefer sending only `fleets` in new UI.
+- Resource metrics APIs and metadata APIs use the same selector parsing.
 - Namespace identity is `fleet + cluster + workspace + namespace`; never treat
   namespace name alone as a globally unique key.
 
@@ -167,6 +170,8 @@ Resource metrics APIs return named metric results:
 Frontend composition rules:
 
 - Treat `results[].metric_name` as the field name.
+- `/region_metrics` may accept deprecated `region_*` metric filters, but
+  `results[].metric_name` is still the canonical `fleet_*` name.
 - For instant values, read `data.result[].value`.
 - For time series, read `data.result[].values`.
 - The numeric value is returned as a string. Convert it to number before math
@@ -207,7 +212,13 @@ Frontend composition rules:
 ## 6. Metric Catalog For Page Work
 
 Use `metrics_filter` to request only the metrics a page needs. `metrics_filter`
-accepts exact names joined with `|`, or a regex such as `cluster_.*`.
+matches named server-side metric templates. It accepts exact names joined with
+`|`, or a regex such as `cluster_.*`.
+
+Unknown or removed metric filters return `400`. Removed workspace/namespace
+storage filters such as `workspace_storage_used_bytes` and
+`namespace_storage_used_bytes` are not compatibility aliases; use PVC metrics
+instead.
 
 ### Platform Metrics
 
@@ -260,6 +271,9 @@ capacity; do not average Region or cluster percentages in the frontend.
 Physical capacity metrics such as `platform_cpu_usage_percent` support all
 data, Fleet, and cluster selectors. Workspace and namespace selectors should
 use the workspace or namespace request/limit percentage metrics instead.
+If a request mixes unsupported physical capacity metrics with supported
+business-scope metrics, the response can include `results[].error` for the
+unsupported metrics while still returning data for the supported metrics.
 
 ### Fleet Metrics
 
@@ -289,7 +303,9 @@ Common metrics:
 
 Deprecated `region_*` metric filters are still accepted, but responses return
 canonical `fleet_*` metric names. Fleet disk metrics use the same node
-filesystem semantics as cluster disk metrics.
+filesystem semantics as cluster disk metrics. Fleet storage metrics are the
+storage summary metrics delivered by the Region side; Fleet disk metrics are
+node filesystem based.
 
 ### Cluster Metrics
 
@@ -369,6 +385,11 @@ Common metrics:
 - `workspace_route_total`
 - `workspace_pod_phase`
 
+For storage-style workspace views, use PVC metrics:
+`workspace_pvc_requested_bytes`, `workspace_pvc_used_bytes`, and
+`workspace_pvc_requested_usage_percent`. Do not request removed
+`workspace_storage_*` filters.
+
 ### Namespace Metrics
 
 Endpoint: `/namespace_metrics`
@@ -393,6 +414,11 @@ Common metrics:
 - `namespace_running_pod_total`
 - `namespace_workload_total`
 - `namespace_pod_phase`
+
+For storage-style namespace/project views, use PVC metrics:
+`namespace_pvc_requested_bytes`, `namespace_pvc_used_bytes`, and
+`namespace_pvc_requested_usage_percent`. Do not request removed
+`namespace_storage_*` filters.
 
 Namespace traffic metrics are not part of phase 1.
 
@@ -422,6 +448,9 @@ pod_info|pod_phase|pod_qos_class|pod_restart_count
 
 For `workload_kind=deployment`, `statefulset`, `daemonset`, `job`, `cronjob`,
 `service`, or `ingress`, the default metric selection is `<kind>_info`.
+
+`workload_kind` only chooses the default metric templates when
+`metrics_filter` is omitted. It is not added as a Prometheus label matcher.
 
 Workload metrics are for identity and status list views only. Do not build full
 pod/container resource time-series pages from them.
@@ -482,6 +511,9 @@ Alert grouping:
 `severity` is not translated by the API server. Product UI may map values such
 as `critical`, `error`, `warning`, and `info` to localized display text.
 `alertstate` preserves Prometheus values such as `pending` and `firing`.
+For `alert_total`, when the target Fleet is known, the API fills missing
+`critical`, `error`, `warning`, and `info` severity buckets with zero values so
+severity cards remain stable.
 
 ## 7. Page Composition Recipes
 
@@ -727,6 +759,8 @@ combining separate `labelvalues` results.
 
 Metadata APIs query existing series in Global Prometheus. Empty results can
 mean either no matching resource or delayed/missing metric delivery.
+They also honor the same `fleets`/hidden `regions` alias merging used by
+resource metrics APIs.
 
 ## 9. Implementation Checklist For Frontend Agents
 
