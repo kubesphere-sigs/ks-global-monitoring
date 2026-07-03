@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -21,8 +22,10 @@ var (
 )
 
 type metricTemplate struct {
-	Name string
-	Expr string
+	Name                     string
+	Expr                     string
+	RejectBusinessScope      bool
+	BusinessScopeRejectError string
 }
 
 type metricTemplateSet struct {
@@ -91,6 +94,49 @@ type LabelSetsResponse struct {
 
 func builtInMetricSets() map[string]metricTemplateSet {
 	return map[string]metricTemplateSet{
+		"platform": {
+			Name:   "platform",
+			Labels: []string{},
+			Templates: []metricTemplate{
+				{Name: "platform_cpu_usage_cores", Expr: `sum(global_cluster_cpu_usage_cores$selector)`, RejectBusinessScope: true},
+				{Name: "platform_cpu_capacity_cores", Expr: `sum(global_cluster_cpu_capacity_cores$selector)`, RejectBusinessScope: true},
+				{Name: "platform_cpu_usage_percent", Expr: `(sum(global_cluster_cpu_usage_cores$selector) / sum(global_cluster_cpu_capacity_cores$selector)) * 100`, RejectBusinessScope: true},
+				{Name: "platform_memory_usage_bytes", Expr: `sum(global_cluster_memory_usage_bytes$selector)`, RejectBusinessScope: true},
+				{Name: "platform_memory_capacity_bytes", Expr: `sum(global_cluster_memory_capacity_bytes$selector)`, RejectBusinessScope: true},
+				{Name: "platform_memory_usage_percent", Expr: `(sum(global_cluster_memory_usage_bytes$selector) / sum(global_cluster_memory_capacity_bytes$selector)) * 100`, RejectBusinessScope: true},
+				{Name: "platform_storage_usage_bytes", Expr: `sum(global_cluster_storage_usage_bytes$selector)`, RejectBusinessScope: true},
+				{Name: "platform_storage_capacity_bytes", Expr: `sum(global_cluster_storage_capacity_bytes$selector)`, RejectBusinessScope: true},
+				{Name: "platform_storage_usage_percent", Expr: `(sum(global_cluster_storage_usage_bytes$selector) / sum(global_cluster_storage_capacity_bytes$selector)) * 100`, RejectBusinessScope: true},
+				{Name: "platform_node_total", Expr: `sum(global_cluster_node_total$selector)`, RejectBusinessScope: true},
+				{Name: "platform_node_ready_total", Expr: `sum(global_cluster_node_ready_total$selector)`, RejectBusinessScope: true},
+				{Name: "platform_cluster_total", Expr: `count(count by (fleet, cluster) (global_cluster_cpu_capacity_cores$selector))`, RejectBusinessScope: true},
+				{Name: "platform_pod_total", Expr: `sum(global_cluster_pod_total$selector)`, RejectBusinessScope: true},
+				{Name: "platform_running_pod_total", Expr: `sum(global_cluster_running_pod_total$selector)`, RejectBusinessScope: true},
+				{Name: "platform_workload_total", Expr: `sum(global_cluster_workload_total$selector)`, RejectBusinessScope: true},
+				{Name: "platform_workspace_total", Expr: `count(count by (fleet, workspace) (global_namespace_info$selector))`},
+				{Name: "platform_namespace_total", Expr: `count(global_namespace_info$selector)`},
+				{Name: "platform_workspace_cpu_used_cores", Expr: `sum(global_workspace_cpu_used_cores$selector)`},
+				{Name: "platform_workspace_cpu_requests_cores", Expr: `sum(global_workspace_cpu_requests_cores$selector)`},
+				{Name: "platform_workspace_cpu_limits_cores", Expr: `sum(global_workspace_cpu_limits_cores$selector)`},
+				{Name: "platform_workspace_cpu_requests_usage_percent", Expr: `(sum(global_workspace_cpu_used_cores$selector) / sum(global_workspace_cpu_requests_cores$selector)) * 100`},
+				{Name: "platform_workspace_cpu_limits_usage_percent", Expr: `(sum(global_workspace_cpu_used_cores$selector) / sum(global_workspace_cpu_limits_cores$selector)) * 100`},
+				{Name: "platform_workspace_memory_used_bytes", Expr: `sum(global_workspace_memory_used_bytes$selector)`},
+				{Name: "platform_workspace_memory_requests_bytes", Expr: `sum(global_workspace_memory_requests_bytes$selector)`},
+				{Name: "platform_workspace_memory_limits_bytes", Expr: `sum(global_workspace_memory_limits_bytes$selector)`},
+				{Name: "platform_workspace_memory_requests_usage_percent", Expr: `(sum(global_workspace_memory_used_bytes$selector) / sum(global_workspace_memory_requests_bytes$selector)) * 100`},
+				{Name: "platform_workspace_memory_limits_usage_percent", Expr: `(sum(global_workspace_memory_used_bytes$selector) / sum(global_workspace_memory_limits_bytes$selector)) * 100`},
+				{Name: "platform_namespace_cpu_used_cores", Expr: `sum(global_namespace_cpu_used_cores$selector)`},
+				{Name: "platform_namespace_cpu_requests_cores", Expr: `sum(global_namespace_cpu_requests_cores$selector)`},
+				{Name: "platform_namespace_cpu_limits_cores", Expr: `sum(global_namespace_cpu_limits_cores$selector)`},
+				{Name: "platform_namespace_cpu_requests_usage_percent", Expr: `(sum(global_namespace_cpu_used_cores$selector) / sum(global_namespace_cpu_requests_cores$selector)) * 100`},
+				{Name: "platform_namespace_cpu_limits_usage_percent", Expr: `(sum(global_namespace_cpu_used_cores$selector) / sum(global_namespace_cpu_limits_cores$selector)) * 100`},
+				{Name: "platform_namespace_memory_used_bytes", Expr: `sum(global_namespace_memory_used_bytes$selector)`},
+				{Name: "platform_namespace_memory_requests_bytes", Expr: `sum(global_namespace_memory_requests_bytes$selector)`},
+				{Name: "platform_namespace_memory_limits_bytes", Expr: `sum(global_namespace_memory_limits_bytes$selector)`},
+				{Name: "platform_namespace_memory_requests_usage_percent", Expr: `(sum(global_namespace_memory_used_bytes$selector) / sum(global_namespace_memory_requests_bytes$selector)) * 100`},
+				{Name: "platform_namespace_memory_limits_usage_percent", Expr: `(sum(global_namespace_memory_used_bytes$selector) / sum(global_namespace_memory_limits_bytes$selector)) * 100`},
+			},
+		},
 		"region": {
 			Name:   "region",
 			Labels: []string{"fleet"},
@@ -272,6 +318,10 @@ func (h *Handlers) RegionMetrics(w http.ResponseWriter, r *http.Request) {
 	h.handleResourceMetrics(w, r, "region")
 }
 
+func (h *Handlers) PlatformMetrics(w http.ResponseWriter, r *http.Request) {
+	h.handleResourceMetrics(w, r, "platform")
+}
+
 func (h *Handlers) ClusterMetrics(w http.ResponseWriter, r *http.Request) {
 	h.handleResourceMetrics(w, r, "cluster")
 }
@@ -322,8 +372,13 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 
 	results := make([]MetricResult, 0, len(templates))
 	for _, tmpl := range templates {
-		expr := strings.ReplaceAll(tmpl.Expr, "$selector", matchers(q.selector))
 		result := MetricResult{MetricName: tmpl.Name}
+		if err := validateMetricTemplateSelector(tmpl, q.selector); err != nil {
+			result.Error = err.Error()
+			results = append(results, result)
+			continue
+		}
+		expr := strings.ReplaceAll(tmpl.Expr, "$selector", matchers(q.selector))
 		if q.isRange() {
 			series, err := h.client.RangeQuery(r.Context(), expr, q.start, q.end, q.step)
 			if err != nil {
@@ -356,6 +411,20 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 		resp.TotalPages = pageCount(totalItems, q.limit)
 	}
 	response.JSON(w, http.StatusOK, resp)
+}
+
+func validateMetricTemplateSelector(tmpl metricTemplate, selector map[string][]string) error {
+	if !tmpl.RejectBusinessScope {
+		return nil
+	}
+	if len(selector["workspace"]) == 0 && len(selector["namespace"]) == 0 {
+		return nil
+	}
+	message := tmpl.BusinessScopeRejectError
+	if message == "" {
+		message = "metric uses cluster physical capacity and does not support workspace or namespace selectors"
+	}
+	return errors.New(message)
 }
 
 func (h *Handlers) TargetMetadata(w http.ResponseWriter, r *http.Request) {

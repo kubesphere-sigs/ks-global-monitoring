@@ -25,6 +25,7 @@ func TestRoutes_Exist(t *testing.T) {
 		"/overview",
 		"/overview/timeseries",
 		"/platform-overview",
+		"/platform_metrics",
 		"/region_metrics",
 		"/cluster_metrics",
 		"/node_metrics",

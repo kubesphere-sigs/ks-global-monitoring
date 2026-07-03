@@ -30,8 +30,8 @@ func TestPlatformOverview_ReturnsAllPlatformPayloadWithoutSelectors(t *testing.T
 			"count(global_daemonset_info)":                                         {{Value: 3}},
 			"count(global_job_info)":                                               {{Value: 2}},
 			"count(global_cronjob_info)":                                           {{Value: 1}},
-			"sum(global_fleet_cpu_usage_cores)":                                    {{Value: 6}},
-			"sum(global_fleet_cpu_capacity_cores)":                                 {{Value: 12}},
+			"sum(global_cluster_cpu_usage_cores)":                                  {{Value: 6}},
+			"sum(global_cluster_cpu_capacity_cores)":                               {{Value: 12}},
 			"sum(global_fleet_memory_usage_bytes)":                                 {{Value: 30}},
 			"sum(global_fleet_memory_capacity_bytes)":                              {{Value: 60}},
 			"sum(global_fleet_storage_usage_bytes)":                                {{Value: 20}},
@@ -133,7 +133,7 @@ func TestPlatformOverview_ReturnsAllPlatformPayloadWithoutSelectors(t *testing.T
 	assert.Equal(t, "c1", resp.TopClusters[0].Cluster)
 	assert.Equal(t, 70.0, resp.TopClusters[0].CPUUsagePercent)
 	assert.Equal(t, 50.0, resp.TopClusters[0].MemoryUsagePercent)
-	assert.Equal(t, []string{"sum(global_fleet_cpu_usage_cores) / sum(global_fleet_cpu_capacity_cores) * 100"}, mock.RangeCalls)
+	assert.Equal(t, []string{"sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores) * 100"}, mock.RangeCalls)
 
 	for _, call := range append(append([]string{}, mock.InstantCalls...), mock.RangeCalls...) {
 		assert.False(t, strings.Contains(call, "{fleet="), "platform overview must not add fleet selectors: %s", call)

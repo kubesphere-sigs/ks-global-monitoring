@@ -37,6 +37,7 @@ func (s *Server) registerRoutes() {
 		{"/overview", h.GlobalOverview},
 		{"/overview/timeseries", h.OverviewTimeseries},
 		{"/platform-overview", h.PlatformOverview},
+		{"/platform_metrics", h.PlatformMetrics},
 		{"/region_metrics", h.RegionMetrics},
 		{"/cluster_metrics", h.ClusterMetrics},
 		{"/node_metrics", h.NodeMetrics},

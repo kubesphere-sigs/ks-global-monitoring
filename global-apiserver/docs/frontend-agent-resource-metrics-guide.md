@@ -1,0 +1,756 @@
+# Frontend Agent Resource Metrics Guide
+
+This guide is for agents that implement Global Monitoring frontend pages.
+Use it together with `openapi.json`:
+
+- `openapi.json` defines exact HTTP paths, parameters, schemas, and examples.
+- This guide explains which API to choose, how to combine parameters, and how
+  to compose API results into page data.
+
+## 1. API Selection Rules
+
+Use resource metrics APIs as the default integration path for new monitoring
+pages:
+
+- `GET /platform_metrics` for aggregate platform cards and all-selected-scope
+  trend charts.
+- `GET /region_metrics` for Region/Fleet-level summary cards and Region lists.
+- `GET /cluster_metrics` for cluster resource cards, cluster tables, and
+  cluster rankings.
+- `GET /node_metrics` for node tables and node-level resource cards.
+- `GET /workspace_metrics` for workspace overview cards, workspace tables, and
+  workspace rankings.
+- `GET /namespace_metrics` for project/namespace tables, cards, and namespace
+  rankings.
+- `GET /component_metrics` for etcd, kube-apiserver, and scheduler panels.
+- `GET /workload_metrics` for phase-1 workload identity and status lists.
+- `GET /alert_metrics` for current alert classification counts and, when
+  explicitly requested, raw current alert samples.
+
+Use metadata APIs for filter options and identity discovery:
+
+- `GET /targets/labelvalues` when only one dimension is needed, such as all
+  clusters or all workspaces.
+- `GET /targets/labelsets` when the UI must preserve real identity
+  combinations, especially `fleet + cluster + workspace + namespace`.
+- `GET /targets/metadata` only for diagnostics or checking whether expected
+  `global_*` metrics exist.
+
+Compatibility/BFF APIs such as `/overview`, `/platform-overview`, `/clusters`,
+`/nodes`, `/workspaces`, `/namespaces`, `/rankings`, and `/workspace-overview`
+remain available for existing pages. Do not choose them for new page work
+unless the page explicitly needs that shaped legacy payload.
+
+## 2. Base Path And Request Model
+
+Canonical API prefix:
+
+```text
+/kapis/global-monitoring.kubesphere.io/v1alpha1
+```
+
+The server also accepts stripped paths such as `/cluster_metrics` when an
+upstream KubeSphere API Server removes the prefix before forwarding.
+
+All business APIs are query-only `GET` routes. Do not send PromQL from the
+frontend. The API queries Global Prometheus summary metrics and returns shaped
+resource-level results.
+
+## 3. Common Parameters
+
+Selectors are comma-separated query parameters:
+
+| Parameter | Meaning | Notes |
+| --- | --- | --- |
+| `fleets` | Fleet/Region selector | Canonical selector. Prefer this over `regions`. |
+| `regions` | Hidden compatibility alias for `fleets` | Use only for backward compatibility. |
+| `clusters` | Cluster selector | Matches the `cluster` label. |
+| `nodes` | Node selector | Matches the `node` label. |
+| `workspaces` | Workspace selector | Matches the `workspace` label. |
+| `namespaces` | Namespace selector | Namespace names are not globally unique. |
+| `workloads` | Workload selector | Used by workload metrics only. |
+
+Rules:
+
+- Omit a selector to query all values for that dimension.
+- Pass multiple values as `a,b,c`.
+- The server trims, de-duplicates, and sorts selector values.
+- Namespace identity is `fleet + cluster + workspace + namespace`; never treat
+  namespace name alone as a globally unique key.
+
+Metric and component parameters:
+
+| Parameter | Meaning |
+| --- | --- |
+| `metrics_filter` | Selects named server-side metric templates. It is not PromQL. |
+| `component` | Required for `/component_metrics`; one of `etcd`, `apiserver`, `scheduler`. |
+| `workload_kind` | Narrows `/workload_metrics` default metric selection. It is not injected as a label matcher. |
+
+Alert parameters for `/alert_metrics`:
+
+| Parameter | Meaning |
+| --- | --- |
+| `severities` | Alert severity label selector. Values are preserved from source alerts. |
+| `alertstates` | Prometheus alert state selector, usually `pending` or `firing`. |
+| `alertnames` | Source `alertname` label selector. |
+| `rule_groups` | Source `rule_group` label selector. |
+| `rule_ids` | Source `rule_id` label selector. |
+| `rule_levels` | Source `rule_level` label selector. |
+| `rule_types` | Source `rule_type` label selector. |
+| `alerttypes` | Source `alerttype` label selector. |
+
+Time parameters:
+
+| Parameter | Meaning |
+| --- | --- |
+| `time` | Unix seconds for an instant query at a specific time. |
+| `start` | Unix seconds for range query start. |
+| `end` | Unix seconds for range query end. |
+| `step` | Range query step, Go duration format such as `30s`, `1m`, `5m`. |
+
+Time rules:
+
+- If no `time`, `start`, or `end` is provided, the server queries the current
+  instant.
+- `time` is mutually exclusive with `start/end`.
+- `start` and `end` must be supplied together.
+- `start` must be before `end`.
+- Default range `step` is `10m`.
+
+Sorting and pagination parameters:
+
+| Parameter | Meaning |
+| --- | --- |
+| `sort_metric` | Metric name used to sort instant vector results. |
+| `sort_type` | `asc` or `desc`; any value other than `asc` becomes `desc`. |
+| `page` | Page number; default `1`. |
+| `limit` | Page size; default `5`. |
+
+Sorting rules:
+
+- Sorting and pagination apply only to instant vector results.
+- Range queries return matrix data and are not sorted or paged.
+- `sort_metric` should be included in `metrics_filter`.
+- When multiple metrics are requested, the API sorts by `sort_metric` and
+  applies the same resource identity window to the other returned metrics.
+
+## 4. Response Composition Model
+
+Resource metrics APIs return named metric results:
+
+```json
+{
+  "status": "healthy",
+  "updatedAt": 1782098089,
+  "results": [
+    {
+      "metric_name": "cluster_cpu_usage_cores",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "fleet": "f1",
+              "cluster": "host"
+            },
+            "value": [1782098089, "12.5"]
+          }
+        ]
+      }
+    }
+  ],
+  "total_item": 1
+}
+```
+
+Frontend composition rules:
+
+- Treat `results[].metric_name` as the field name.
+- For instant values, read `data.result[].value`.
+- For time series, read `data.result[].values`.
+- The numeric value is returned as a string. Convert it to number before math
+  or chart rendering.
+- Timestamps are Unix seconds.
+- Use the labels in `metric` as the resource identity key.
+- Join multiple metric results by the endpoint identity:
+  - Region: `fleet`
+  - Cluster: `fleet + cluster`
+  - Node: `fleet + cluster + node`
+  - Workspace: `fleet + workspace`
+  - Namespace: `fleet + cluster + workspace + namespace`
+  - Component: usually `fleet + cluster`
+  - Alert counts: use the grouping labels returned by the selected alert
+    metric, such as `fleet + severity + alertstate` or
+    `fleet + cluster + severity + alertstate`
+  - Raw alerts: preserve the full returned label set and do not merge by
+    `alertname` alone
+- Some metrics add extra grouping labels such as `phase` or `node_role`.
+  Preserve those labels for distributions or display, but do not use them to
+  merge unrelated resources.
+- `status` is the API/business status, not a replacement for HTTP status.
+- A metric can contain `error` inside `results[]`; handle partial failures by
+  showing the available metrics and surfacing the failed metric state.
+
+## 5. Unit And Display Conventions
+
+| Suffix | Meaning | Frontend display |
+| --- | --- | --- |
+| `_cores` | CPU cores | Number with reasonable precision. |
+| `_bytes` | Bytes | Format as KiB/MiB/GiB/TiB. |
+| `_percent` | Percent value from `0` to `100` | Append `%`; clamp display only if needed. |
+| `_total` | Count | Integer-style count. |
+| `_seconds` | Duration seconds | Duration formatting. |
+| `_timestamp_seconds` | Unix seconds timestamp | Time or relative freshness. |
+| `_up`, `_ready` | Boolean-like gauge | `1` means healthy/ready, `0` means unhealthy/not ready. |
+
+## 6. Metric Catalog For Page Work
+
+Use `metrics_filter` to request only the metrics a page needs. `metrics_filter`
+accepts exact names joined with `|`, or a regex such as `cluster_.*`.
+
+### Platform Metrics
+
+Endpoint: `/platform_metrics`
+
+Common metrics:
+
+- `platform_cpu_usage_cores`
+- `platform_cpu_capacity_cores`
+- `platform_cpu_usage_percent`
+- `platform_memory_usage_bytes`
+- `platform_memory_capacity_bytes`
+- `platform_memory_usage_percent`
+- `platform_storage_usage_bytes`
+- `platform_storage_capacity_bytes`
+- `platform_storage_usage_percent`
+- `platform_node_total`
+- `platform_node_ready_total`
+- `platform_cluster_total`
+- `platform_pod_total`
+- `platform_running_pod_total`
+- `platform_workload_total`
+- `platform_workspace_total`
+- `platform_namespace_total`
+- `platform_workspace_cpu_used_cores`
+- `platform_workspace_cpu_requests_cores`
+- `platform_workspace_cpu_limits_cores`
+- `platform_workspace_cpu_requests_usage_percent`
+- `platform_workspace_cpu_limits_usage_percent`
+- `platform_workspace_memory_used_bytes`
+- `platform_workspace_memory_requests_bytes`
+- `platform_workspace_memory_limits_bytes`
+- `platform_workspace_memory_requests_usage_percent`
+- `platform_workspace_memory_limits_usage_percent`
+- `platform_namespace_cpu_used_cores`
+- `platform_namespace_cpu_requests_cores`
+- `platform_namespace_cpu_limits_cores`
+- `platform_namespace_cpu_requests_usage_percent`
+- `platform_namespace_cpu_limits_usage_percent`
+- `platform_namespace_memory_used_bytes`
+- `platform_namespace_memory_requests_bytes`
+- `platform_namespace_memory_limits_bytes`
+- `platform_namespace_memory_requests_usage_percent`
+- `platform_namespace_memory_limits_usage_percent`
+
+Use `platform_cpu_usage_percent` for the all-selected-scope CPU usage trend.
+The server calculates it as aggregated CPU usage divided by aggregated CPU
+capacity; do not average Region or cluster percentages in the frontend.
+
+Physical capacity metrics such as `platform_cpu_usage_percent` support all
+data, Fleet, and cluster selectors. Workspace and namespace selectors should
+use the workspace or namespace request/limit percentage metrics instead.
+
+### Region Metrics
+
+Endpoint: `/region_metrics`
+
+Common metrics:
+
+- `region_cpu_usage_cores`
+- `region_cpu_capacity_cores`
+- `region_cpu_usage_percent`
+- `region_memory_usage_bytes`
+- `region_memory_capacity_bytes`
+- `region_memory_usage_percent`
+- `region_storage_usage_bytes`
+- `region_storage_capacity_bytes`
+- `region_storage_usage_percent`
+- `region_node_total`
+- `region_node_ready_total`
+- `region_cluster_total`
+- `region_namespace_total`
+- `region_workspace_total`
+- `region_adapter_up`
+- `region_freshness_timestamp_seconds`
+
+### Cluster Metrics
+
+Endpoint: `/cluster_metrics`
+
+Common metrics:
+
+- `cluster_cpu_usage_cores`
+- `cluster_cpu_requests_cores`
+- `cluster_cpu_limits_cores`
+- `cluster_cpu_capacity_cores`
+- `cluster_cpu_usage_percent`
+- `cluster_cpu_requests_percent`
+- `cluster_cpu_limits_percent`
+- `cluster_memory_usage_bytes`
+- `cluster_memory_requests_bytes`
+- `cluster_memory_limits_bytes`
+- `cluster_memory_capacity_bytes`
+- `cluster_memory_usage_percent`
+- `cluster_memory_requests_percent`
+- `cluster_memory_limits_percent`
+- `cluster_disk_used_bytes`
+- `cluster_disk_capacity_bytes`
+- `cluster_disk_usage_percent`
+- `cluster_node_total`
+- `cluster_node_ready_total`
+- `cluster_pod_total`
+- `cluster_pod_capacity`
+- `cluster_pod_usage_percent`
+- `cluster_running_pod_total`
+- `cluster_workload_total`
+- `cluster_pod_phase`
+
+### Node Metrics
+
+Endpoint: `/node_metrics`
+
+Common metrics:
+
+- `node_cpu_usage_cores`
+- `node_cpu_allocatable_cores`
+- `node_memory_usage_bytes`
+- `node_memory_allocatable_bytes`
+- `node_pod_total`
+- `node_pod_capacity`
+- `node_ready`
+
+### Workspace Metrics
+
+Endpoint: `/workspace_metrics`
+
+Common metrics:
+
+- `workspace_cpu_used_cores`
+- `workspace_cpu_requests_cores`
+- `workspace_cpu_limits_cores`
+- `workspace_cpu_requests_usage_percent`
+- `workspace_cpu_limits_usage_percent`
+- `workspace_memory_used_bytes`
+- `workspace_memory_requests_bytes`
+- `workspace_memory_limits_bytes`
+- `workspace_memory_requests_usage_percent`
+- `workspace_memory_limits_usage_percent`
+- `workspace_storage_used_bytes`
+- `workspace_pvc_requested_bytes`
+- `workspace_pvc_used_bytes`
+- `workspace_pvc_requested_usage_percent`
+- `workspace_pod_total`
+- `workspace_running_pod_total`
+- `workspace_workload_total`
+- `workspace_namespace_total`
+- `workspace_deployment_total`
+- `workspace_statefulset_total`
+- `workspace_daemonset_total`
+- `workspace_job_total`
+- `workspace_cronjob_total`
+- `workspace_service_total`
+- `workspace_route_total`
+- `workspace_pod_phase`
+
+### Namespace Metrics
+
+Endpoint: `/namespace_metrics`
+
+Common metrics:
+
+- `namespace_info`
+- `namespace_cpu_used_cores`
+- `namespace_cpu_requests_cores`
+- `namespace_cpu_limits_cores`
+- `namespace_cpu_requests_usage_percent`
+- `namespace_cpu_limits_usage_percent`
+- `namespace_memory_used_bytes`
+- `namespace_memory_requests_bytes`
+- `namespace_memory_limits_bytes`
+- `namespace_memory_requests_usage_percent`
+- `namespace_memory_limits_usage_percent`
+- `namespace_storage_used_bytes`
+- `namespace_pvc_requested_bytes`
+- `namespace_pvc_used_bytes`
+- `namespace_pvc_requested_usage_percent`
+- `namespace_pod_total`
+- `namespace_running_pod_total`
+- `namespace_workload_total`
+- `namespace_pod_phase`
+
+Namespace traffic metrics are not part of phase 1.
+
+### Workload Metrics
+
+Endpoint: `/workload_metrics`
+
+Common metrics:
+
+- `pod_info`
+- `pod_phase`
+- `pod_qos_class`
+- `pod_restart_count`
+- `deployment_info`
+- `statefulset_info`
+- `daemonset_info`
+- `job_info`
+- `cronjob_info`
+- `service_info`
+- `ingress_info`
+
+For `workload_kind=pod`, the default metric selection is:
+
+```text
+pod_info|pod_phase|pod_qos_class|pod_restart_count
+```
+
+For `workload_kind=deployment`, `statefulset`, `daemonset`, `job`, `cronjob`,
+`service`, or `ingress`, the default metric selection is `<kind>_info`.
+
+Workload metrics are for identity and status list views only. Do not build full
+pod/container resource time-series pages from them.
+
+### Component Metrics
+
+Endpoint: `/component_metrics`
+
+`component=etcd` metrics:
+
+- `etcd_up`
+- `etcd_has_leader`
+- `etcd_backend_commit_duration_seconds_p99`
+- `etcd_request_failures_total`
+
+`component=apiserver` metrics:
+
+- `apiserver_request_qps`
+- `apiserver_request_duration_seconds_p99`
+- `apiserver_request_errors_total`
+
+`component=scheduler` metrics:
+
+- `scheduler_schedule_attempts_total`
+- `scheduler_e2e_scheduling_duration_seconds_p99`
+- `scheduler_schedule_failures_total`
+
+### Alert Metrics
+
+Endpoint: `/alert_metrics`
+
+Common metrics:
+
+- `alert_total`
+- `cluster_alert_total`
+- `namespace_alert_total`
+- `rule_alert_total`
+- `alertname_total`
+- `alerts`
+
+Default metric selection:
+
+```text
+alert_total|cluster_alert_total|namespace_alert_total|rule_alert_total|alertname_total
+```
+
+`alerts` returns raw current `global_alerts` samples and is returned only when
+selected with `metrics_filter=alerts`.
+
+Alert grouping:
+
+- `alert_total`: `fleet + severity + alertstate`
+- `cluster_alert_total`: `fleet + cluster + severity + alertstate`
+- `namespace_alert_total`: `fleet + cluster + namespace + severity + alertstate`
+- `rule_alert_total`: `fleet + rule_group + rule_id + severity + alertstate`
+- `alertname_total`: `fleet + alertname + severity + alertstate`
+
+`severity` is not translated by the API server. Product UI may map values such
+as `critical`, `error`, `warning`, and `info` to localized display text.
+`alertstate` preserves Prometheus values such as `pending` and `firing`.
+
+## 7. Page Composition Recipes
+
+### Region Overview
+
+Use `/region_metrics` for high-level Region cards:
+
+```text
+/region_metrics?metrics_filter=region_cpu_usage_cores|region_cpu_usage_percent|region_memory_usage_bytes|region_memory_usage_percent|region_cluster_total|region_namespace_total|region_workspace_total
+```
+
+For per-Region health/freshness:
+
+```text
+/region_metrics?metrics_filter=region_adapter_up|region_freshness_timestamp_seconds
+```
+
+Compose one row/card per `fleet`.
+
+### Platform Overview
+
+Use core APIs instead of page-specific BFF APIs when building new UI:
+
+```text
+/platform_metrics?metrics_filter=platform_cpu_usage_cores|platform_cpu_capacity_cores|platform_cpu_usage_percent|platform_memory_usage_bytes|platform_memory_capacity_bytes|platform_memory_usage_percent|platform_cluster_total|platform_namespace_total|platform_workspace_total
+/cluster_metrics?metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes&sort_metric=cluster_cpu_usage_cores&limit=5
+/platform_metrics?metrics_filter=platform_cpu_usage_percent&start=<start>&end=<end>&step=5m
+```
+
+Use the first call for summary cards, the second for Top lists, and the third
+for aggregate trend charts. For `platform_cpu_usage_percent`, the server
+calculates `sum(cpu usage) / sum(cpu capacity) * 100`.
+
+### Cluster List Or Cluster Resource Page
+
+For table rows:
+
+```text
+/cluster_metrics?metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent|cluster_disk_usage_percent|cluster_node_total|cluster_node_ready_total|cluster_pod_total|cluster_pod_capacity
+```
+
+For top CPU clusters:
+
+```text
+/cluster_metrics?metrics_filter=cluster_cpu_usage_percent|cluster_memory_usage_percent&sort_metric=cluster_cpu_usage_percent&sort_type=desc&page=1&limit=10
+```
+
+Compose one row per `fleet + cluster`.
+
+### Node List
+
+For node table rows in a selected cluster:
+
+```text
+/node_metrics?clusters=<cluster>&metrics_filter=node_cpu_usage_cores|node_cpu_allocatable_cores|node_memory_usage_bytes|node_memory_allocatable_bytes|node_pod_total|node_pod_capacity|node_ready
+```
+
+Compose one row per `fleet + cluster + node`. Preserve `node_role` for display
+or filtering if returned.
+
+### Workspace Overview
+
+For workspace-level cards:
+
+```text
+/workspace_metrics?workspaces=<workspace>&metrics_filter=workspace_cpu_used_cores|workspace_memory_used_bytes|workspace_pvc_used_bytes|workspace_pod_total|workspace_namespace_total|workspace_workload_total
+```
+
+For namespace breakdown under the workspace:
+
+```text
+/namespace_metrics?workspaces=<workspace>&metrics_filter=namespace_cpu_used_cores|namespace_memory_used_bytes|namespace_pod_total|namespace_workload_total&sort_metric=namespace_cpu_used_cores&page=1&limit=10
+```
+
+Compose workspace cards by `fleet + workspace`. Compose namespace rows by
+`fleet + cluster + workspace + namespace`.
+
+Hard quota is out of phase-1 scope. Do not infer quota from request/limit
+metrics.
+
+### Namespace / Project Table
+
+Use:
+
+```text
+/namespace_metrics?fleets=<fleet>&workspaces=<workspace>&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_cores|namespace_cpu_requests_usage_percent|namespace_memory_used_bytes|namespace_memory_requests_bytes|namespace_memory_requests_usage_percent|namespace_pvc_used_bytes|namespace_pvc_requested_bytes|namespace_pod_total&sort_metric=namespace_cpu_used_cores&page=1&limit=10
+```
+
+Compose one row per `fleet + cluster + workspace + namespace`.
+
+### CPU And Memory Rankings
+
+Cluster CPU usage percent:
+
+```text
+/cluster_metrics?metrics_filter=cluster_cpu_usage_percent&sort_metric=cluster_cpu_usage_percent&sort_type=desc&limit=10
+```
+
+Workspace memory absolute usage:
+
+```text
+/workspace_metrics?metrics_filter=workspace_memory_used_bytes&sort_metric=workspace_memory_used_bytes&sort_type=desc&limit=10
+```
+
+Namespace CPU requests usage percent:
+
+```text
+/namespace_metrics?metrics_filter=namespace_cpu_requests_usage_percent&sort_metric=namespace_cpu_requests_usage_percent&sort_type=desc&limit=10
+```
+
+For cluster usage percentages, the denominator is cluster capacity. For
+workspace and namespace request/limit usage percentages, the denominator is
+requests or limits, not hard quota.
+
+### Control Plane Page
+
+Call the component endpoint once per component:
+
+```text
+/component_metrics?component=etcd&metrics_filter=etcd_.*
+/component_metrics?component=apiserver&metrics_filter=apiserver_.*
+/component_metrics?component=scheduler&metrics_filter=scheduler_.*
+```
+
+Use `fleets` and `clusters` selectors when the page is scoped to one Region or
+cluster.
+
+### Workload And Pod Status Lists
+
+Pod list/status data:
+
+```text
+/workload_metrics?workload_kind=pod&workspaces=<workspace>&namespaces=<namespace>
+```
+
+Deployment list:
+
+```text
+/workload_metrics?workload_kind=deployment&workspaces=<workspace>
+```
+
+For combined workload list pages, request the needed identity metrics:
+
+```text
+/workload_metrics?metrics_filter=deployment_info|statefulset_info|daemonset_info|job_info|cronjob_info
+```
+
+Preserve source labels. Do not merge objects that have the same name but
+different `fleet`, `cluster`, `workspace`, or `namespace`.
+
+### Alert Summary Views
+
+For global alert severity cards:
+
+```text
+/alert_metrics?fleets=<fleet>&metrics_filter=alert_total
+```
+
+For cluster alert counts:
+
+```text
+/alert_metrics?fleets=<fleet>&alertstates=firing&metrics_filter=cluster_alert_total
+```
+
+For namespace alert counts under a workspace:
+
+```text
+/alert_metrics?fleets=<fleet>&workspaces=<workspace>&metrics_filter=namespace_alert_total
+```
+
+For current alert rows:
+
+```text
+/alert_metrics?fleets=<fleet>&severities=critical,warning&alertstates=firing&metrics_filter=alerts
+```
+
+Use alert count metrics for cards, summaries, and rankings. Use raw `alerts`
+only for current alert sample lists. Do not build alert rule management,
+silence, acknowledgement, notification, or history workflows from this API.
+
+### Trend Charts
+
+Use `start`, `end`, and `step` on the same resource endpoint used for the
+instant value.
+
+Example cluster CPU trend:
+
+```text
+/cluster_metrics?clusters=<cluster>&metrics_filter=cluster_cpu_usage_percent&start=<unix_start>&end=<unix_end>&step=1m
+```
+
+The response `resultType` is `matrix`. Render each item in `data.result` as one
+series, using `metric` labels for the legend.
+
+## 8. Filter Option Recipes
+
+List fleets:
+
+```text
+/targets/labelvalues?label=fleet&metric=global_cluster_cpu_usage_cores
+```
+
+List clusters:
+
+```text
+/targets/labelvalues?label=cluster&metric=global_cluster_cpu_usage_cores
+```
+
+List nodes in a cluster:
+
+```text
+/targets/labelvalues?label=node&metric=global_node_cpu_usage_cores&clusters=<cluster>
+```
+
+List workspaces:
+
+```text
+/targets/labelvalues?label=workspace&metric=global_workspace_cpu_used_cores
+```
+
+List valid namespace identities:
+
+```text
+/targets/labelsets?metric=global_namespace_cpu_used_cores
+```
+
+List valid namespace identities in one workspace:
+
+```text
+/targets/labelsets?metric=global_namespace_cpu_used_cores&workspaces=<workspace>
+```
+
+List alert severities or alert names:
+
+```text
+/targets/labelvalues?label=severity&metric=global_alerts
+/targets/labelvalues?label=alertname&metric=global_alerts
+```
+
+Use `labelsets` for namespace pickers when the selected value must include
+`fleet`, `cluster`, and `workspace`. Do not construct namespace identities by
+combining separate `labelvalues` results.
+
+Metadata APIs query existing series in Global Prometheus. Empty results can
+mean either no matching resource or delayed/missing metric delivery.
+
+## 9. Implementation Checklist For Frontend Agents
+
+Before coding a page:
+
+1. Identify the page resource level: Region, cluster, node, workspace,
+   namespace, component, workload, or alert.
+2. Choose the matching resource metrics endpoint.
+3. Choose the minimum `metrics_filter` set needed by the page.
+4. Add selectors from the current page scope.
+5. Use instant query for cards/tables/rankings.
+6. Use range query only for trend charts.
+7. Use `sort_metric + page + limit` only for instant table/ranking requests.
+8. Join metric results by the correct resource identity labels.
+9. Convert numeric strings to numbers before formatting.
+10. Preserve source labels in all lists; never merge resources by display name
+    alone.
+
+## 10. Phase-1 Boundaries
+
+Do not implement frontend behavior that assumes unavailable data:
+
+- No full raw pod/container resource time series in Global.
+- No logs, traces, alert center, or event history. Current alert samples and
+  classification counts are available through `/alert_metrics`.
+- No hard quota collection or hard quota display.
+- No compute/GPU node summary until the definition and detection rule are
+  resolved.
+- No namespace ingress/egress traffic until a stable source exists.
+- No custom ingestion API in Global API Server.
+
+Global API Server currently does not implement API-layer auth/authz. Frontend
+access should rely on the upstream gateway or platform access-control layer.

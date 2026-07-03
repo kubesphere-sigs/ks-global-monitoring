@@ -74,6 +74,91 @@ func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestPlatformMetrics_RangeQueryAggregatesPhysicalCPUPercent(t *testing.T) {
+	start := time.Unix(1000, 0)
+	end := time.Unix(1600, 0)
+	expr := `(sum(global_cluster_cpu_usage_cores{cluster="host",fleet="fleet-a"}) / sum(global_cluster_cpu_capacity_cores{cluster="host",fleet="fleet-a"})) * 100`
+	mock := &prometheus.MockClient{
+		RangeResults: map[string][]prometheus.Series{
+			expr + `|` + start.Format(time.RFC3339) + `|` + end.Format(time.RFC3339) + `|1m0s`: {
+				{
+					Metric: map[string]string{},
+					Points: []prometheus.Point{
+						{Timestamp: start, Value: 40},
+						{Timestamp: end, Value: 50},
+					},
+				},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?fleets=fleet-a&clusters=host&metrics_filter=platform_cpu_usage_percent&start=1000&end=1600&step=1m", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_cpu_usage_percent", resp.Results[0].MetricName)
+	assert.Equal(t, "matrix", resp.Results[0].Data.ResultType)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Len(t, resp.Results[0].Data.Result[0].Values, 2)
+	assert.Equal(t, []string{expr}, mock.RangeCalls)
+}
+
+func TestPlatformMetrics_RejectsPhysicalMetricsForBusinessScopeAndKeepsOtherResults(t *testing.T) {
+	expr := `sum(global_namespace_cpu_used_cores{workspace="ws-a"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{}, Value: 3},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&metrics_filter=platform_cpu_usage_percent|platform_namespace_cpu_used_cores", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, "platform_cpu_usage_percent", resp.Results[0].MetricName)
+	assert.Contains(t, resp.Results[0].Error, "does not support workspace or namespace selectors")
+	assert.Equal(t, "platform_namespace_cpu_used_cores", resp.Results[1].MetricName)
+	require.Len(t, resp.Results[1].Data.Result, 1)
+	assert.Equal(t, "3", resp.Results[1].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_WorkspaceSelectorUsesWorkspaceBusinessMetrics(t *testing.T) {
+	expr := `(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_requests_cores{workspace="ws-a"})) * 100`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{}, Value: 25},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&metrics_filter=platform_workspace_cpu_requests_usage_percent", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_workspace_cpu_requests_usage_percent", resp.Results[0].MetricName)
+	assert.Equal(t, "25", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
 func TestClusterMetrics_SupportsBackwardCompatibleRegions(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{

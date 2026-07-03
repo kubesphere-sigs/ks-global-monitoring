@@ -192,8 +192,8 @@ func (h *Handlers) fillPlatformRealtimeUsage(ctx context.Context, params queryPa
 		expr   string
 		target *float64
 	}{
-		{"sum(global_fleet_cpu_usage_cores)", &usage.CPUUsageCores},
-		{"sum(global_fleet_cpu_capacity_cores)", &usage.CPUCapacityCores},
+		{"sum(global_cluster_cpu_usage_cores)", &usage.CPUUsageCores},
+		{"sum(global_cluster_cpu_capacity_cores)", &usage.CPUCapacityCores},
 		{"sum(global_fleet_memory_usage_bytes)", &usage.MemoryUsageBytes},
 		{"sum(global_fleet_memory_capacity_bytes)", &usage.MemoryCapacityBytes},
 		{"sum(global_fleet_storage_usage_bytes)", &usage.StorageUsageBytes},
@@ -211,7 +211,7 @@ func (h *Handlers) fillPlatformRealtimeUsage(ctx context.Context, params queryPa
 	usage.MemoryUsagePercent = percent(usage.MemoryUsageBytes, usage.MemoryCapacityBytes)
 	usage.StorageUsagePercent = percent(usage.StorageUsageBytes, usage.StorageCapacityBytes)
 
-	expr := "sum(global_fleet_cpu_usage_cores) / sum(global_fleet_cpu_capacity_cores) * 100"
+	expr := "sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores) * 100"
 	seriesList, err := h.rangeQuery(ctx, expr, params.start, params.end, params.step)
 	if err != nil {
 		recordFirstErr(lastErr, err)

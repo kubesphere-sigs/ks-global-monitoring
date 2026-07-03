@@ -56,8 +56,15 @@ integration path. Compatibility page APIs remain available as fallback/BFF
 routes, but they should preserve the same metric semantics as the resource
 metrics APIs.
 
+`/platform_metrics` is the aggregate resource metrics endpoint for charts and
+cards that need one value or one time series across the selected scope. For
+example, all-Region CPU usage percentage is computed as
+`sum(global_cluster_cpu_usage_cores) / sum(global_cluster_cpu_capacity_cores) *
+100`, not as an average of per-Region percentages.
+
 Core routes:
 
+- `GET /platform_metrics`
 - `GET /region_metrics`
 - `GET /cluster_metrics`
 - `GET /node_metrics`
