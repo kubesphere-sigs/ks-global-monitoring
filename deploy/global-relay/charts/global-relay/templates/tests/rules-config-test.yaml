@@ -102,6 +102,11 @@ spec:
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_up' || { echo "missing global_fleet_adapter_up compatibility metric" >&2; exit 1; }
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_last_collect_timestamp_seconds' || { echo "missing global_fleet_adapter_last_collect_timestamp_seconds compatibility metric" >&2; exit 1; }
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_last_successful_collect_timestamp_seconds' || { echo "missing global_fleet_adapter_last_successful_collect_timestamp_seconds compatibility metric" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'prometheus_rule_group_last_evaluation_timestamp_seconds' || { echo "missing rule group evaluation timestamp source" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'prometheus_rule_evaluation_failures_total' || { echo "missing rule evaluation failure source" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q 'scalar(sum(increase(prometheus_rule_evaluation_failures_total' || { echo "successful collect rule does not use scalar failure gate" >&2; exit 1; }
+          echo "${COMPATIBILITY_RULES}" | grep -q '== bool 0' || { echo "successful collect rule does not produce a 0/1 scalar gate" >&2; exit 1; }
+          ! echo "${COMPATIBILITY_RULES}" | grep -Eq '== bool on[[:space:]]*\(\)' || { echo "successful collect rule still uses many-to-one vector matching" >&2; exit 1; }
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_query_failure_total' || { echo "missing global_fleet_adapter_query_failure_total compatibility metric" >&2; exit 1; }
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_collection_duration_seconds' || { echo "missing global_fleet_adapter_collection_duration_seconds compatibility metric" >&2; exit 1; }
           echo "${COMPATIBILITY_RULES}" | grep -q 'global_fleet_adapter_exported_series_total' || { echo "missing global_fleet_adapter_exported_series_total compatibility metric" >&2; exit 1; }

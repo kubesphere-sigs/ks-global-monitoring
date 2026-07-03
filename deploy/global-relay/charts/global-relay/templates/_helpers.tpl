@@ -324,14 +324,9 @@ groups:
       - record: global_fleet_adapter_last_successful_collect_timestamp_seconds
         expr: |
           label_replace(
-            max(
-              (
-                prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}
-                == bool on ()
-                (
-                  sum by () (increase(prometheus_rule_evaluation_failures_total{job=~".*global-relay.*"}[5m])) == 0
-                )
-              ) * prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}
+            (
+              max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"})
+              * scalar(sum(increase(prometheus_rule_evaluation_failures_total{job=~".*global-relay.*"}[5m]) or vector(0)) == bool 0)
             ) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
