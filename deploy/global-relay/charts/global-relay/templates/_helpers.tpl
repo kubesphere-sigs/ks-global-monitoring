@@ -116,7 +116,7 @@ The fleet label is injected statically for all emitted summary metrics.
 {{- $fleet := include "global-relay.fleet" . -}}
 {{- $groups := list -}}
 {{- $enabledGroups := .Values.config.ruleGroups -}}
-{{- $containerUsageSelector := "namespace!=\"\",container!=\"\",container!=\"POD\",image!=\"\"" -}}
+{{- $containerUsageSelector := "namespace!=\"\",container!=\"POD\"" -}}
 {{- $pvcStorageTypeLabels := "label_replace(max by (cluster, storageclass, label_storage_kubesphere_io_storagetype) (kube_storageclass_labels{label_storage_kubesphere_io_storagetype!=\"\"}), \"storage_type\", \"$1\", \"label_storage_kubesphere_io_storagetype\", \"(.+)\")" -}}
 {{- $pvcInfoWithStorageType := printf "(max by (cluster, namespace, persistentvolumeclaim, storageclass) (kube_persistentvolumeclaim_info) * on(cluster, storageclass) group_left(storage_type) %s or label_replace((max by (cluster, namespace, persistentvolumeclaim, storageclass) (kube_persistentvolumeclaim_info) unless on(cluster, storageclass) max by (cluster, storageclass) (kube_storageclass_labels{label_storage_kubesphere_io_storagetype!=\"\"})), \"storage_type\", \"Unclassified\", \"storageclass\", \".*\"))" $pvcStorageTypeLabels -}}
 {{- $pvcRequestedByNamespaceStorageType := printf "sum by (cluster, namespace, storage_type) (kube_persistentvolumeclaim_resource_requests_storage_bytes * on(cluster, namespace, persistentvolumeclaim) group_left(storage_type) %s)" $pvcInfoWithStorageType -}}
