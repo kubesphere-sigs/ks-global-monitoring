@@ -183,6 +183,7 @@ Frontend composition rules:
   - Cluster: `fleet + cluster`
   - Node: `fleet + cluster + node`
   - Workspace: `fleet + workspace`
+  - Workspace ResourceQuota: `fleet + workspace + resource`
   - Namespace: `fleet + cluster + workspace + namespace`
   - Component: usually `fleet + cluster`
   - Alert counts: use the grouping labels returned by the selected alert
@@ -193,6 +194,9 @@ Frontend composition rules:
 - Some metrics add extra grouping labels such as `phase` or `node_role`.
   Preserve those labels for distributions or display, but do not use them to
   merge unrelated resources.
+- ResourceQuota metrics add `resource`, for example `requests.cpu`,
+  `limits.memory`, or `requests.storage`. Include `resource` when joining
+  hard, used, and usage-percent quota values.
 - `status` is the API/business status, not a replacement for HTTP status.
 - A metric can contain `error` inside `results[]`; handle partial failures by
   showing the available metrics and surfacing the failed metric state.
@@ -405,6 +409,9 @@ Common metrics:
 - `workspace_pvc_requested_bytes`
 - `workspace_pvc_used_bytes`
 - `workspace_pvc_requested_usage_percent`
+- `workspace_resourcequota_hard`
+- `workspace_resourcequota_used`
+- `workspace_resourcequota_usage_percent`
 - `workspace_pod_total`
 - `workspace_running_pod_total`
 - `workspace_workload_total`
