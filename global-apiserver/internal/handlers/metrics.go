@@ -130,7 +130,7 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "platform_workspace_pvc_requested_bytes", Aliases: []string{"platform_workspace_pvc_limit"}, Expr: `sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)`},
 				{Name: "platform_workspace_fleet_total", Expr: `count by (workspace) (count by (fleet, workspace) (global_namespace_info$selector))`},
 				{Name: "platform_workspace_cluster_total", Expr: `count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info$selector))`},
-				{Name: "platform_workspace_route_total", Expr: `sum by (fleet, workspace) (global_workspace_ingress_total$selector)`},
+				{Name: "platform_workspace_route_total", Expr: `sum by (fleet, workspace) (global_ingress_info$selector_without_workspace * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info$selector)`},
 				{Name: "platform_workspace_pvc_total", Expr: `sum by (fleet, workspace) (global_workspace_pvc_total$selector)`},
 				{Name: "platform_workspace_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_pod_total$selector)`},
 				{Name: "platform_workspace_pod_running", Expr: `sum by (fleet, workspace) (global_pod_phase$selector_phase_Running)`},
@@ -240,21 +240,32 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "workspace_memory_limits_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_memory_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_memory_limits_bytes$selector))`},
 				{Name: "workspace_pvc_requested_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector)`},
 				{Name: "workspace_pvc_used_bytes", Expr: `sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector)`},
+				{Name: "workspace_pvc_total", Expr: `sum by (fleet, workspace) (global_workspace_pvc_total$selector)`},
 				{Name: "workspace_pvc_requested_usage_percent", Expr: `(sum by (fleet, workspace) (global_workspace_pvc_used_bytes$selector) / sum by (fleet, workspace) (global_workspace_pvc_requested_bytes$selector))`},
 				{Name: "workspace_resourcequota_hard", Expr: `sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard$selector)`},
 				{Name: "workspace_resourcequota_used", Expr: `sum by (fleet, workspace, resource) (global_workspace_resourcequota_used$selector)`},
 				{Name: "workspace_resourcequota_usage_percent", Expr: `(sum by (fleet, workspace, resource) (global_workspace_resourcequota_used$selector) / sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard$selector))`},
+				{Name: "workspace_cluster_total", Expr: `count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info$selector))`},
+				{Name: "workspace_cluster_namespace_total", Expr: `count by (fleet, cluster, workspace) (global_namespace_info$selector)`},
 				{Name: "workspace_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_pod_total$selector)`},
 				{Name: "workspace_running_pod_total", Expr: `sum by (fleet, workspace) (global_workspace_running_pod_total$selector)`},
 				{Name: "workspace_workload_total", Expr: `sum by (fleet, workspace) (global_workspace_workload_total$selector)`},
 				{Name: "workspace_namespace_total", Expr: `sum by (fleet, workspace) (global_workspace_namespace_total$selector)`},
+				{Name: "workspace_cluster_cpu_used_cores", Expr: `sum by (fleet, cluster, workspace) (global_workspace_cpu_used_cores$selector)`},
+				{Name: "workspace_cluster_memory_used_bytes", Expr: `sum by (fleet, cluster, workspace) (global_workspace_memory_used_bytes$selector)`},
+				{Name: "workspace_cluster_pvc_requested_bytes", Expr: `sum by (fleet, cluster, workspace) (global_workspace_pvc_requested_bytes$selector)`},
+				{Name: "workspace_cluster_pvc_used_bytes", Expr: `sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes$selector)`},
+				{Name: "workspace_cluster_pvc_total", Expr: `sum by (fleet, cluster, workspace) (global_workspace_pvc_total$selector)`},
+				{Name: "workspace_cluster_pod_total", Expr: `sum by (fleet, cluster, workspace) (global_workspace_pod_total$selector)`},
+				{Name: "workspace_cluster_workload_total", Expr: `sum by (fleet, cluster, workspace) (global_workspace_workload_total$selector)`},
 				{Name: "workspace_deployment_total", Expr: `sum by (fleet, workspace) (global_workspace_deployment_total$selector)`},
 				{Name: "workspace_statefulset_total", Expr: `sum by (fleet, workspace) (global_workspace_statefulset_total$selector)`},
 				{Name: "workspace_daemonset_total", Expr: `sum by (fleet, workspace) (global_workspace_daemonset_total$selector)`},
 				{Name: "workspace_job_total", Expr: `sum by (fleet, workspace) (global_workspace_job_total$selector)`},
 				{Name: "workspace_cronjob_total", Expr: `sum by (fleet, workspace) (global_workspace_cronjob_total$selector)`},
 				{Name: "workspace_service_total", Expr: `sum by (fleet, workspace) (global_workspace_service_total$selector)`},
-				{Name: "workspace_route_total", Expr: `sum by (fleet, workspace) (global_workspace_ingress_total$selector)`},
+				{Name: "workspace_route_total", Expr: `sum by (fleet, workspace) (global_ingress_info$selector_without_workspace * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info$selector)`},
+				{Name: "workspace_cluster_route_total", Expr: `sum by (fleet, cluster, workspace) (global_ingress_info$selector_without_workspace * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info$selector)`},
 				{Name: "workspace_pod_phase", Expr: `sum by (fleet, workspace, phase) (global_pod_phase$selector)`},
 			},
 		},
@@ -465,6 +476,9 @@ func renderMetricTemplateExpr(expr string, selector map[string][]string) string 
 			expr = strings.ReplaceAll(expr, token, matchers(mergeSelectorLabels(selector, fixedLabels)))
 		}
 	}
+	if strings.Contains(expr, "$selector_without_workspace") {
+		expr = strings.ReplaceAll(expr, "$selector_without_workspace", matchers(selectorWithoutLabels(selector, "workspace")))
+	}
 	return strings.ReplaceAll(expr, "$selector", matchers(selector))
 }
 
@@ -475,6 +489,21 @@ func mergeSelectorLabels(selector, fixed map[string][]string) map[string][]strin
 	}
 	for k, v := range fixed {
 		out[k] = append([]string(nil), v...)
+	}
+	return out
+}
+
+func selectorWithoutLabels(selector map[string][]string, labels ...string) map[string][]string {
+	drop := make(map[string]struct{}, len(labels))
+	for _, label := range labels {
+		drop[label] = struct{}{}
+	}
+	out := make(map[string][]string, len(selector))
+	for key, values := range selector {
+		if _, ok := drop[key]; ok {
+			continue
+		}
+		out[key] = append([]string(nil), values...)
 	}
 	return out
 }

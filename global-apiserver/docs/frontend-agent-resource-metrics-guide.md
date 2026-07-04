@@ -408,14 +408,24 @@ Common metrics:
 - `workspace_memory_limits_usage_percent`
 - `workspace_pvc_requested_bytes`
 - `workspace_pvc_used_bytes`
+- `workspace_pvc_total`
 - `workspace_pvc_requested_usage_percent`
 - `workspace_resourcequota_hard`
 - `workspace_resourcequota_used`
 - `workspace_resourcequota_usage_percent`
+- `workspace_cluster_total`
+- `workspace_cluster_namespace_total`
 - `workspace_pod_total`
 - `workspace_running_pod_total`
 - `workspace_workload_total`
 - `workspace_namespace_total`
+- `workspace_cluster_cpu_used_cores`
+- `workspace_cluster_memory_used_bytes`
+- `workspace_cluster_pvc_requested_bytes`
+- `workspace_cluster_pvc_used_bytes`
+- `workspace_cluster_pvc_total`
+- `workspace_cluster_pod_total`
+- `workspace_cluster_workload_total`
 - `workspace_deployment_total`
 - `workspace_statefulset_total`
 - `workspace_daemonset_total`
@@ -423,12 +433,27 @@ Common metrics:
 - `workspace_cronjob_total`
 - `workspace_service_total`
 - `workspace_route_total`
+- `workspace_cluster_route_total`
 - `workspace_pod_phase`
 
 For storage-style workspace views, use PVC metrics:
 `workspace_pvc_requested_bytes`, `workspace_pvc_used_bytes`, and
 `workspace_pvc_requested_usage_percent`. Do not request removed
 `workspace_storage_*` filters.
+
+Use `workspace_cluster_total` for the number of clusters containing a
+workspace. Use `workspace_cluster_namespace_total` when the UI needs the actual
+`fleet + cluster + workspace` rows; the `cluster` label in each result tells
+which clusters contain that workspace.
+
+Cluster-split workspace metrics are grouped by `fleet + cluster + workspace`.
+They are intended for workspace drill-down cards that need to show each
+cluster's contribution without calling `/workspace-overview`.
+
+`workspace_route_total` and `workspace_cluster_route_total` are backed by
+Ingress info metrics joined with namespace workspace ownership. The Ingress
+series itself does not carry a `workspace` label, so route totals are attributed
+through `global_namespace_info`.
 
 ### Namespace Metrics
 

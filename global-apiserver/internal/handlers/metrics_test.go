@@ -187,7 +187,7 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 			`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 2},
 			},
-			`sum by (fleet, workspace) (global_workspace_ingress_total{workspace="ws-a"})`: {
+			`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 7},
 			},
 			`sum by (fleet, workspace) (global_workspace_pvc_total{workspace="ws-a"})`: {
@@ -225,7 +225,7 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 		`sum by (fleet, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
 		`count by (workspace) (count by (fleet, workspace) (global_namespace_info{workspace="ws-a"}))`,
 		`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`,
-		`sum by (fleet, workspace) (global_workspace_ingress_total{workspace="ws-a"})`,
+		`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
 		`sum by (fleet, workspace) (global_workspace_pvc_total{workspace="ws-a"})`,
 	}, mock.InstantCalls)
 }
@@ -565,6 +565,86 @@ func TestWorkspaceMetrics_SupportsResourceQuotaTemplates(t *testing.T) {
 		`sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"})`,
 		`(sum by (fleet, workspace, resource) (global_workspace_resourcequota_used{workspace="ws-a"}) / sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard{workspace="ws-a"}))`,
 	}, mock.InstantCalls)
+}
+
+func TestWorkspaceMetrics_SupportsClusterAggregationTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 2},
+			},
+			`count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 3},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a"}, Value: 4},
+			},
+			`sum by (fleet, cluster, workspace) (global_workspace_pvc_total{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 5},
+			},
+			`sum by (fleet, cluster, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 6000},
+			},
+			`sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 3000},
+			},
+			`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 6},
+			},
+			`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 2},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&metrics_filter=workspace_cluster_total|workspace_cluster_namespace_total|workspace_cluster_pvc_total|workspace_cluster_pvc_requested_bytes|workspace_cluster_pvc_used_bytes|workspace_route_total|workspace_cluster_route_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 7)
+	assert.Equal(t, "workspace_cluster_total", resp.Results[0].MetricName)
+	assert.Equal(t, "2", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, "workspace_cluster_namespace_total", resp.Results[1].MetricName)
+	assert.Equal(t, "host", resp.Results[1].Data.Result[0].Metric["cluster"])
+	assert.Equal(t, "workspace_cluster_pvc_requested_bytes", resp.Results[2].MetricName)
+	assert.Equal(t, "workspace_cluster_pvc_used_bytes", resp.Results[3].MetricName)
+	assert.Equal(t, "workspace_cluster_pvc_total", resp.Results[4].MetricName)
+	assert.Equal(t, "workspace_route_total", resp.Results[5].MetricName)
+	assert.Equal(t, "workspace_cluster_route_total", resp.Results[6].MetricName)
+	assert.ElementsMatch(t, []string{
+		`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`,
+		`count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace) (global_workspace_pvc_total{workspace="ws-a"})`,
+		`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
+	}, mock.InstantCalls)
+}
+
+func TestWorkspaceMetrics_RouteTotalDoesNotApplyWorkspaceSelectorToIngress(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster, workspace) (global_ingress_info{cluster="host",namespace="ns-a"} * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{cluster="host",namespace="ns-a",workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&clusters=host&namespaces=ns-a&metrics_filter=workspace_cluster_route_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	require.Len(t, mock.InstantCalls, 1)
+	assert.NotContains(t, mock.InstantCalls[0], `global_ingress_info{cluster="host",namespace="ns-a",workspace="ws-a"}`)
+	assert.Contains(t, mock.InstantCalls[0], `global_ingress_info{cluster="host",namespace="ns-a"}`)
 }
 
 func TestComponentMetrics_RequiresKnownComponent(t *testing.T) {

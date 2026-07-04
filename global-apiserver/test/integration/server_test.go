@@ -113,11 +113,38 @@ func (p *promMock) responseFor(query string) map[string]any {
 		}
 		return base
 	}
+	if strings.Contains(query, "sum by (fleet, cluster, workspace) (global_workspace_pvc_total") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host", "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "6"},
+			},
+		}
+		return base
+	}
 	if strings.Contains(query, "global_workspace_pvc_total") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
 				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
 				"value":  []any{time.Now().Unix(), "6"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "sum by (fleet, cluster, workspace) (global_workspace_pvc_requested_bytes") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host", "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "2400"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host", "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "1200"},
 			},
 		}
 		return base
@@ -131,11 +158,42 @@ func (p *promMock) responseFor(query string) map[string]any {
 		}
 		return base
 	}
+	if strings.Contains(query, "count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "1"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "count by (fleet, cluster, workspace) (global_namespace_info") {
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": map[string]string{"fleet": p.fleet, "cluster": "host", "workspace": "ws1"},
+				"value":  []any{time.Now().Unix(), "10"},
+			},
+		}
+		return base
+	}
 	if strings.Contains(query, "count by (fleet, cluster) (global_namespace_info") {
 		base["data"].(map[string]any)["result"] = []map[string]any{
 			{
 				"metric": map[string]string{"fleet": p.fleet, "cluster": "host"},
 				"value":  []any{time.Now().Unix(), "10"},
+			},
+		}
+		return base
+	}
+	if strings.Contains(query, "global_ingress_info") && strings.Contains(query, "global_namespace_info") {
+		metric := map[string]string{"fleet": p.fleet, "workspace": "ws1"}
+		if strings.Contains(query, "sum by (fleet, cluster, workspace)") {
+			metric["cluster"] = "host"
+		}
+		base["data"].(map[string]any)["result"] = []map[string]any{
+			{
+				"metric": metric,
+				"value":  []any{time.Now().Unix(), "2"},
 			},
 		}
 		return base
@@ -267,4 +325,49 @@ func TestWorkspaceOverview_Integration(t *testing.T) {
 	require.Len(t, result.Clusters, 1)
 	assert.Equal(t, "host", result.Clusters[0].Cluster)
 	assert.Equal(t, 20.0, result.Clusters[0].PodQOS["Burstable"])
+}
+
+func TestWorkspaceMetrics_Integration_WorkspaceAggregation(t *testing.T) {
+	api, _ := startTestServer(t)
+
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?workspaces=ws1&metrics_filter=workspace_cluster_total|workspace_cluster_namespace_total|workspace_pvc_total|workspace_route_total", api.URL))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var result handlers.MetricsResponse
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
+	require.Len(t, result.Results, 4)
+	results := metricResultsByName(result.Results)
+	assert.Equal(t, "1", results["workspace_cluster_total"].Data.Result[0].Value[1])
+	assert.Equal(t, "host", results["workspace_cluster_namespace_total"].Data.Result[0].Metric["cluster"])
+	assert.Equal(t, "6", results["workspace_pvc_total"].Data.Result[0].Value[1])
+	assert.Equal(t, "2", results["workspace_route_total"].Data.Result[0].Value[1])
+}
+
+func TestWorkspaceMetrics_Integration_WorkspaceClusterAggregation(t *testing.T) {
+	api, _ := startTestServer(t)
+
+	resp, err := http.Get(fmt.Sprintf("%s/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?workspaces=ws1&metrics_filter=workspace_cluster_pvc_total|workspace_cluster_route_total", api.URL))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var result handlers.MetricsResponse
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
+	require.Len(t, result.Results, 2)
+	assert.Equal(t, "workspace_cluster_pvc_total", result.Results[0].MetricName)
+	assert.Equal(t, "host", result.Results[0].Data.Result[0].Metric["cluster"])
+	assert.Equal(t, "6", result.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, "workspace_cluster_route_total", result.Results[1].MetricName)
+	assert.Equal(t, "host", result.Results[1].Data.Result[0].Metric["cluster"])
+	assert.Equal(t, "2", result.Results[1].Data.Result[0].Value[1])
+}
+
+func metricResultsByName(results []handlers.MetricResult) map[string]handlers.MetricResult {
+	out := make(map[string]handlers.MetricResult, len(results))
+	for _, result := range results {
+		out[result.MetricName] = result
+	}
+	return out
 }
