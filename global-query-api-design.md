@@ -608,16 +608,20 @@ Replacement using core APIs:
 
 - `/namespace_metrics?metrics_filter=namespace_.*`
 
-Namespace summaries include CPU and memory usage, requests, and limits, plus
-PVC requested/used bytes. The compatibility endpoint supports sorting by the
-same namespace metric names used by `/namespace_metrics`, including computed
-request/limit usage percentage fields. Namespace ingress and egress traffic are
-not part of phase 1 because the current Region query layer does not provide a
-stable namespace-level traffic source.
+Namespace summaries include CPU and memory usage, requests, and limits, PVC
+requested/used bytes, namespace ResourceQuota hard/used summaries, and pod
+operational aggregates such as OOMKilled, waiting, and restart counts. The
+compatibility endpoint supports sorting by the same namespace metric names used
+by `/namespace_metrics`, including computed request/limit and quota usage
+percentage fields. Namespace ingress and egress traffic are not part of phase 1
+because the current Region query layer does not provide a stable namespace-level
+traffic source.
 
-Namespace quota fields are not exposed because the current Region
-`kubesphere_resourcequota_*` source metrics are workspace-level and do not carry
-a namespace label.
+Namespace quota fields are supported when the Region query layer exposes
+`kube_resourcequota{type="hard|used"}` with `cluster`, `namespace`, `resource`,
+and workspace ownership can be joined from `kube_namespace_labels`. If those
+source metrics are absent, `/namespace_metrics` and `/platform_metrics` return
+empty vectors for the namespace quota templates instead of synthesizing values.
 
 ### 5.10 Resource Lists
 

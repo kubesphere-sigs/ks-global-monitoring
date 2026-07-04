@@ -406,6 +406,55 @@ func TestPlatformMetrics_WorkspacePodStatusTemplates(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestPlatformMetrics_NamespaceQuotaAndPodOperationalTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum(global_namespace_resourcequota_hard{namespace="ns-a"})`:                                                                {},
+			`sum(global_namespace_resourcequota_used{namespace="ns-a"})`:                                                                {},
+			`(sum(global_namespace_resourcequota_used{namespace="ns-a"}) / sum(global_namespace_resourcequota_hard{namespace="ns-a"}))`: {},
+			`sum(global_namespace_pod_oomkilled_total{namespace="ns-a"})`:                                                               {},
+			`sum(global_namespace_pod_waiting_total{namespace="ns-a"})`:                                                                 {},
+			`sum(global_pod_restart_count{namespace="ns-a"})`:                                                                           {},
+			`sum(increase(global_pod_restart_count{namespace="ns-a"}[1h]))`:                                                             {{Metric: map[string]string{}, Value: 1}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?namespaces=ns-a&metrics_filter=platform_namespace_resourcequota_hard|platform_namespace_resourcequota_used|platform_namespace_resourcequota_usage_percent|platform_namespace_pod_oomkilled|platform_namespace_pod_waiting|platform_namespace_pod_restart_count|platform_namespace_pod_restart_increase_1h", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, []string{
+		"platform_namespace_resourcequota_hard",
+		"platform_namespace_resourcequota_used",
+		"platform_namespace_resourcequota_usage_percent",
+		"platform_namespace_pod_oomkilled",
+		"platform_namespace_pod_waiting",
+		"platform_namespace_pod_restart_count",
+		"platform_namespace_pod_restart_increase_1h",
+	}, []string{
+		resp.Results[0].MetricName,
+		resp.Results[1].MetricName,
+		resp.Results[2].MetricName,
+		resp.Results[3].MetricName,
+		resp.Results[4].MetricName,
+		resp.Results[5].MetricName,
+		resp.Results[6].MetricName,
+	})
+	assert.ElementsMatch(t, []string{
+		`sum(global_namespace_resourcequota_hard{namespace="ns-a"})`,
+		`sum(global_namespace_resourcequota_used{namespace="ns-a"})`,
+		`(sum(global_namespace_resourcequota_used{namespace="ns-a"}) / sum(global_namespace_resourcequota_hard{namespace="ns-a"}))`,
+		`sum(global_namespace_pod_oomkilled_total{namespace="ns-a"})`,
+		`sum(global_namespace_pod_waiting_total{namespace="ns-a"})`,
+		`sum(global_pod_restart_count{namespace="ns-a"})`,
+		`sum(increase(global_pod_restart_count{namespace="ns-a"}[1h]))`,
+	}, mock.InstantCalls)
+}
+
 func TestResourceMetrics_RejectsRemovedWorkspaceNamespaceStorageFilters(t *testing.T) {
 	h := New(testConfig(), &prometheus.MockClient{})
 
@@ -465,6 +514,30 @@ func TestClusterMetrics_MergesFleetsAndBackwardCompatibleRegions(t *testing.T) {
 
 	assert.Equal(t, []string{
 		`sum by (fleet, cluster) (global_cluster_cpu_usage_cores{fleet=~"fleet-a|fleet-b"})`,
+	}, mock.InstantCalls)
+}
+
+func TestClusterMetrics_SupportsClusterReadyTemplate(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster) (global_cluster_ready{fleet="fleet-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/cluster_metrics?fleets=fleet-a&metrics_filter=cluster_ready", nil)
+	rec := httptest.NewRecorder()
+
+	h.ClusterMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "cluster_ready", resp.Results[0].MetricName)
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, cluster) (global_cluster_ready{fleet="fleet-a"})`,
 	}, mock.InstantCalls)
 }
 
@@ -609,6 +682,57 @@ func TestNamespaceMetrics_SupportsProjectTablePercentSort(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		`sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"})`,
 		`(sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace) (global_namespace_cpu_requests_cores{workspace="ws-a"}))`,
+	}, mock.InstantCalls)
+}
+
+func TestNamespaceMetrics_SupportsQuotaAndPodOperationalTemplates(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_hard{workspace="ws-a"})`:                                                                                                                     {},
+			`sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_used{workspace="ws-a"})`:                                                                                                                     {},
+			`(sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_used{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_hard{workspace="ws-a"}))`: {},
+			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_oomkilled_total{workspace="ws-a"})`:                                                                                                                              {},
+			`sum by (fleet, cluster, workspace, namespace, reason) (global_namespace_pod_waiting_total{workspace="ws-a"})`:                                                                                                                        {},
+			`sum by (fleet, cluster, workspace, namespace) (global_pod_restart_count{workspace="ws-a"})`:                                                                                                                                          {},
+			`sum by (fleet, cluster, workspace, namespace) (increase(global_pod_restart_count{workspace="ws-a"}[1h]))`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws-a", "namespace": "ns-a"}, Value: 1},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/namespace_metrics?workspaces=ws-a&metrics_filter=namespace_resourcequota_hard|namespace_resourcequota_used|namespace_resourcequota_usage_percent|namespace_pod_oomkilled_total|namespace_pod_waiting_total|namespace_pod_restart_count|namespace_pod_restart_increase_1h", nil)
+	rec := httptest.NewRecorder()
+
+	h.NamespaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.Equal(t, []string{
+		"namespace_resourcequota_hard",
+		"namespace_resourcequota_used",
+		"namespace_resourcequota_usage_percent",
+		"namespace_pod_oomkilled_total",
+		"namespace_pod_waiting_total",
+		"namespace_pod_restart_count",
+		"namespace_pod_restart_increase_1h",
+	}, []string{
+		resp.Results[0].MetricName,
+		resp.Results[1].MetricName,
+		resp.Results[2].MetricName,
+		resp.Results[3].MetricName,
+		resp.Results[4].MetricName,
+		resp.Results[5].MetricName,
+		resp.Results[6].MetricName,
+	})
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_hard{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_used{workspace="ws-a"})`,
+		`(sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_used{workspace="ws-a"}) / sum by (fleet, cluster, workspace, namespace, resource) (global_namespace_resourcequota_hard{workspace="ws-a"}))`,
+		`sum by (fleet, cluster, workspace, namespace) (global_namespace_pod_oomkilled_total{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace, namespace, reason) (global_namespace_pod_waiting_total{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace, namespace) (global_pod_restart_count{workspace="ws-a"})`,
+		`sum by (fleet, cluster, workspace, namespace) (increase(global_pod_restart_count{workspace="ws-a"}[1h]))`,
 	}, mock.InstantCalls)
 }
 

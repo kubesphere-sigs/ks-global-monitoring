@@ -301,6 +301,13 @@ Common metrics:
 - `platform_namespace_memory_limits_bytes`
 - `platform_namespace_memory_requests_usage_percent`
 - `platform_namespace_memory_limits_usage_percent`
+- `platform_namespace_resourcequota_hard`
+- `platform_namespace_resourcequota_used`
+- `platform_namespace_resourcequota_usage_percent`
+- `platform_namespace_pod_oomkilled`
+- `platform_namespace_pod_waiting`
+- `platform_namespace_pod_restart_count`
+- `platform_namespace_pod_restart_increase_1h`
 
 Use `platform_cpu_usage_percent` for the all-selected-scope CPU usage trend.
 The server calculates it as aggregated CPU usage divided by aggregated CPU
@@ -383,6 +390,7 @@ Common metrics:
 - `cluster_disk_usage_percent`
 - `cluster_node_total`
 - `cluster_node_ready_total`
+- `cluster_ready`
 - `cluster_pod_total`
 - `cluster_pod_capacity`
 - `cluster_pod_usage_percent`
@@ -497,10 +505,17 @@ Common metrics:
 - `namespace_pvc_requested_bytes_by_storage_type`
 - `namespace_pvc_used_bytes_by_storage_type`
 - `namespace_pvc_requested_usage_percent`
+- `namespace_resourcequota_hard`
+- `namespace_resourcequota_used`
+- `namespace_resourcequota_usage_percent`
 - `namespace_pod_total`
 - `namespace_running_pod_total`
 - `namespace_workload_total`
 - `namespace_pod_phase`
+- `namespace_pod_oomkilled_total`
+- `namespace_pod_waiting_total`
+- `namespace_pod_restart_count`
+- `namespace_pod_restart_increase_1h`
 
 For storage-style namespace/project views, use PVC metrics:
 `namespace_pvc_requested_bytes`, `namespace_pvc_used_bytes`, and
@@ -508,6 +523,15 @@ For storage-style namespace/project views, use PVC metrics:
 `namespace_storage_*` filters.
 
 Namespace traffic metrics are not part of phase 1.
+
+Namespace ResourceQuota metrics are available when the Region query layer
+provides `kube_resourcequota{type="hard|used"}` and namespace workspace
+ownership labels. Use `namespace_resourcequota_*` for per-namespace rows and
+`platform_namespace_resourcequota_*` for selected-scope overview cards. Pod
+operation counters can be summarized with `namespace_pod_oomkilled_total`,
+`namespace_pod_waiting_total`, `namespace_pod_restart_count`, and
+`namespace_pod_restart_increase_1h`; the waiting metric keeps the `reason`
+label from kube-state-metrics.
 
 ### Workload Metrics
 
@@ -695,10 +719,13 @@ quota from request/limit metrics.
 Use:
 
 ```text
-/namespace_metrics?fleets=<fleet>&workspaces=<workspace>&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_cores|namespace_cpu_requests_usage_percent|namespace_memory_used_bytes|namespace_memory_requests_bytes|namespace_memory_requests_usage_percent|namespace_pvc_used_bytes|namespace_pvc_requested_bytes|namespace_pod_total&sort_metric=namespace_cpu_used_cores&page=1&limit=10
+/namespace_metrics?fleets=<fleet>&workspaces=<workspace>&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_cores|namespace_cpu_requests_usage_percent|namespace_memory_used_bytes|namespace_memory_requests_bytes|namespace_memory_requests_usage_percent|namespace_pvc_used_bytes|namespace_pvc_requested_bytes|namespace_resourcequota_hard|namespace_resourcequota_used|namespace_resourcequota_usage_percent|namespace_pod_total|namespace_pod_oomkilled_total|namespace_pod_waiting_total|namespace_pod_restart_count|namespace_pod_restart_increase_1h&sort_metric=namespace_cpu_used_cores&page=1&limit=10
 ```
 
 Compose one row per `fleet + cluster + workspace + namespace`.
+Quota rows include the `resource` label, and waiting rows include the `reason`
+label, so render those as per-resource or per-reason breakdowns instead of
+blindly merging them into a single scalar cell.
 
 ### CPU And Memory Rankings
 
@@ -854,9 +881,9 @@ Do not implement frontend behavior that assumes unavailable data:
 - No logs, traces, alert center management, alert rules, silences,
   notifications, or event history. Current alert counts and current alert
   samples are available through `/alert_metrics`.
-- No namespace-level quota display until Region source metrics include
-  namespace identity. Workspace-level ResourceQuota hard/used summaries are
-  available.
+- Namespace-level quota display is available only when Region source metrics
+  expose `kube_resourcequota` and namespace workspace labels. If the source
+  metrics are missing, namespace quota API calls return empty vectors.
 - No compute/GPU node summary until the definition and detection rule are
   resolved.
 - No namespace ingress/egress traffic until a stable source exists.

@@ -69,6 +69,17 @@ spec:
           echo "${RECORDING_RULES}" | grep -q 'kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}' || { echo "workspace OOMKilled rule does not use last terminated reason" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_fleet_disk_used_bytes' || { echo "missing fleet disk used rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_fleet_disk_capacity_bytes' || { echo "missing fleet disk capacity rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_cluster_disk_used_bytes' || { echo "missing cluster disk used rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_cluster_disk_capacity_bytes' || { echo "missing cluster disk capacity rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_cluster_ready' || { echo "missing cluster ready rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'kubesphere_cluster_status_conditions{type="Ready"}' || { echo "cluster ready rule does not use cluster Ready condition" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_namespace_resourcequota_hard' || { echo "missing namespace resourcequota hard rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_namespace_resourcequota_used' || { echo "missing namespace resourcequota used rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'kube_resourcequota{type="hard"}' || { echo "namespace quota hard rule does not use kube_resourcequota" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'kube_resourcequota{type="used"}' || { echo "namespace quota used rule does not use kube_resourcequota" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_oomkilled_total' || { echo "missing namespace pod OOMKilled rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_waiting_total' || { echo "missing namespace pod waiting rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'kube_pod_container_status_waiting_reason' || { echo "namespace pod waiting rule does not use waiting reason source" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_alerts' || { echo "missing alert summary rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'alertstate=~"pending|firing"' || { echo "alert summary does not filter active alert states" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'severity' || { echo "alert summary does not preserve severity labels" >&2; exit 1; }
