@@ -288,6 +288,9 @@ Common metrics:
 - `platform_workspace_pod_guaranteed`
 - `platform_workspace_pod_burstable`
 - `platform_workspace_pod_besteffort`
+- `platform_workspace_resourcequota_hard`
+- `platform_workspace_resourcequota_used`
+- `platform_workspace_resourcequota_usage_percent`
 - `platform_namespace_cpu_used_cores`
 - `platform_namespace_cpu_requests_cores`
 - `platform_namespace_cpu_limits_cores`
@@ -303,10 +306,13 @@ Use `platform_cpu_usage_percent` for the all-selected-scope CPU usage trend.
 The server calculates it as aggregated CPU usage divided by aggregated CPU
 capacity; do not average Region or cluster percentages in the frontend.
 
-Most `platform_workspace_*` metrics are grouped by `fleet + workspace`.
-`platform_workspace_fleet_total` is grouped by `workspace` and returns the
-number of Fleets containing that workspace. Selectors such as `fleets`,
-`clusters`, and `workspaces` filter the source series before grouping.
+`/platform_metrics` treats all selector parameters as filters only. It first
+filters source series by selectors such as `fleets`, `clusters`, `workspaces`,
+`namespaces`, and `storage_types`, then returns the selected scope as one
+platform aggregate. `platform_workspace_*` metrics therefore do not group by
+`fleet`, `workspace`, or `storage_type`; use `/workspace_metrics`,
+`/cluster_metrics`, or `/namespace_metrics` when a page needs dimensional
+breakdowns.
 `platform_workspace_pvc_limit` follows the current PVC contract and maps to PVC
 requested bytes; it is not a hard storage quota. Object storage and independent
 file-storage metrics are not exposed until Region source metrics provide a

@@ -2094,7 +2094,7 @@
           "ResourceMetrics"
         ],
         "summary": "Platform Metrics",
-        "description": "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, or namespaces. Percentage metrics are calculated from aggregated numerators and denominators. Most `platform_workspace_*` metrics return vectors grouped by `fleet` and `workspace`; `platform_workspace_fleet_total` is grouped by `workspace` and counts distinct Fleets. Object storage and independent file-storage metrics are not exposed without workspace-attributable Region source metrics.",
+        "description": "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, namespaces, storage types, or other supported selectors. Selectors filter the source series first; platform metrics then return the selected scope as an overall aggregate instead of grouping by selector labels. Percentage metrics are calculated from aggregated numerators and denominators. Object storage and independent file-storage metrics are not exposed without workspace-attributable Region source metrics.",
         "operationId": "platformMetrics",
         "parameters": [
           {

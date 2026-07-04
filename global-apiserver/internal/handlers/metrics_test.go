@@ -137,11 +137,11 @@ func TestPlatformMetrics_RejectsPhysicalMetricsForBusinessScopeAndKeepsOtherResu
 }
 
 func TestPlatformMetrics_WorkspaceSelectorUsesWorkspaceBusinessMetrics(t *testing.T) {
-	expr := `(sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"}) / sum by (fleet, workspace) (global_workspace_cpu_requests_cores{workspace="ws-a"}))`
+	expr := `(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_requests_cores{workspace="ws-a"}))`
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
 			expr: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 25},
+				{Metric: map[string]string{}, Value: 25},
 			},
 		},
 	}
@@ -163,35 +163,35 @@ func TestPlatformMetrics_WorkspaceSelectorUsesWorkspaceBusinessMetrics(t *testin
 func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 1},
+			`sum(global_workspace_cpu_used_cores{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 1},
 			},
-			`sum by (fleet, workspace) (global_workspace_cpu_limits_cores{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 2},
+			`sum(global_workspace_cpu_limits_cores{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 2},
 			},
-			`sum by (fleet, workspace) (global_workspace_memory_used_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 3},
+			`sum(global_workspace_memory_used_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 3},
 			},
-			`sum by (fleet, workspace) (global_workspace_memory_limits_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 4},
+			`sum(global_workspace_memory_limits_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 4},
 			},
-			`sum by (fleet, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 5},
+			`sum(global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 5},
 			},
-			`sum by (fleet, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 6},
+			`sum(global_workspace_pvc_requested_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 6},
 			},
-			`count by (workspace) (count by (fleet, workspace) (global_namespace_info{workspace="ws-a"}))`: {
-				{Metric: map[string]string{"workspace": "ws-a"}, Value: 2},
+			`count(count by (fleet) (global_namespace_info{workspace="ws-a"}))`: {
+				{Metric: map[string]string{}, Value: 2},
 			},
-			`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 2},
+			`count(count by (fleet, cluster) (global_namespace_info{workspace="ws-a"}))`: {
+				{Metric: map[string]string{}, Value: 2},
 			},
-			`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 7},
+			`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 7},
 			},
-			`sum by (fleet, workspace) (global_workspace_pvc_total{workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 8},
+			`sum(global_workspace_pvc_total{workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 8},
 			},
 		},
 	}
@@ -215,19 +215,72 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 	assert.Equal(t, "platform_workspace_cluster_total", resp.Results[7].MetricName)
 	assert.Equal(t, "platform_workspace_route_total", resp.Results[8].MetricName)
 	assert.Equal(t, "platform_workspace_pvc_total", resp.Results[9].MetricName)
-	assert.Equal(t, "ws-a", resp.Results[0].Data.Result[0].Metric["workspace"])
+	assert.Empty(t, resp.Results[0].Data.Result[0].Metric)
 	assert.ElementsMatch(t, []string{
-		`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_cpu_limits_cores{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_memory_used_bytes{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_memory_limits_bytes{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
-		`count by (workspace) (count by (fleet, workspace) (global_namespace_info{workspace="ws-a"}))`,
-		`count by (fleet, workspace) (count by (fleet, cluster, workspace) (global_namespace_info{workspace="ws-a"}))`,
-		`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_pvc_total{workspace="ws-a"})`,
+		`sum(global_workspace_cpu_used_cores{workspace="ws-a"})`,
+		`sum(global_workspace_cpu_limits_cores{workspace="ws-a"})`,
+		`sum(global_workspace_memory_used_bytes{workspace="ws-a"})`,
+		`sum(global_workspace_memory_limits_bytes{workspace="ws-a"})`,
+		`sum(global_workspace_pvc_used_bytes{workspace="ws-a"})`,
+		`sum(global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
+		`count(count by (fleet) (global_namespace_info{workspace="ws-a"}))`,
+		`count(count by (fleet, cluster) (global_namespace_info{workspace="ws-a"}))`,
+		`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
+		`sum(global_workspace_pvc_total{workspace="ws-a"})`,
 	}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_WorkspaceAggregationAppliesAllSelectorsBeforeSumming(t *testing.T) {
+	expr := `sum(global_workspace_cpu_used_cores{cluster=~"c1|c2",fleet=~"fleet1|fleet2",workspace=~"ws1|ws2"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {
+				{Metric: map[string]string{}, Value: 42},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?fleets=fleet1,fleet2&clusters=c1,c2&workspaces=ws1,ws2&metrics_filter=platform_workspace_cpu_used_cores", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Empty(t, resp.Results[0].Data.Result[0].Metric)
+	assert.Equal(t, "42", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_WorkspaceRatioQuotaAndStorageTypeTemplatesAggregateSelectedScope(t *testing.T) {
+	expressions := []string{
+		`(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_limits_cores{workspace="ws-a"}))`,
+		`(sum(global_workspace_memory_used_bytes{workspace="ws-a"}) / sum(global_workspace_memory_limits_bytes{workspace="ws-a"}))`,
+		`sum(global_workspace_pvc_used_bytes{storage_type=~"BlockStorage|FileStorage",workspace="ws-a"})`,
+		`(sum(global_workspace_resourcequota_used{workspace="ws-a"}) / sum(global_workspace_resourcequota_hard{workspace="ws-a"}))`,
+	}
+	mock := &prometheus.MockClient{InstantResults: map[string][]prometheus.Sample{}}
+	for i, expr := range expressions {
+		mock.InstantResults[expr] = []prometheus.Sample{{Metric: map[string]string{}, Value: float64(i + 1)}}
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&storage_types=BlockStorage,FileStorage&metrics_filter=platform_workspace_cpu_limits_usage_percent|platform_workspace_memory_limits_usage_percent|platform_workspace_pvc_used_bytes_by_storage_type|platform_workspace_resourcequota_usage_percent", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 4)
+	for _, result := range resp.Results {
+		require.Len(t, result.Data.Result, 1)
+		assert.Empty(t, result.Data.Result[0].Metric)
+	}
+	assert.ElementsMatch(t, expressions, mock.InstantCalls)
 }
 
 func TestWorkspaceMetrics_FiltersPVCByStorageTypeOnly(t *testing.T) {
@@ -289,18 +342,18 @@ func TestWorkspaceMetrics_GroupsPVCByStorageType(t *testing.T) {
 func TestPlatformMetrics_WorkspacePodStatusTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`sum by (fleet, workspace) (global_workspace_pod_total{workspace="ws-a"})`:                  {},
-			`sum by (fleet, workspace) (global_pod_phase{phase="Running",workspace="ws-a"})`:            {},
-			`sum by (fleet, workspace) (global_pod_phase{phase="Succeeded",workspace="ws-a"})`:          {},
-			`sum by (fleet, workspace) (global_pod_phase{phase="Failed",workspace="ws-a"})`:             {},
-			`sum by (fleet, workspace) (global_pod_phase{phase="Pending",workspace="ws-a"})`:            {},
-			`sum by (fleet, workspace) (global_pod_phase{phase="Unknown",workspace="ws-a"})`:            {},
-			`sum by (fleet, workspace) (global_workspace_pod_oomkilled_total{workspace="ws-a"})`:        {},
-			`sum by (fleet, workspace) (global_pod_restart_count{workspace="ws-a"})`:                    {},
-			`sum by (fleet, workspace) (global_pod_qos_class{qos_class="Guaranteed",workspace="ws-a"})`: {},
-			`sum by (fleet, workspace) (global_pod_qos_class{qos_class="Burstable",workspace="ws-a"})`:  {},
-			`sum by (fleet, workspace) (global_pod_qos_class{qos_class="BestEffort",workspace="ws-a"})`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 1},
+			`sum(global_workspace_pod_total{workspace="ws-a"})`:                  {},
+			`sum(global_pod_phase{phase="Running",workspace="ws-a"})`:            {},
+			`sum(global_pod_phase{phase="Succeeded",workspace="ws-a"})`:          {},
+			`sum(global_pod_phase{phase="Failed",workspace="ws-a"})`:             {},
+			`sum(global_pod_phase{phase="Pending",workspace="ws-a"})`:            {},
+			`sum(global_pod_phase{phase="Unknown",workspace="ws-a"})`:            {},
+			`sum(global_workspace_pod_oomkilled_total{workspace="ws-a"})`:        {},
+			`sum(global_pod_restart_count{workspace="ws-a"})`:                    {},
+			`sum(global_pod_qos_class{qos_class="Guaranteed",workspace="ws-a"})`: {},
+			`sum(global_pod_qos_class{qos_class="Burstable",workspace="ws-a"})`:  {},
+			`sum(global_pod_qos_class{qos_class="BestEffort",workspace="ws-a"})`: {
+				{Metric: map[string]string{}, Value: 1},
 			},
 		},
 	}
@@ -339,17 +392,17 @@ func TestPlatformMetrics_WorkspacePodStatusTemplates(t *testing.T) {
 		resp.Results[10].MetricName,
 	})
 	assert.ElementsMatch(t, []string{
-		`sum by (fleet, workspace) (global_workspace_pod_total{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_phase{phase="Running",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_phase{phase="Succeeded",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_phase{phase="Failed",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_phase{phase="Pending",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_phase{phase="Unknown",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_workspace_pod_oomkilled_total{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_restart_count{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_qos_class{qos_class="Guaranteed",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_qos_class{qos_class="Burstable",workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_pod_qos_class{qos_class="BestEffort",workspace="ws-a"})`,
+		`sum(global_workspace_pod_total{workspace="ws-a"})`,
+		`sum(global_pod_phase{phase="Running",workspace="ws-a"})`,
+		`sum(global_pod_phase{phase="Succeeded",workspace="ws-a"})`,
+		`sum(global_pod_phase{phase="Failed",workspace="ws-a"})`,
+		`sum(global_pod_phase{phase="Pending",workspace="ws-a"})`,
+		`sum(global_pod_phase{phase="Unknown",workspace="ws-a"})`,
+		`sum(global_workspace_pod_oomkilled_total{workspace="ws-a"})`,
+		`sum(global_pod_restart_count{workspace="ws-a"})`,
+		`sum(global_pod_qos_class{qos_class="Guaranteed",workspace="ws-a"})`,
+		`sum(global_pod_qos_class{qos_class="Burstable",workspace="ws-a"})`,
+		`sum(global_pod_qos_class{qos_class="BestEffort",workspace="ws-a"})`,
 	}, mock.InstantCalls)
 }
 

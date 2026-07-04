@@ -59,7 +59,8 @@ global-relay:
 
     # REQUIRED: Global Prometheus Remote Write receiver endpoint.
     # Must be reachable from the Region cluster.
-    remoteWriteEndpoint: "http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write"
+#    remoteWriteEndpoint: "http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write"
+    remoteWriteEndpoint: "http://172.31.17.4:31789/api/v1/write"
 
     # Evaluation interval for recording rules (default 30s, matches adapter collectInterval).
     evaluationInterval: 30s
