@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/Gentleelephant/global-support/global-apiserver/internal/response"
@@ -27,7 +28,10 @@ type FleetItem struct {
 // ListFleetsResponse is the response for ListFleets.
 type ListFleetsResponse struct {
 	response.Base
-	Items []FleetItem `json:"items"`
+	Items      []FleetItem `json:"items"`
+	Total      int         `json:"total"`
+	Page       int         `json:"page,omitempty"`
+	TotalPages int         `json:"total_page,omitempty"`
 }
 
 // ListFleets returns visible fleets with monitoring status.
@@ -35,21 +39,29 @@ type ListFleetsResponse struct {
 func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	base := response.OKBase()
-	selector := selectorFromParams(parseParams(r))
+	params := parseParams(r)
+	selector := selectorFromParams(params)
+	page := parseLimit(r.URL.Query().Get("page"), 1)
 
 	// Discover all fleets that have data in Global Prometheus.
 	fleetSamples, err := h.instant(ctx, fmt.Sprintf("count by (fleet) (global_fleet_cluster_total%s)", matchers(selector)))
 	if err != nil {
 		response.JSON(w, http.StatusOK, ListFleetsResponse{
-			Base:  response.ErrorBase(response.StatusAdapterFailure, err.Error()),
-			Items: []FleetItem{},
+			Base:       response.ErrorBase(response.StatusAdapterFailure, err.Error()),
+			Items:      []FleetItem{},
+			Total:      0,
+			Page:       page,
+			TotalPages: 0,
 		})
 		return
 	}
 	if len(fleetSamples) == 0 {
 		response.JSON(w, http.StatusOK, ListFleetsResponse{
-			Base:  base,
-			Items: []FleetItem{},
+			Base:       base,
+			Items:      []FleetItem{},
+			Total:      0,
+			Page:       page,
+			TotalPages: 0,
 		})
 		return
 	}
@@ -63,8 +75,11 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(fleetNames) == 0 {
 		response.JSON(w, http.StatusOK, ListFleetsResponse{
-			Base:  base,
-			Items: []FleetItem{},
+			Base:       base,
+			Items:      []FleetItem{},
+			Total:      0,
+			Page:       page,
+			TotalPages: 0,
 		})
 		return
 	}
@@ -123,7 +138,34 @@ func (h *Handlers) ListFleets(w http.ResponseWriter, r *http.Request) {
 		items = append(items, item)
 	}
 
-	response.JSON(w, http.StatusOK, ListFleetsResponse{Base: base, Items: items})
+	// Sort by fleet name for a stable, deterministic page order.
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].Name < items[j].Name
+	})
+
+	total := len(items)
+	if params.limit > 0 {
+		start := (page - 1) * params.limit
+		if start < 0 {
+			start = 0
+		}
+		if start > len(items) {
+			start = len(items)
+		}
+		end := start + params.limit
+		if end > len(items) {
+			end = len(items)
+		}
+		items = items[start:end]
+	}
+
+	response.JSON(w, http.StatusOK, ListFleetsResponse{
+		Base:       base,
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		TotalPages: pageCount(total, params.limit),
+	})
 }
 
 func (h *Handlers) fleetValueIndex(ctx context.Context, expr string) map[string]float64 {

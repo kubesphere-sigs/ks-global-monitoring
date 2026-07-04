@@ -135,7 +135,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -144,6 +144,24 @@
                 "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "fleets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },

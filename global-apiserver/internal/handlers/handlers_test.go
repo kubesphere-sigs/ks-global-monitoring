@@ -90,6 +90,9 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 	assert.Equal(t, 2.0, resp.Items[1].ClusterTotal)
 	assert.Equal(t, 8.0, resp.Items[1].NamespaceTotal)
 	assert.Equal(t, 2.0, resp.Items[1].WorkspaceTotal)
+	assert.Equal(t, 2, resp.Total)
+	assert.Equal(t, 1, resp.Page)
+	assert.Equal(t, 1, resp.TotalPages)
 	assert.Contains(t, mock.InstantCalls, "sum by (fleet) (global_fleet_cluster_total)")
 	assert.Contains(t, mock.InstantCalls, "count by (fleet) (global_namespace_info)")
 	assert.Contains(t, mock.InstantCalls, "count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))")
@@ -109,6 +112,55 @@ func TestListFleets_ReportsDiscoveryQueryError(t *testing.T) {
 	assert.Equal(t, response.StatusAdapterFailure, resp.Status)
 	assert.Contains(t, resp.Message, "prometheus unavailable")
 	assert.Empty(t, resp.Items)
+	assert.Equal(t, 0, resp.Total)
+	assert.Equal(t, 1, resp.Page)
+	assert.Equal(t, 0, resp.TotalPages)
+}
+func TestListFleets_PaginatesResults(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			"count by (fleet) (global_fleet_cluster_total)": {
+				{Metric: map[string]string{"fleet": "fleet-c"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
+				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 1},
+			},
+			"global_fleet_adapter_up": {},
+			"global_fleet_adapter_last_successful_collect_timestamp_seconds":                    {},
+			"sum by (fleet) (global_fleet_cluster_total)":                                       {},
+			"count by (fleet) (global_namespace_info)":                                          {},
+			"count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))": {},
+		},
+	}
+	h := New(testConfig(), mock)
+
+	// Page 1 with limit=2 returns the first two fleets (name-sorted) and full totals.
+	req := httptest.NewRequest(http.MethodGet, "/fleets?limit=2&page=1", nil)
+	rec := httptest.NewRecorder()
+	h.ListFleets(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var first ListFleetsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &first))
+	require.Len(t, first.Items, 2)
+	assert.Equal(t, "fleet-a", first.Items[0].Name)
+	assert.Equal(t, "fleet-b", first.Items[1].Name)
+	assert.Equal(t, 3, first.Total)
+	assert.Equal(t, 1, first.Page)
+	assert.Equal(t, 2, first.TotalPages)
+
+	// Page 2 returns the remaining fleet.
+	req = httptest.NewRequest(http.MethodGet, "/fleets?limit=2&page=2", nil)
+	rec = httptest.NewRecorder()
+	h.ListFleets(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var second ListFleetsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &second))
+	require.Len(t, second.Items, 1)
+	assert.Equal(t, "fleet-c", second.Items[0].Name)
+	assert.Equal(t, 3, second.Total)
+	assert.Equal(t, 2, second.Page)
+	assert.Equal(t, 2, second.TotalPages)
 }
 
 func TestOverview_FiltersBySelectedFleets(t *testing.T) {

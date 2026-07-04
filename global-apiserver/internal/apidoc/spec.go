@@ -375,6 +375,7 @@ func routeDocs() []routeDoc {
 		{
 			Path: apiPrefix + "/fleets", Tag: "Fleets", Summary: "List Fleets", OperationID: "listFleets",
 			Description:     "Lists Fleets discovered from metrics already stored in Global Prometheus, including per-Fleet cluster, namespace, and workspace counts.",
+			Parameters:      selectorParams("fleets", "clusters", "page", "limit"),
 			ResponseSchema:  "ListFleetsResponse",
 			ResponseDesc:    "Fleet list with resource counts and freshness information.",
 			ResponseExample: listFleetsExample(),
@@ -612,9 +613,12 @@ func schemaComponents() map[string]any {
 			"status":            strSchema("Logical Fleet monitoring status.", "healthy"),
 		}, "name", "connected", "monitoringEnabled", "adapterUp", "status"),
 		"ListFleetsResponse": obj(map[string]any{
-			"status":    strSchema("Logical response status.", "healthy"),
-			"updatedAt": intSchema("Response timestamp.", 1782098089),
-			"items":     arraySchema(ref("#/components/schemas/FleetItem")),
+			"status":     strSchema("Logical response status.", "healthy"),
+			"updatedAt":  intSchema("Response timestamp.", 1782098089),
+			"items":      arraySchema(ref("#/components/schemas/FleetItem")),
+			"total":      intSchema("Total Fleet count across all pages.", 2),
+			"page":       intSchema("Current page.", 1),
+			"total_page": intSchema("Total pages.", 1),
 		}, "status", "items"),
 		"FleetStats": obj(map[string]any{
 			"name":                 strSchema("Fleet name.", "fleet-28"),
@@ -1509,7 +1513,10 @@ func labelSetsResponseExample() map[string]any {
 
 func listFleetsExample() map[string]any {
 	return map[string]any{
-		"status": "healthy",
+		"status":     "healthy",
+		"total":      2,
+		"page":       1,
+		"total_page": 1,
 		"items": []map[string]any{
 			{
 				"name":              "fleet-28",

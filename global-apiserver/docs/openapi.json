@@ -1054,6 +1054,44 @@
         "summary": "List Fleets",
         "description": "Lists Fleets discovered from metrics already stored in Global Prometheus, including per-Fleet cluster, namespace, and workspace counts.",
         "operationId": "listFleets",
+        "parameters": [
+          {
+            "name": "fleets",
+            "in": "query",
+            "description": "Comma-separated fleet selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "fleet-28,fleet-31"
+          },
+          {
+            "name": "clusters",
+            "in": "query",
+            "description": "Comma-separated cluster selector.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "host,c1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number. Defaults to 1.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return. Defaults to 10.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
+          }
+        ],
         "responses": {
           "200": {
             "description": "Fleet list with resource counts and freshness information.",
@@ -1091,7 +1129,10 @@
                       "workspaceTotal": 11
                     }
                   ],
-                  "status": "healthy"
+                  "page": 1,
+                  "status": "healthy",
+                  "total": 2,
+                  "total_page": 1
                 }
               }
             }
@@ -4950,10 +4991,25 @@
             },
             "type": "array"
           },
+          "page": {
+            "description": "Current page.",
+            "example": 1,
+            "type": "integer"
+          },
           "status": {
             "description": "Logical response status.",
             "example": "healthy",
             "type": "string"
+          },
+          "total": {
+            "description": "Total Fleet count across all pages.",
+            "example": 2,
+            "type": "integer"
+          },
+          "total_page": {
+            "description": "Total pages.",
+            "example": 1,
+            "type": "integer"
           },
           "updatedAt": {
             "description": "Response timestamp.",
