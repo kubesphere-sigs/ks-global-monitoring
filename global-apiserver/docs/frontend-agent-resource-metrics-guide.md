@@ -69,6 +69,8 @@ Selectors are comma-separated query parameters:
 | `nodes` | Node selector | Matches the `node` label. |
 | `workspaces` | Workspace selector | Matches the `workspace` label. |
 | `namespaces` | Namespace selector | Namespace names are not globally unique. |
+| `storage_types` | PVC storage type selector | Matches `storage_type` on PVC metrics only. |
+| `storage_type` | Compatibility alias for `storage_types` | Use `storage_types` in new UI. |
 | `workloads` | Workload selector | Used by workload metrics only. |
 
 Rules:
@@ -79,6 +81,9 @@ Rules:
 - `regions` is merged with `fleets` before trimming, de-duplication, and
   sorting. Prefer sending only `fleets` in new UI.
 - Resource metrics APIs and metadata APIs use the same selector parsing.
+- `storage_types` only affects PVC metrics; CPU, memory, pod, workload, quota,
+  and topology metrics ignore it so one mixed request can drive the resource
+  usage panel.
 - Namespace identity is `fleet + cluster + workspace + namespace`; never treat
   namespace name alone as a globally unique key.
 
@@ -265,10 +270,13 @@ Common metrics:
 - `platform_workspace_pvc_usage` (alias of `platform_workspace_pvc_used_bytes`)
 - `platform_workspace_pvc_requested_bytes`
 - `platform_workspace_pvc_limit` (alias of `platform_workspace_pvc_requested_bytes`)
+- `platform_workspace_pvc_used_bytes_by_storage_type`
+- `platform_workspace_pvc_requested_bytes_by_storage_type`
 - `platform_workspace_fleet_total`
 - `platform_workspace_cluster_total`
 - `platform_workspace_route_total`
 - `platform_workspace_pvc_total`
+- `platform_workspace_pvc_total_by_storage_type`
 - `platform_workspace_pod_total`
 - `platform_workspace_pod_running`
 - `platform_workspace_pod_succeeded`
@@ -409,6 +417,9 @@ Common metrics:
 - `workspace_pvc_requested_bytes`
 - `workspace_pvc_used_bytes`
 - `workspace_pvc_total`
+- `workspace_pvc_requested_bytes_by_storage_type`
+- `workspace_pvc_used_bytes_by_storage_type`
+- `workspace_pvc_total_by_storage_type`
 - `workspace_pvc_requested_usage_percent`
 - `workspace_resourcequota_hard`
 - `workspace_resourcequota_used`
@@ -424,6 +435,9 @@ Common metrics:
 - `workspace_cluster_pvc_requested_bytes`
 - `workspace_cluster_pvc_used_bytes`
 - `workspace_cluster_pvc_total`
+- `workspace_cluster_pvc_requested_bytes_by_storage_type`
+- `workspace_cluster_pvc_used_bytes_by_storage_type`
+- `workspace_cluster_pvc_total_by_storage_type`
 - `workspace_cluster_pod_total`
 - `workspace_cluster_workload_total`
 - `workspace_deployment_total`
@@ -474,6 +488,8 @@ Common metrics:
 - `namespace_memory_limits_usage_percent`
 - `namespace_pvc_requested_bytes`
 - `namespace_pvc_used_bytes`
+- `namespace_pvc_requested_bytes_by_storage_type`
+- `namespace_pvc_used_bytes_by_storage_type`
 - `namespace_pvc_requested_usage_percent`
 - `namespace_pod_total`
 - `namespace_running_pod_total`

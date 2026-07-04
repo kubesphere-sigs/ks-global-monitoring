@@ -29,6 +29,7 @@ func workspaceQuotaKey(fleet, workspace string) string {
 }
 
 func (h *Handlers) workspaceQuotaByWorkspace(ctx context.Context, selector map[string][]string) (map[string]map[string]QuotaValue, error) {
+	selector = selectorWithoutLabels(selector, "storage_type")
 	hardExpr := fmt.Sprintf("sum by (fleet, workspace, resource) (global_workspace_resourcequota_hard%s)", matchers(selector))
 	usedExpr := fmt.Sprintf("sum by (fleet, workspace, resource) (global_workspace_resourcequota_used%s)", matchers(selector))
 
@@ -42,6 +43,7 @@ func (h *Handlers) workspaceQuotaByWorkspace(ctx context.Context, selector map[s
 }
 
 func (h *Handlers) workspaceQuotaTotal(ctx context.Context, selector map[string][]string) (map[string]QuotaValue, error) {
+	selector = selectorWithoutLabels(selector, "storage_type")
 	hardExpr := fmt.Sprintf("sum by (resource) (global_workspace_resourcequota_hard%s)", matchers(selector))
 	usedExpr := fmt.Sprintf("sum by (resource) (global_workspace_resourcequota_used%s)", matchers(selector))
 

@@ -795,10 +795,10 @@ func schemaComponents() map[string]any {
 			"message":   strSchema("Optional detail message.", ""),
 			"updatedAt": intSchema("Response timestamp.", 1782098089),
 			"etcd": obj(map[string]any{
-				"up":                   numSchema("Count of etcd targets up.", 1),
-				"hasLeader":            numSchema("Count of etcd members that report leader presence.", 1),
-				"commitLatencyP99":     numSchema("p99 etcd backend commit latency in seconds.", 0.02),
-				"requestFailuresRate":  numSchema("etcd request failure rate.", 0),
+				"up":                  numSchema("Count of etcd targets up.", 1),
+				"hasLeader":           numSchema("Count of etcd members that report leader presence.", 1),
+				"commitLatencyP99":    numSchema("p99 etcd backend commit latency in seconds.", 0.02),
+				"requestFailuresRate": numSchema("etcd request failure rate.", 0),
 			}, "up"),
 			"apiserver": obj(map[string]any{
 				"requestQPS":        numSchema("API server request QPS.", 20),
@@ -806,9 +806,9 @@ func schemaComponents() map[string]any {
 				"requestErrorsRate": numSchema("API server 5xx request error rate.", 0),
 			}, "requestQPS"),
 			"scheduler": obj(map[string]any{
-				"scheduleAttemptsRate":  numSchema("Scheduler attempt rate.", 10),
-				"scheduleLatencyP99":    numSchema("Scheduler p99 latency in seconds.", 0.04),
-				"scheduleFailuresRate":  numSchema("Scheduler failure rate.", 0),
+				"scheduleAttemptsRate": numSchema("Scheduler attempt rate.", 10),
+				"scheduleLatencyP99":   numSchema("Scheduler p99 latency in seconds.", 0.04),
+				"scheduleFailuresRate": numSchema("Scheduler failure rate.", 0),
 			}, "scheduleAttemptsRate"),
 		}, "status", "etcd", "apiserver", "scheduler"),
 		"RankingItem": obj(map[string]any{
@@ -1159,6 +1159,7 @@ func metricsParams() []Parameter {
 		queryParam("nodes", false, "Comma-separated node selector.", "string", "node-1,node-2"),
 		queryParam("workspaces", false, "Comma-separated workspace selector.", "string", "system-workspace,ws-a"),
 		queryParam("namespaces", false, "Comma-separated namespace selector.", "string", "kube-system,ns-a"),
+		queryParam("storage_types", false, "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.", "string", "BlockStorage,ObjectStorage,FileStorage,Unclassified"),
 		queryParam("workloads", false, "Comma-separated workload selector.", "string", "deploy-a,deploy-b"),
 		queryParam("workload_kind", false, "Template selector for workload metrics. It narrows default workload metrics to one kind and is not injected as a Prometheus label matcher.", "string", "deployment"),
 		queryParam("metrics_filter", false, "Regular expression over named metric names in this resource template set.", "string", "cluster_cpu_usage_cores|cluster_memory_usage_bytes"),

@@ -18,26 +18,28 @@ const freshnessThreshold = 5 * time.Minute
 
 // queryParams holds commonly parsed request parameters.
 type queryParams struct {
-	fleets     []string
-	clusters   []string
-	workspaces []string
-	namespaces []string
-	nodes      []string
-	limit      int
-	start      time.Time
-	end        time.Time
-	step       time.Duration
+	fleets       []string
+	clusters     []string
+	workspaces   []string
+	namespaces   []string
+	nodes        []string
+	storageTypes []string
+	limit        int
+	start        time.Time
+	end          time.Time
+	step         time.Duration
 }
 
 // parseParams extracts common query parameters with sensible defaults.
 func parseParams(r *http.Request) queryParams {
 	q := r.URL.Query()
 	p := queryParams{
-		fleets:     parseFleetSelector(q.Get("fleets"), q.Get("regions")),
-		clusters:   parseCSV(q.Get("clusters")),
-		workspaces: parseCSV(q.Get("workspaces")),
-		namespaces: parseCSV(q.Get("namespaces")),
-		nodes:      parseCSV(q.Get("nodes")),
+		fleets:       parseFleetSelector(q.Get("fleets"), q.Get("regions")),
+		clusters:     parseCSV(q.Get("clusters")),
+		workspaces:   parseCSV(q.Get("workspaces")),
+		namespaces:   parseCSV(q.Get("namespaces")),
+		nodes:        parseCSV(q.Get("nodes")),
+		storageTypes: parseCSV(q.Get("storage_types") + "," + q.Get("storage_type")),
 	}
 
 	tr := q.Get("time_range")
@@ -128,6 +130,9 @@ func selectorFromParams(p queryParams) map[string][]string {
 	if len(p.nodes) > 0 {
 		m["node"] = p.nodes
 	}
+	if len(p.storageTypes) > 0 {
+		m["storage_type"] = p.storageTypes
+	}
 	return m
 }
 
@@ -155,6 +160,13 @@ func matchers(m map[string][]string) string {
 		}
 	}
 	return "{" + strings.Join(parts, ",") + "}"
+}
+
+func matchersForMetric(metric string, selector map[string][]string) string {
+	if len(selector["storage_type"]) == 0 || strings.Contains(metric, "_pvc_") || strings.Contains(metric, "storage_type") {
+		return matchers(selector)
+	}
+	return matchers(selectorWithoutLabels(selector, "storage_type"))
 }
 
 func appendSelector(base map[string][]string, key string, values []string) map[string][]string {

@@ -300,6 +300,15 @@
             "example": "kube-system,ns-a"
           },
           {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
+          },
+          {
             "name": "workloads",
             "in": "query",
             "description": "Comma-separated workload selector.",
@@ -587,6 +596,15 @@
               "type": "string"
             },
             "example": "kube-system,ns-a"
+          },
+          {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
           },
           {
             "name": "workloads",
@@ -1179,6 +1197,15 @@
             "example": "kube-system,ns-a"
           },
           {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
+          },
+          {
             "name": "workloads",
             "in": "query",
             "description": "Comma-separated workload selector.",
@@ -1510,6 +1537,15 @@
               "type": "string"
             },
             "example": "kube-system,ns-a"
+          },
+          {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
           },
           {
             "name": "workloads",
@@ -2107,6 +2143,15 @@
             "example": "kube-system,ns-a"
           },
           {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
+          },
+          {
             "name": "workloads",
             "in": "query",
             "description": "Comma-separated workload selector.",
@@ -2546,6 +2591,15 @@
               "type": "string"
             },
             "example": "kube-system,ns-a"
+          },
+          {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
           },
           {
             "name": "workloads",
@@ -3268,6 +3322,15 @@
             "example": "kube-system,ns-a"
           },
           {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
+          },
+          {
             "name": "workloads",
             "in": "query",
             "description": "Comma-separated workload selector.",
@@ -3724,6 +3787,15 @@
               "type": "string"
             },
             "example": "kube-system,ns-a"
+          },
+          {
+            "name": "storage_types",
+            "in": "query",
+            "description": "Comma-separated PVC storage type selector. Applies only to PVC metrics; CPU, memory, pod, workload, quota, and topology metrics ignore it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
           },
           {
             "name": "workloads",

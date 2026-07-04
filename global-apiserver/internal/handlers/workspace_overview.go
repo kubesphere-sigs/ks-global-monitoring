@@ -115,7 +115,7 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 	}
 	selector := selectorFromParams(params)
 	selector["workspace"] = []string{workspace}
-	m := matchers(selector)
+	m := matchersForMetric("global_namespace_info", selector)
 
 	resp := WorkspaceOverviewResponse{
 		Base:      base,
@@ -164,7 +164,7 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 		"global_workspace_pvc_requested_bytes":   &resp.ResourceUsage.Storage.RequestedBytes,
 	}
 	for metric, target := range scalars {
-		expr := fmt.Sprintf("sum(%s%s)", metric, m)
+		expr := fmt.Sprintf("sum(%s%s)", metric, matchersForMetric(metric, selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -174,13 +174,13 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 	}
 	resp.PodStatus.Total = resp.ResourceStats.PodTotal
 
-	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (phase) (global_pod_phase%s)", m)); err != nil {
+	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (phase) (global_pod_phase%s)", matchersForMetric("global_pod_phase", selector))); err != nil {
 		lastErr = err
 	} else {
 		resp.PodStatus.Phases = aggregatePodPhases(samples)
 	}
 
-	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (qos_class) (global_pod_qos_class%s)", m)); err != nil {
+	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (qos_class) (global_pod_qos_class%s)", matchersForMetric("global_pod_qos_class", selector))); err != nil {
 		lastErr = err
 	} else {
 		resp.PodQOS = aggregateLabel(samples, "qos_class")
@@ -193,7 +193,7 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 		"global_workspace_pod_total":         func(item *WorkspaceClusterOverview, v float64) { item.PodTotal = v },
 	}
 	for metric, setter := range clusterMetrics {
-		expr := fmt.Sprintf("sum by (fleet, cluster) (%s%s)", metric, m)
+		expr := fmt.Sprintf("sum by (fleet, cluster) (%s%s)", metric, matchersForMetric(metric, selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -205,7 +205,7 @@ func (h *Handlers) WorkspaceOverview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (fleet, cluster, qos_class) (global_pod_qos_class%s)", m)); err != nil {
+	if samples, err := h.instant(ctx, fmt.Sprintf("sum by (fleet, cluster, qos_class) (global_pod_qos_class%s)", matchersForMetric("global_pod_qos_class", selector))); err != nil {
 		lastErr = err
 	} else {
 		for _, s := range samples {

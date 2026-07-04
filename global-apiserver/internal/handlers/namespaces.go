@@ -55,7 +55,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	items := make(map[string]*NamespaceItem)
 	var lastErr error
 
-	infoExpr := fmt.Sprintf("global_namespace_info%s", matchers(selector))
+	infoExpr := fmt.Sprintf("global_namespace_info%s", matchersForMetric("global_namespace_info", selector))
 	if samples, err := h.instant(ctx, infoExpr); err != nil {
 		lastErr = err
 	} else {
@@ -92,7 +92,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace) (%s%s)", metric, matchers(selector))
+		expr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace) (%s%s)", metric, matchersForMetric(metric, selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -117,7 +117,7 @@ func (h *Handlers) ListNamespaces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase%s)", matchers(selector))
+	phaseExpr := fmt.Sprintf("sum by (fleet, cluster, workspace, namespace, phase) (global_pod_phase%s)", matchersForMetric("global_pod_phase", selector))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {

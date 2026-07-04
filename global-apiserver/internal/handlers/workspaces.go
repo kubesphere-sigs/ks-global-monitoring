@@ -77,7 +77,7 @@ func (h *Handlers) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	var lastErr error
 
 	for metric, setter := range metricMap {
-		expr := fmt.Sprintf("sum by (fleet, workspace) (%s%s)", metric, matchers(selector))
+		expr := fmt.Sprintf("sum by (fleet, workspace) (%s%s)", metric, matchersForMetric(metric, selector))
 		samples, err := h.instant(ctx, expr)
 		if err != nil {
 			lastErr = err
@@ -105,7 +105,7 @@ func (h *Handlers) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	phaseExpr := fmt.Sprintf("sum by (fleet, workspace, phase) (global_pod_phase%s)", matchers(selector))
+	phaseExpr := fmt.Sprintf("sum by (fleet, workspace, phase) (global_pod_phase%s)", matchersForMetric("global_pod_phase", selector))
 	if phaseSamples, err := h.instant(ctx, phaseExpr); err != nil {
 		lastErr = err
 	} else {

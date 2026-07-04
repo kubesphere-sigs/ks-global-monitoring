@@ -230,6 +230,62 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestWorkspaceMetrics_FiltersPVCByStorageTypeOnly(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 1},
+			},
+			`sum by (fleet, workspace) (global_workspace_pvc_used_bytes{storage_type="BlockStorage",workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 5},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&storage_types=BlockStorage&metrics_filter=workspace_cpu_used_cores|workspace_pvc_used_bytes", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, "workspace_cpu_used_cores", resp.Results[0].MetricName)
+	assert.Equal(t, "workspace_pvc_used_bytes", resp.Results[1].MetricName)
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, workspace) (global_workspace_cpu_used_cores{workspace="ws-a"})`,
+		`sum by (fleet, workspace) (global_workspace_pvc_used_bytes{storage_type="BlockStorage",workspace="ws-a"})`,
+	}, mock.InstantCalls)
+}
+
+func TestWorkspaceMetrics_GroupsPVCByStorageType(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum by (fleet, workspace, storage_type) (global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "storage_type": "BlockStorage"}, Value: 5},
+				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a", "storage_type": "Unclassified"}, Value: 2},
+			},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/workspace_metrics?workspaces=ws-a&metrics_filter=workspace_pvc_used_bytes_by_storage_type", nil)
+	rec := httptest.NewRecorder()
+
+	h.WorkspaceMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "workspace_pvc_used_bytes_by_storage_type", resp.Results[0].MetricName)
+	require.Len(t, resp.Results[0].Data.Result, 2)
+	assert.Equal(t, "BlockStorage", resp.Results[0].Data.Result[0].Metric["storage_type"])
+	assert.ElementsMatch(t, []string{
+		`sum by (fleet, workspace, storage_type) (global_workspace_pvc_used_bytes{workspace="ws-a"})`,
+	}, mock.InstantCalls)
+}
+
 func TestPlatformMetrics_WorkspacePodStatusTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{

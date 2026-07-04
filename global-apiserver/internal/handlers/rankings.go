@@ -156,10 +156,10 @@ func (h *Handlers) Rankings(w http.ResponseWriter, r *http.Request) {
 }
 
 func rankedSumExpr(groupLabels, metric string, params queryParams) string {
-	return fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, metric, matchers(selectorFromParams(params)))
+	return fmt.Sprintf("sum by (%s) (%s%s)", groupLabels, metric, matchersForMetric(metric, selectorFromParams(params)))
 }
 
 func rankedPercentExpr(groupLabels, numerator, denominator string, params queryParams) string {
-	m := matchers(selectorFromParams(params))
-	return fmt.Sprintf("(sum by (%s) (%s%s) / sum by (%s) (%s%s))", groupLabels, numerator, m, groupLabels, denominator, m)
+	selector := selectorFromParams(params)
+	return fmt.Sprintf("(sum by (%s) (%s%s) / sum by (%s) (%s%s))", groupLabels, numerator, matchersForMetric(numerator, selector), groupLabels, denominator, matchersForMetric(denominator, selector))
 }
