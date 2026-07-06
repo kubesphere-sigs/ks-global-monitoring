@@ -38,6 +38,6 @@ dependencies:
 installationMode: HostOnly
 namespace: kubesphere-monitoring-system
 images:
-  - docker.io/birdhk/global-apiserver:main
+  - docker.io/birdhk/global-apiserver:codex-global-monitoring-api-redesign
   - docker.io/prom/prometheus:v2.53.0
 docs: https://docs.kubesphere.com.cn/
