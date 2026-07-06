@@ -12,8 +12,10 @@ This directory contains the deployable plugin packaging for the Global side.
 ## Install
 
 ```bash
-helm upgrade --install global-monitoring ./deploy/global-monitoring \
-  --namespace kubesphere-logging-system
+helm upgrade --install global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
+  --namespace kubesphere-monitoring-system --create-namespace
 ```
 
 安装后会创建：
@@ -26,9 +28,19 @@ helm upgrade --install global-monitoring ./deploy/global-monitoring \
 Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet 侧 Vector Aggregator 写入 Remote Write。
 生产环境建议改为 `LoadBalancer` 或私有网络入口。
 
+如果 OCI registry 需要认证，请先执行：
+
+```bash
+helm registry login hub.kubesphere.com.cn
+```
+
+本地源码路径 `deploy/global-monitoring/charts/global-monitoring` 只用于开发、
+渲染检查或未发布版本验证。
+
 ## 配置参数表
 
-子 chart 的顶层键为 `global-monitoring`。当通过根 chart 安装时，这些配置应放在 `global-monitoring` 键下。
+该 chart 的 values 直接使用下列表中的配置键。只有通过 extension package 根目录
+安装时，才需要把这些配置放在 `global-monitoring` 键下。
 
 ### 全局配置 (`global`)
 
@@ -101,10 +113,12 @@ Chart 默认探针使用根路径 `/healthz` 和 `/readyz`，因为这两个路�
 ### 最小安装命令
 
 ```bash
-helm upgrade --install global-monitoring ./deploy/global-monitoring \
-  --namespace kubesphere-logging-system \
-  --set global-monitoring.prometheus.service.type=NodePort \
-  --set global-monitoring.prometheus.service.nodePort=31789
+helm upgrade --install global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
+  --namespace kubesphere-monitoring-system --create-namespace \
+  --set prometheus.service.type=NodePort \
+  --set prometheus.service.nodePort=31789
 ```
 
 ### 生产推荐要点

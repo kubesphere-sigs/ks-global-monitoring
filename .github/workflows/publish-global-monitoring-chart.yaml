@@ -1,0 +1,36 @@
+name: Publish Global Monitoring Chart
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'helm-chart-*'
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish-chart:
+    runs-on: k8s-runners
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Login OCI Registry
+        env:
+          KUBESPHERE_HUB_USERNAME: ${{ secrets.KUBESPHERE_HUB_USERNAME }}
+          KUBESPHERE_HUB_PASSWORD: ${{ secrets.KUBESPHERE_HUB_PASSWORD }}
+        run: |
+          printf '%s' "$KUBESPHERE_HUB_PASSWORD" | helm registry login hub.kubesphere.com.cn \
+            -u "$KUBESPHERE_HUB_USERNAME" \
+            --password-stdin
+
+      - name: Push Chart to OCI
+        run: |
+          helm dependency build deploy/global-monitoring/charts/global-monitoring
+          helm package deploy/global-monitoring/charts/global-monitoring
+          helm push global-monitoring-*.tgz oci://hub.kubesphere.com.cn/global-monitoring

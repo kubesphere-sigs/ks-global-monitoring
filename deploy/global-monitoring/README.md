@@ -21,6 +21,28 @@ It deploys:
 helm template global-monitoring charts/global-monitoring
 ```
 
+## Install From Published Chart
+
+正式部署使用发布到 OCI registry 的 Helm chart：
+
+```bash
+helm upgrade --install global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
+  --namespace kubesphere-monitoring-system --create-namespace \
+  --set globalApiServer.apiService.enabled=false \
+  --set prometheus.service.type=NodePort \
+  --set prometheus.service.nodePort=31789
+```
+
+如果 OCI registry 需要认证，请先执行：
+
+```bash
+helm registry login hub.kubesphere.com.cn
+```
+
+`charts/global-monitoring` 只用于本地开发、渲染检查或未发布版本验证。
+
 ### Remote Write Endpoint
 
 Global Prometheus is exposed as a `NodePort` Service on fixed port `31789` by
@@ -36,7 +58,10 @@ To use a different NodePort or switch to `ClusterIP`/`LoadBalancer`, override
 `prometheus.service` when installing:
 
 ```bash
-helm upgrade --install global-monitoring charts/global-monitoring \
+helm upgrade --install global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
+  --namespace kubesphere-monitoring-system --create-namespace \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
 ```

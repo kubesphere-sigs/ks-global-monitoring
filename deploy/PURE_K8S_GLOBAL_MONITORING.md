@@ -93,12 +93,22 @@ namespace 变更的影响如下：
 
 ```bash
 helm upgrade --install global-monitoring \
-  deploy/global-monitoring/charts/global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set globalApiServer.apiService.enabled=false \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
 ```
+
+如果 OCI registry 需要认证，请先执行：
+
+```bash
+helm registry login hub.kubesphere.com.cn
+```
+
+本地源码路径 `deploy/global-monitoring/charts/global-monitoring` 只用于开发、
+渲染检查或未发布版本验证，不作为正式部署入口。
 
 `globalApiServer.apiService.enabled=false` 是纯 Kubernetes 环境的必要配置。
 chart 默认会创建 KubeSphere/Nexus 的 `APIService`：
@@ -200,7 +210,8 @@ prometheus:
 
 ```bash
 helm upgrade --install global-monitoring \
-  deploy/global-monitoring/charts/global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
   -f pure-k8s-global-monitoring-values.yaml
 ```
@@ -319,7 +330,8 @@ Region Relay 自身部署 namespace 改为 `kubesphere-monitoring-system` 的影
 
 ```bash
 helm template global-monitoring \
-  deploy/global-monitoring/charts/global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
   --namespace kubesphere-monitoring-system \
   --set globalApiServer.apiService.enabled=false \
   --set prometheus.service.type=NodePort \
@@ -431,7 +443,8 @@ curl http://localhost:8080/kapis/global-monitoring.kubesphere.io/v1alpha1/status
 
 ```bash
 helm upgrade --install global-monitoring \
-  deploy/global-monitoring/charts/global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set globalApiServer.apiService.enabled=false
 ```

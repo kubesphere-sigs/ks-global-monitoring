@@ -108,7 +108,8 @@ Minimal pure Kubernetes Global example:
 
 ```bash
 helm upgrade --install global-monitoring \
-  deploy/global-monitoring/charts/global-monitoring \
+  oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
+  --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set globalApiServer.apiService.enabled=false \
   --set prometheus.enableRemoteWriteReceiver=true \
@@ -116,6 +117,11 @@ helm upgrade --install global-monitoring \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
 ```
+
+If the OCI registry requires authentication, run `helm registry login
+hub.kubesphere.com.cn` before installing. Use the local chart path
+`deploy/global-monitoring/charts/global-monitoring` only for development,
+render checks, or unreleased chart validation.
 
 ### Global Relay
 
