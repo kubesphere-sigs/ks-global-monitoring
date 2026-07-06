@@ -13,11 +13,10 @@ data:
     scrape_configs: []
 {{- if .Values.prometheus.remoteWrite.relabelOnlyGlobal }}
     # Enforce the phase-1 architecture boundary: Global Prometheus stores only
-    # adapter-produced summary metrics whose names begin with global_.
-    # NOTE: write_relabel_configs belongs under a remote_write sink config on
-    # the sender side (Vector). This receiver-only Prometheus does not declare
-    # a remote_write section; filtering is enforced by the Vector sink relabel
-    # rules in the Region Adapter plugin chart.
+    # summary metrics whose names begin with global_.
+    # NOTE: write_relabel_configs is configured on the sender side (Global Relay)
+    # in addition to any receiver-side checks. This receiver-only Prometheus does
+    # not declare a remote_write section.
 {{- end }}
   {{- if .Values.prometheus.tls.enabled }}
   web.config.yml: |

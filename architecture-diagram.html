@@ -94,8 +94,7 @@
     font-size: 15px;
   }
   .comp-icon.stack    { background: #dbeafe; color: #1d4ed8; }
-  .comp-icon.adapter  { background: #dcfce7; color: #16a34a; }
-  .comp-icon.vector   { background: #fff3cd; color: #b8860b; }
+  .comp-icon.relay    { background: #dcfce7; color: #16a34a; }
 
   .comp-body { flex:1; min-width: 0; }
   .comp-body .name {
@@ -238,8 +237,7 @@
     flex-shrink: 0;
   }
   .legend-dot.stack   { background: #dbeafe; }
-  .legend-dot.adapter { background: #dcfce7; }
-  .legend-dot.vector  { background: #fff3cd; }
+  .legend-dot.relay    { background: #dcfce7; }
   .legend-dot.prom    { background: #e0f2fe; }
   .legend-dot.api     { background: #ede9fe; }
   .legend-dot.front   { background: #fce7f3; }
@@ -289,7 +287,7 @@
 <div class="diagram">
 
   <h1>KubeSphere Global Monitoring — Phase 1 架构</h1>
-  <p class="subtitle">Region 侧计算摘要指标 → Vector Remote Write → Global 统一查询</p>
+  <p class="subtitle">Region 侧 Global Relay 计算摘要指标 → Remote Write → Global 统一查询</p>
 
   <!-- ─── 三列网格 ─── -->
   <div class="flow-grid">
@@ -310,18 +308,10 @@
         </div>
 
         <div class="comp" style="margin-top:4px;">
-          <div class="comp-icon adapter">⚙️</div>
+          <div class="comp-icon relay">⚙️</div>
           <div class="comp-body">
-            <div class="name">Region Adapter（Go）</div>
-            <div class="desc">固定 PromQL 查询 · 标签注入 region/cluster · 暴露 /metrics</div>
-          </div>
-        </div>
-
-        <div class="comp" style="margin-top:4px;">
-          <div class="comp-icon vector">📤</div>
-          <div class="comp-body">
-            <div class="name">Vector Aggregator（已有）</div>
-            <div class="desc">Scrape Adapter /metrics · Remote Write → Global Prom</div>
+            <div class="name">Global Relay（Ruler）</div>
+            <div class="desc">固定 PromQL 录制规则 · 标签注入 fleet/region · remote_write 到 Global Prom</div>
           </div>
         </div>
       </div>
@@ -337,17 +327,10 @@
           </div>
         </div>
         <div class="comp" style="margin-top:4px;">
-          <div class="comp-icon adapter">⚙️</div>
+          <div class="comp-icon relay">⚙️</div>
           <div class="comp-body">
-            <div class="name">Region Adapter（Go）</div>
-            <div class="desc">固定 PromQL · 标签注入 · 暴露 /metrics</div>
-          </div>
-        </div>
-        <div class="comp" style="margin-top:4px;">
-          <div class="comp-icon vector">📤</div>
-          <div class="comp-body">
-            <div class="name">Vector Aggregator（已有）</div>
-            <div class="desc">Scrape · Remote Write → Global Prom</div>
+            <div class="name">Global Relay（Ruler）</div>
+            <div class="desc">固定 PromQL 录制规则 · 标签注入 · remote_write 到 Global Prom</div>
           </div>
         </div>
       </div>
@@ -405,10 +388,10 @@
   <!-- 内部数据流标注 -->
   <div style="display:flex; justify-content:space-between; margin-top:10px; gap:10px; flex-wrap:wrap;">
     <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
-      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Adapter → Vector：scrape /metrics
+      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Region 监控栈 → Global Relay：PromQL 录制规则
     </div>
     <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
-      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Vector → Global Prom：Remote Write（global_* 指标）
+      <span style="display:inline-block; width:16px; height:2px; background:#9ca3af;"></span> Global Relay → Global Prom：Remote Write（global_* 指标）
     </div>
     <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:#6b7280;">
       <span style="display:inline-block; width:16px; height:2px; background:#9ca3af; border:1px dashed #9ca3af; background:none; border-style:dashed;"></span> Global API → Prom：PromQL 查询
@@ -418,8 +401,7 @@
   <!-- ─── 图例 ─── -->
   <div class="legend">
     <span class="legend-item"><span class="legend-dot stack"></span>Region 监控栈</span>
-    <span class="legend-item"><span class="legend-dot adapter"></span>Region Adapter</span>
-    <span class="legend-item"><span class="legend-dot vector"></span>Vector Aggregator</span>
+    <span class="legend-item"><span class="legend-dot relay"></span>Global Relay</span>
     <span class="legend-item"><span class="legend-dot prom"></span>Global Prometheus</span>
     <span class="legend-item"><span class="legend-dot api"></span>Global API Server</span>
     <span class="legend-item"><span class="legend-dot front"></span>前端</span>
@@ -427,7 +409,7 @@
 
   <!-- ─── 补充说明 ─── -->
   <div class="footer-note">
-    每个 Region 部署独立的 Adapter，仅计算摘要指标（global_*），不传输原始 Pod/Container 时序数据。
+    每个 Region 部署独立的 Global Relay，仅计算摘要指标（global_*），不传输原始 Pod/Container 时序数据。
   </div>
 
 </div>

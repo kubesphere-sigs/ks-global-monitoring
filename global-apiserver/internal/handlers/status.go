@@ -61,9 +61,9 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Query adapter health across all fleets.
+	// Query relay health across all fleets.
 	upIndex := make(map[string]bool)
-	upSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_adapter_up%s", matchers(selector)))
+	upSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_relay_up%s", matchers(selector)))
 	for _, s := range upSamples {
 		if name := s.Metric["fleet"]; name != "" && s.Value > 0 {
 			upIndex[name] = true
@@ -72,7 +72,7 @@ func (h *Handlers) MonitoringStatus(w http.ResponseWriter, r *http.Request) {
 
 	// Query data freshness across all fleets.
 	freshnessIndex := make(map[string]float64)
-	freshSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_adapter_last_successful_collect_timestamp_seconds%s", matchers(selector)))
+	freshSamples, _ := h.instant(ctx, fmt.Sprintf("global_fleet_relay_last_successful_collect_timestamp_seconds%s", matchers(selector)))
 	for _, s := range freshSamples {
 		if name := s.Metric["fleet"]; name != "" {
 			freshnessIndex[name] = s.Value

@@ -49,9 +49,9 @@ KubeSphere/Nexus 环境必须保持 `globalApiServer.apiService.enabled=true`（
 ### Remote Write Endpoint
 
 Global Prometheus is exposed as a `NodePort` Service on fixed port `31789` by
-default so fleet-side Vector Aggregators can reach the Remote Write receiver.
+default so fleet-side Global Relay instances can reach the Remote Write receiver.
 
-Configure each fleet-side Vector Aggregator to remote_write to:
+Configure each Global Relay to remote_write to:
 
 ```
 http://<global-cluster-node-ip>:31789/api/v1/write
@@ -127,12 +127,12 @@ kubectl get apiservice.extension.nexus.kubesphere.io \
 | `prometheus.enabled` | 是否部署 Global Prometheus | 使用该 chart 作为 Global 指标存储时启用；复用外部 Prometheus 时可关闭 | `true` |
 | `prometheus.replicaCount` | Prometheus Pod 副本数 | 注意 Prometheus 无原生高可用，多副本会重复存储数据；测试 1 个即可 | `1` |
 | `prometheus.image` | Prometheus 镜像信息 | 需要固定版本或私有镜像时修改 | 见默认值 |
-| `prometheus.service.type` | Prometheus Service 类型 | fleet 侧 Vector 需要访问 Remote Write 接收端时，用 `NodePort` 或 `LoadBalancer`；仅内部访问用 `ClusterIP` | `"NodePort"` |
+| `prometheus.service.type` | Prometheus Service 类型 | fleet 侧 Global Relay 需要访问 Remote Write 接收端时，用 `NodePort` 或 `LoadBalancer`；仅内部访问用 `ClusterIP` | `"NodePort"` |
 | `prometheus.service.port` | Service 端口 | 一般保持 9090 | `9090` |
 | `prometheus.service.nodePort` | 固定 NodePort 端口 | `service.type=NodePort` 时启用；必须在 30000-32767 范围内且不与集群冲突 | `31789` |
 | `prometheus.retention` | 数据保留时长 | 根据 Global 侧存储容量和合规要求调整 | `"15d"` |
 | `prometheus.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 1000m, memory: 2Gi } }` |
-| `prometheus.enableRemoteWriteReceiver` | 开启 Remote Write 接收端 | **必须启用**，否则 fleet 侧 Vector 无法写入指标 | `true` |
+| `prometheus.enableRemoteWriteReceiver` | 开启 Remote Write 接收端 | **必须启用**，否则 Global Relay 无法写入指标 | `true` |
 | `prometheus.remoteWrite.relabelOnlyGlobal` | 仅保留 `global_*` 指标 | **必须启用**，防止 raw pod/container 指标进入 Global Prometheus | `true` |
 | `prometheus.tls.enabled` | Prometheus 是否启用 TLS | 生产跨网络传输建议启用；内网测试可关闭 | `false` |
 | `prometheus.tls.certSecretName` | 包含 `tls.crt`、`tls.key`、`ca.crt` 的 Secret 名称 | `tls.enabled=true` 时必填 | `"prometheus-tls"` |

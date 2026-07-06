@@ -4487,7 +4487,7 @@
       "FleetItem": {
         "properties": {
           "adapterUp": {
-            "description": "Whether the Fleet adapter is currently healthy.",
+            "description": "Whether the Fleet relay is currently healthy (legacy field name retained for compatibility).",
             "example": true,
             "type": "boolean"
           },
@@ -4791,7 +4791,7 @@
       "FleetStatus": {
         "properties": {
           "adapterUp": {
-            "description": "Whether the Fleet adapter is currently healthy.",
+            "description": "Whether the Fleet relay is currently healthy (legacy field name retained for compatibility).",
             "example": true,
             "type": "boolean"
           },

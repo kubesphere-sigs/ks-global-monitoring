@@ -7,7 +7,7 @@ This document defines the phase-1 Global monitoring query API.
 The API is query-only:
 
 - Global does not provide a custom metrics ingest API
-- Region-side summary metrics are still produced by Region Adapter or Global Relay and delivered through Remote Write
+- Region-side summary metrics are produced by Global Relay and delivered through Remote Write
 - Global API Server queries Global Prometheus and shapes product responses
 
 ## 2. Design Rules
@@ -445,14 +445,14 @@ Replacement using core APIs:
 `GET /fleets`
 
 Returns discovered fleets, per-fleet cluster, namespace, and workspace counts,
-plus freshness or adapter status.
+plus freshness or relay status.
 
 `workspaceTotal` is deduplicated from workspace summary metrics currently
 visible in Global Prometheus.
 
 Replacement using core APIs:
 
-- `/region_metrics?metrics_filter=region_cluster_total|region_namespace_total|region_workspace_total|region_adapter_up|region_freshness_timestamp_seconds`
+- `/region_metrics?metrics_filter=region_cluster_total|region_namespace_total|region_workspace_total|region_relay_up|region_freshness_timestamp_seconds`
 
 ### 5.3 Clusters
 

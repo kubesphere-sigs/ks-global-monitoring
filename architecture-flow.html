@@ -112,15 +112,13 @@
   }
 
   .node.stack    { border-color: #93c5fd; }
-  .node.adapter  { border-color: #6ee7b7; }
-  .node.vector   { border-color: #fcd34d; }
+  .node.relay    { border-color: #6ee7b7; }
   .node.prom     { border-color: #a78bfa; }
   .node.api      { border-color: #f9a8d4; }
   .node.front    { border-color: #fca5a5; }
 
   .node.stack .nicon { color: #2563eb; }
-  .node.adapter .nicon { color: #059669; }
-  .node.vector .nicon { color: #d97706; }
+  .node.relay .nicon { color: #059669; }
   .node.prom .nicon { color: #7c3aed; }
   .node.api .nicon { color: #db2777; }
   .node.front .nicon { color: #dc2626; }
@@ -271,26 +269,13 @@
           <div class="line" style="background:#3b82f6;">
             <span class="tip" style="border-left-color:#3b82f6;"></span>
           </div>
-          <div class="alabel">PromQL 查询<br><small>固定表达式</small></div>
+          <div class="alabel">PromQL 录制规则<br><small>固定表达式</small></div>
         </div>
 
-        <div class="node adapter">
+        <div class="node relay">
           <div class="nicon">⚙️</div>
-          <div class="nlabel">Region Adapter<br>(Go)</div>
-          <div class="ndesc">执行固定 PromQL 查询<br>注入 region / cluster 标签<br>结果归一化 · 暴露 /metrics</div>
-        </div>
-
-        <div class="arrow-h">
-          <div class="line" style="background:#10b981;">
-            <span class="tip" style="border-left-color:#10b981;"></span>
-          </div>
-          <div class="alabel">Scrape /metrics<br><small>Prometheus 文本格式</small></div>
-        </div>
-
-        <div class="node vector">
-          <div class="nicon">📤</div>
-          <div class="nlabel">Vector<br>Aggregator</div>
-          <div class="ndesc">插件 Secret 配置下发<br>Scrape + Remote Write</div>
+          <div class="nlabel">Global Relay<br>(Ruler)</div>
+          <div class="ndesc">执行录制规则<br>注入 fleet / region 标签<br>remote_write 到 Global</div>
         </div>
 
       </div>

@@ -4,8 +4,8 @@ This document defines the system architecture for KubeSphere Global monitoring p
 
 It covers how components interact, where data moves, and what each component owns. It does not repeat implementation details that belong in the component-specific specs.
 
-- For Region Adapter implementation: [region-adapter-spec.md](region-adapter-spec.md)
-- For Global API spec: [global-query-api-design.md](global-query-api-design.md)
+- For Global Relay implementation: [global-relay-implementation.md](global-relay-implementation.md)
+- For Global API spec: [global-query-api-design.md](../api/global-query-api-design.md)
 - For project context and background: [global-monitoring-overview.md](global-monitoring-overview.md)
 
 ## 1. High-Level Architecture
@@ -20,16 +20,10 @@ It covers how components interact, where data moves, and what each component own
 |                              | query fixed PromQL             |
 |                              v                                |
 | +----------------------------------------------------------+  |
-| | Region Adapter (Go)                                      |  |
-| | - queries Region global monitoring                       |  |
-| | - transforms results into global_* metric contract       |  |
-| | - exposes /metrics and health endpoints                  |  |
-| +----------------------------+-----------------------------+  |
-|                              | scrape                         |
-|                              v                                |
-| +----------------------------------------------------------+  |
-| | Existing Vector Aggregator                               |  |
-| | (plugin-owned Secret configuration)                      |  |
+| | Global Relay (Thanos Ruler)                              |  |
+| | - evaluates recording rules against Region monitoring    |  |
+| | - produces global_* summary metrics                      |  |
+| | - remote_writes results to Global Prometheus             |  |
 | +----------------------------+-----------------------------+  |
 |                              | remote_write                   |
 +------------------------------+----------------------------------+
@@ -48,28 +42,20 @@ It covers how components interact, where data moves, and what each component own
 
 ## 2. Component Responsibilities
 
-### 2.1 Region Adapter
+### 2.1 Global Relay
 
-A thin Go service running in each Region.
+A per-Region Thanos Ruler deployment.
 
-- queries pre-aggregated metrics from the Region unified monitoring query layer using fixed PromQL expressions
-- transforms query results into the Global metric contract (injects `region`)
-- exposes transformed metrics in Prometheus exposition format on `/metrics`
-- reports its own health and collection status
+- evaluates fixed recording rules against the Region unified monitoring query layer
+- produces `global_*` summary metrics according to the phase-1 metric contract
+- injects the `region` / `fleet` label from its own configuration
+- remote_writes results directly to Global Prometheus
+- exposes Ruler runtime metrics so health and freshness remain observable
 - depends on KubeSphere global monitoring being enabled for multi-cluster Regions
-- does **not** implement Remote Write itself — relies on Vector Aggregator for delivery
 
-See [region-adapter-spec.md](region-adapter-spec.md) for module layout, metric contract, and deployment.
+See [global-relay-implementation.md](global-relay-implementation.md) for rule groups, deployment, and metric contract details.
 
-### 2.2 Vector Aggregator (Existing)
-
-Reused as-is; the plugin provides a Secret configuration to extend its behavior.
-
-- scrapes the adapter `/metrics` endpoint
-- remote_writes summary metrics to Global Prometheus
-- existing Vector plugins are not modified
-
-### 2.3 Global Prometheus
+### 2.2 Global Prometheus
 
 The only metrics receiver in phase 1.
 
@@ -78,7 +64,7 @@ The only metrics receiver in phase 1.
 - provides PromQL query capability for Global API Server
 - short retention (7–15 days recommended for phase 1)
 
-### 2.4 Global API Server
+### 2.3 Global API Server
 
 A query-only layer that does not accept custom metric ingest.
 
@@ -88,25 +74,23 @@ A query-only layer that does not accept custom metric ingest.
 - performs lightweight secondary aggregation for response shaping
 - does **not** expose Prometheus directly to the frontend
 
-See [global-query-api-design.md](global-query-api-design.md) for endpoint definitions, response models, and query behavior.
+See [global-query-api-design.md](../api/global-query-api-design.md) for endpoint definitions, response models, and query behavior.
 
 ## 3. Data Flow
 
 1. Region monitoring stack collects raw metrics as it does today.
 2. For multi-cluster Regions, Region global monitoring on Host provides the unified query layer across host and member clusters.
-3. Region Adapter periodically queries the unified query layer using fixed validated PromQL expressions.
-4. Region Adapter transforms results, normalizes labels, and updates its in-memory metrics snapshot.
-5. Region Adapter exposes the snapshot on `/metrics`.
-6. Existing Vector Aggregator (via plugin-provided Secret config) scrapes `/metrics`.
-7. Vector Aggregator remote_writes summary metrics to Global Prometheus.
-8. Global Prometheus stores the metrics.
-9. Global API Server queries Global Prometheus using PromQL.
-10. Global API Server shapes page-oriented responses from Prometheus query results.
-11. Frontend consumes product APIs from Global API Server.
+3. Global Relay evaluates fixed recording rules against the unified query layer.
+4. Global Relay produces `global_*` summary metrics and injects per-Region identity labels.
+5. Global Relay remote_writes summary metrics to Global Prometheus.
+6. Global Prometheus stores the metrics.
+7. Global API Server queries Global Prometheus using PromQL.
+8. Global API Server shapes page-oriented responses from Prometheus query results.
+9. Frontend consumes product APIs from Global API Server.
 
 ## 4. Aggregation Boundary
 
-### Region Adapter Computes
+### Global Relay Computes
 
 - Region-level summary extraction from Region global monitoring query results
 - Node summary extraction
@@ -148,18 +132,18 @@ Not stored in Global in phase 1:
 
 ## 6. Push and Delivery Model
 
-Phase 1 uses a push-based transport model, but not Prometheus Pushgateway.
+Phase 1 uses a push-based transport model through Prometheus Remote Write.
 
-- adapter exposes metrics in Prometheus exposition format on `/metrics`
-- existing Vector Aggregator (via Secret config) scrapes only adapter-produced summary metrics
-- Vector Aggregator uses Remote Write to send summary metrics to Global Prometheus
+- Global Relay evaluates recording rules inside each Region
+- Global Relay remote_writes only `global_*` summary metrics to Global Prometheus
 - Global Prometheus Remote Write Receiver must be enabled
+- Global Prometheus uses relabel rules to drop any non-`global_*` series at ingestion time
 
-This avoids modifying existing monitoring infrastructure while establishing a clean Region-to-Global data path.
+This establishes a clean Region-to-Global data path without modifying existing Region monitoring infrastructure.
 
 ## 7. Topology Label Rules
 
-- `region`: injected by the adapter from its own configuration (Region unified monitoring query results do not provide this label)
+- `region` / `fleet`: injected by Global Relay from its own configuration (Region unified monitoring query results do not provide this label)
 - `cluster`: preserved from the source query result
 - `workspace`, `namespace`, `component`: preserved where applicable
 - high-cardinality labels (pod UID, container ID, request ID) are never exposed in Global metrics
@@ -173,16 +157,16 @@ The following logical states are surfaced through the API:
 - `healthy` — data flowing normally
 - `disconnected` — Region not reachable
 - `monitoring_not_enabled` — Region global monitoring not enabled
-- `adapter_failure` — adapter process or collection failing
-- `data_delayed` — last successful collection beyond freshness threshold
+- `relay_failure` / `collection_failure` — Global Relay rule evaluation or remote_write failing
+- `data_delayed` — last successful push beyond freshness threshold
 
-Minimum observable signals (from adapter self-metrics):
+Minimum observable signals (from Global Relay compatibility/runtime metrics):
 
-- adapter up/down
-- last collection timestamp
-- last successful collection timestamp
-- collection duration
-- query failure count
+- relay up/down
+- last evaluation timestamp
+- last successful remote_write timestamp
+- rule evaluation duration
+- evaluation failure count
 - exported series count
 
 ## 9. Fixed Architecture Decisions
@@ -191,12 +175,10 @@ These decisions are fixed for phase 1 and must not be re-opened without explicit
 
 - Phase 1 targets only monitoring panels and summary views.
 - Multi-cluster Regions must enable KubeSphere global monitoring.
-- Region Adapter depends on the Region unified monitoring query layer.
+- Global Relay is the sole Region-to-Global summary-metrics delivery path.
+- Global Relay depends on the Region unified monitoring query layer.
 - Region unified monitoring on Host is treated primarily as a query frontend, not assumed to own final raw-metric storage.
-- Region Adapter is a thin Go service.
-- Phase-1 default path is Adapter-side fixed PromQL queries against the Region unified monitoring query layer.
-- Existing Vector Aggregator scrapes the adapter through plugin-provided Secret configuration.
-- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus.
+- Global Relay is a Ruler-based recording-rule service that evaluates fixed PromQL and remote_writes results to Global Prometheus.
 - Global Prometheus is the only metrics receiver.
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.

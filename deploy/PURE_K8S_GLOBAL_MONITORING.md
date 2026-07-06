@@ -563,5 +563,5 @@ Remote Write 使用 `POST`。
 
 - `deploy/global-monitoring/charts/global-monitoring/README.md`
 - `deploy/global-relay/charts/global-relay/README.md`
-- `architecture.md`
-- `global-query-api-design.md`
+- [docs/design/architecture.md](../docs/design/architecture.md)
+- [docs/api/global-query-api-design.md](../docs/api/global-query-api-design.md)

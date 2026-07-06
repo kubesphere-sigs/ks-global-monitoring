@@ -2,10 +2,9 @@
 
 This chart deploys a standalone Global Relay per Region for KubeSphere Global monitoring.
 
-It is an optional Region-side path that can replace the
-`region-adapter + vector-aggregator` flow with a simpler
-`Global Relay + remote_write` flow while keeping the adapter path available as
-fallback.
+It is the default and only Region-to-Global summary-metrics path in phase 1,
+using a `Global Relay + remote_write` flow to deliver `global_*` summary metrics
+to Global Prometheus.
 
 ## Architecture
 
@@ -19,21 +18,21 @@ Region unified monitoring query layer
 
 ## Compatibility
 
-This chart is designed as a no-gap replacement for the phase-1 region-adapter.
-It preserves:
+This chart produces the phase-1 `global_*` business metrics and fleet health
+signals required by Global API Server:
 
 - All current `global_*` business metrics with matching names
 - Required labels (`fleet`, `cluster`, `workspace`, `namespace`, etc.)
 - Label normalization: node derived from instance,
   component injected for control-plane metrics
-- Fleet adapter status signals (`global_fleet_adapter_up`,
-  `global_fleet_adapter_last_collect_timestamp_seconds`,
-  `global_fleet_adapter_last_successful_collect_timestamp_seconds`,
-  `global_fleet_adapter_query_failure_total`,
-  `global_fleet_adapter_collection_duration_seconds`,
-  `global_fleet_adapter_exported_series_total`)
+- Fleet relay status signals (`global_fleet_relay_up`,
+  `global_fleet_relay_last_collect_timestamp_seconds`,
+  `global_fleet_relay_last_successful_collect_timestamp_seconds`,
+  `global_fleet_relay_query_failure_total`,
+  `global_fleet_relay_collection_duration_seconds`,
+  `global_fleet_relay_exported_series_total`)
 
-Adapter-compatible status depends on Region unified monitoring scraping Thanos
+Relay-compatible status depends on Region unified monitoring scraping Thanos
 Ruler runtime metrics through the chart's `ServiceMonitor`.
 
 ## Prerequisites

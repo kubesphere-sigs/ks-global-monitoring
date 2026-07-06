@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Restructured documentation: design and API docs moved to `docs/design/` and `docs/api/`.
+- Rewrote `README.md` to focus on the Global Relay architecture and current component set.
+- Renamed Global Relay compatibility metrics from `global_fleet_adapter_*` to `global_fleet_relay_*` to match the actual component.
+
+### Removed
+
+- Removed Region Adapter source code, Helm chart, CI jobs, and documentation references.
+- Removed the Vector Aggregator fallback path from architecture and deployment docs.
+- Removed `region-adapter-spec.md` and `global-relay-migration-plan.md`.
+
+### Fixed
+
+- Updated `AGENTS.md` to reflect Global Relay as the sole Region-to-Global summary-metrics path.
+
 ## [0.1.2] - 2026-06-20
 
 ### Added

@@ -8,7 +8,9 @@ It explains why this work exists, what phase 1 covers, how the architecture was 
 
 For the actual architecture, component responsibilities, and data flow, see [architecture.md](architecture.md).
 
-For component implementation details, see [region-adapter-spec.md](region-adapter-spec.md) and [global-query-api-design.md](global-query-api-design.md).
+For Global Relay implementation details, see [global-relay-implementation.md](global-relay-implementation.md).
+
+For Global API spec, see [global-query-api-design.md](../api/global-query-api-design.md).
 
 For reference material (repositories, design notes, platform assumptions), see [reference.md](reference.md).
 
@@ -31,7 +33,7 @@ Terminology used in this design:
 
 Phase-1 implementation rule for topology labels:
 
-- `region` is injected by the Region Adapter from its own configuration because Region unified monitoring query results do not provide a `region` label
+- `region` is injected by Global Relay from its own configuration because Region unified monitoring query results do not provide a `region` label
 - `cluster` is the only Region-internal topology dimension kept in phase 1
 
 ## 3. What Needs To Be Built
@@ -42,7 +44,7 @@ The owner of this task is responsible for understanding and implementing the mon
 
 Key delivery streams:
 
-- **Region side**: a Region Adapter Go program that queries the Region unified monitoring query layer, computes summary metrics, and exposes them on `/metrics`, plus a deployable plugin package
+- **Region side**: a Global Relay Ruler deployment per Region that evaluates recording rules against the Region unified monitoring query layer and remote_writes `global_*` summary metrics to Global Prometheus, plus a deployable plugin package
 - **Global side**: a Global API Server that provides frontend-facing query APIs, plus a deployment Helm chart including Global Prometheus
 
 ## 4. Phase-1 Scope
@@ -83,7 +85,7 @@ Pod-related resource usage is exposed as aggregated statistics. Pod identity and
 Additional phase-1 prerequisite:
 
 - for multi-cluster Regions, KubeSphere global monitoring must be enabled
-- the Region Adapter depends on the Region-level unified monitoring query layer rather than directly querying each member cluster Prometheus
+- Global Relay depends on the Region-level unified monitoring query layer rather than directly querying each member cluster Prometheus
 - phase-1 monitoring implementation focuses on used resource data and aggregated statistics, including workspace-level ResourceQuota hard/used summaries
 - compute node summaries are out of scope for phase 1 because the definition and detection rule are still TBD
 
@@ -133,7 +135,7 @@ Conclusion:
 
 ### Option C: Region computes required summary metrics and exports them for delivery to Global
 
-Pros:
+In this option, Global Relay evaluates fixed recording rules inside each Region to produce the required `global_*` summary metrics and remote_writes them to Global Prometheus.
 
 - lower coupling with Global runtime queries
 - avoids full cross-region raw metrics centralization
@@ -199,7 +201,7 @@ This design was chosen because it provides a practical balance:
 
 ### Risk 1: Metric Definition Mismatch
 
-If Region adapter calculations and Global page semantics are not aligned, results will be inconsistent.
+If Global Relay recording rules and Global page semantics are not aligned, results will be inconsistent.
 
 Mitigation:
 
@@ -208,22 +210,22 @@ Mitigation:
 
 ### Risk 2: High Label Cardinality
 
-If adapter exposes overly detailed labels, Global Prometheus storage and query costs will increase rapidly.
+If Global Relay exposes overly detailed labels, Global Prometheus storage and query costs will increase rapidly.
 
 Mitigation:
 
 - expose only summary metrics
 - limit labels to stable business dimensions
 
-### Risk 3: Adapter Query Pressure On Region Monitoring
+### Risk 3: Relay Query Pressure On Region Monitoring
 
-If adapter runs too many expensive queries, Region-local monitoring may be impacted.
+If Global Relay runs too many expensive rules, Region-local monitoring may be impacted.
 
 Mitigation:
 
-- use periodic queries with bounded scope
-- use preconfigured query templates
-- cache or pre-aggregate where possible
+- use fixed recording rules with bounded scope
+- use preconfigured PromQL templates
+- rely on Ruler evaluation intervals and caching where possible
 
 ### Risk 4: Stale Dashboards
 
@@ -239,7 +241,7 @@ Remote Write adds sender overhead and increases memory usage on the sending side
 Mitigation:
 
 - send only `global_*` summary metrics
-- use write relabeling if needed to ensure only adapter metrics are forwarded
+- use write relabeling on the receiver to ensure only summary metrics are stored
 - keep retention and cardinality tightly controlled in Global
 
 ## 12. Key Implementation Notes
@@ -247,7 +249,7 @@ Mitigation:
 When continuing this project, assume the following decisions are already made:
 
 - push-based summary architecture is selected
-- Region adapter/plugin is required
+- Global Relay is required for each Region
 - phase-1 multi-cluster Region support requires KubeSphere global monitoring
 - Global API Server is required
 - Global Prometheus is required

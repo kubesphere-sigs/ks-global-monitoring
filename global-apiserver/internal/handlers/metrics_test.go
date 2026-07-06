@@ -602,16 +602,16 @@ func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
 			`sum by (fleet) (global_fleet_cluster_total{fleet="fleet-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 			},
-			`global_fleet_adapter_up{fleet="fleet-a"}`: {
+			`global_fleet_relay_up{fleet="fleet-a"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 			},
-			`global_fleet_adapter_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`: {
+			`global_fleet_relay_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`: {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1000},
 			},
 		},
 	}
 	h := New(testConfig(), mock)
-	req := httptest.NewRequest(http.MethodGet, "/region_metrics?fleets=fleet-a&metrics_filter=region_cpu_usage_cores|region_memory_usage_bytes|region_storage_usage_bytes|region_disk_used_bytes|region_disk_capacity_bytes|region_disk_usage_percent|region_node_total|region_cluster_total|region_adapter_up|region_freshness_timestamp_seconds", nil)
+	req := httptest.NewRequest(http.MethodGet, "/region_metrics?fleets=fleet-a&metrics_filter=region_cpu_usage_cores|region_memory_usage_bytes|region_storage_usage_bytes|region_disk_used_bytes|region_disk_capacity_bytes|region_disk_usage_percent|region_node_total|region_cluster_total|region_relay_up|region_freshness_timestamp_seconds", nil)
 	rec := httptest.NewRecorder()
 
 	h.RegionMetrics(rec, req)
@@ -629,7 +629,7 @@ func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
 		"fleet_disk_usage_percent",
 		"fleet_node_total",
 		"fleet_cluster_total",
-		"fleet_adapter_up",
+		"fleet_relay_up",
 		"fleet_freshness_timestamp_seconds",
 	}, []string{
 		resp.Results[0].MetricName,
@@ -652,8 +652,8 @@ func TestRegionMetrics_AcceptsDeprecatedRegionMetricFilters(t *testing.T) {
 		`(sum by (fleet) (global_fleet_disk_used_bytes{fleet="fleet-a"}) / sum by (fleet) (global_fleet_disk_capacity_bytes{fleet="fleet-a"}))`,
 		`sum by (fleet) (global_fleet_node_total{fleet="fleet-a"})`,
 		`sum by (fleet) (global_fleet_cluster_total{fleet="fleet-a"})`,
-		`global_fleet_adapter_up{fleet="fleet-a"}`,
-		`global_fleet_adapter_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`,
+		`global_fleet_relay_up{fleet="fleet-a"}`,
+		`global_fleet_relay_last_successful_collect_timestamp_seconds{fleet="fleet-a"}`,
 	}, mock.InstantCalls)
 }
 

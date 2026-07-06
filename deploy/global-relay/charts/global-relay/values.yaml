@@ -26,8 +26,8 @@ service:
 
 metrics:
   # Enable ServiceMonitor registration so the Region monitoring stack scrapes
-  # Global Relay runtime metrics. Keep this enabled for adapter-compatible
-  # freshness and failure semantics.
+  # Global Relay runtime metrics. Keep this enabled for relay health/freshness
+  # signals consumed by Global API Server.
   enabled: true
   interval: 30s
   scrapeTimeout: 10s
@@ -66,7 +66,8 @@ config:
     - namespace_usage
     - resource_listing
     - alert_summary
-  # Compatibility metrics that recreate adapter status signals.
+  # Compatibility metrics that expose Global Relay health and freshness for
+  # Global API Server fleet/Region status logic.
   compatibilityMetricsRules: true
   # Remote write configuration.
   remoteWrite:

@@ -28,8 +28,8 @@ global-relay:
 
   metrics:
     # Creates a ServiceMonitor so Region unified monitoring can scrape Thanos
-    # Ruler runtime metrics. Keep enabled if you need adapter-compatible status
-    # signals in Global.
+    # Ruler runtime metrics. Keep enabled for relay health/freshness signals
+    # consumed by Global API Server.
     enabled: true
     interval: 30s
     scrapeTimeout: 10s
@@ -62,7 +62,7 @@ global-relay:
 #    remoteWriteEndpoint: "http://global-monitoring-prometheus.kubesphere-logging-system.svc:9090/api/v1/write"
     remoteWriteEndpoint: "http://172.31.17.4:31789/api/v1/write"
 
-    # Evaluation interval for recording rules (default 30s, matches adapter collectInterval).
+    # Evaluation interval for recording rules (default 30s).
     evaluationInterval: 30s
 
     # Rule group names to enable. Disable groups that are not required for a
@@ -77,9 +77,9 @@ global-relay:
       - resource_listing
       - alert_summary
 
-    # Compatibility metrics that recreate adapter status signals (up, freshness,
-    # failure count, exported-series) so that Global API continues to observe
-    # Region health without the adapter.
+    # Compatibility metrics that expose Global Relay health and freshness (up,
+    # timestamps, failure count, exported-series) for Global API Server
+    # fleet/Region status logic.
     compatibilityMetricsRules: true
 
     # Remote write configuration.

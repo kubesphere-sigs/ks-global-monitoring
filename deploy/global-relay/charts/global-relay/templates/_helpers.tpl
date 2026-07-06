@@ -109,7 +109,7 @@ remote_write:
 
 {{/*
 Renders the complete recording rules YAML for the current fleet package.
-Each rule group corresponds to a metric group from the adapter's groups.go.
+Each rule group corresponds to a phase-1 monitoring view.
 The fleet label is injected statically for all emitted summary metrics.
 */}}
 {{- define "global-relay.recordingRules" -}}
@@ -304,25 +304,25 @@ groups:
 {{- end }}
 
 {{/*
-Renders the compatibility metrics rules that recreate adapter status signals.
-These ensure Global API can continue to determine fleet health, freshness,
-and failure state without the adapter. See migration-plan.md §Runtime Compatibility.
+Renders the compatibility metrics rules that expose Global Relay health,
+freshness, and failure state for Global API Server. These metrics replace the
+legacy adapter self-metrics while keeping the same semantics.
 */}}
 {{- define "global-relay.compatibilityRules" -}}
 {{- $fleet := include "global-relay.fleet" . -}}
 groups:
-  - name: adapter_compatibility
+  - name: relay_health
     interval: {{ .Values.config.evaluationInterval }}
     rules:
-      # The compatibility metrics below keep the adapter-era Global queries
-      # working while sourcing status from Global Relay runtime metrics.
-      - record: global_fleet_adapter_up
+      # The metrics below source status from Global Relay runtime metrics so
+      # Global API Server can determine fleet health and freshness.
+      - record: global_fleet_relay_up
         expr: |
           label_replace(
             max(up{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
-      - record: global_fleet_adapter_last_collect_timestamp_seconds
+      - record: global_fleet_relay_last_collect_timestamp_seconds
         expr: |
           label_replace(
             max(prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*global-relay.*"}) or vector(0),
@@ -331,7 +331,7 @@ groups:
       # Last timestamp when rule evaluation did not record any new failures in the
       # trailing window. This approximates "last successful collect" because the
       # raw rule_group timestamp advances even when evaluation fails.
-      - record: global_fleet_adapter_last_successful_collect_timestamp_seconds
+      - record: global_fleet_relay_last_successful_collect_timestamp_seconds
         expr: |
           label_replace(
             (
@@ -340,19 +340,19 @@ groups:
             ) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
-      - record: global_fleet_adapter_query_failure_total
+      - record: global_fleet_relay_query_failure_total
         expr: |
           label_replace(
             sum(prometheus_rule_evaluation_failures_total{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
-      - record: global_fleet_adapter_collection_duration_seconds
+      - record: global_fleet_relay_collection_duration_seconds
         expr: |
           label_replace(
             max(prometheus_rule_group_last_duration_seconds{job=~".*global-relay.*"}) or vector(0),
             "fleet", "{{ $fleet }}", "", ""
           )
-      - record: global_fleet_adapter_exported_series_total
+      - record: global_fleet_relay_exported_series_total
         expr: |
           label_replace(
             max(thanos_rule_loaded_rules{job=~".*global-relay.*"}) or vector(0),

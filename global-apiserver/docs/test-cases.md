@@ -81,4 +81,4 @@ make generate-api-docs
    Expected:
    - `globalPrometheusReady=true`
    - `fleets` list includes all discovered Fleets
-   - `staleFleets` and `failingFleets` are explainable from adapter metrics
+   - `staleFleets` and `failingFleets` are explainable from relay metrics

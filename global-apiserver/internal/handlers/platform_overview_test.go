@@ -42,12 +42,12 @@ func TestPlatformOverview_ReturnsAllPlatformPayloadWithoutSelectors(t *testing.T
 				{Metric: map[string]string{"fleet": "fleet-c"}, Value: 1},
 				{Metric: map[string]string{"fleet": ""}, Value: 1},
 			},
-			"global_fleet_adapter_up": {
+			"global_fleet_relay_up": {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 0},
 				{Metric: map[string]string{"fleet": "fleet-c"}, Value: 1},
 			},
-			"global_fleet_adapter_last_successful_collect_timestamp_seconds": {
+			"global_fleet_relay_last_successful_collect_timestamp_seconds": {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: float64(now.Unix())},
 				{Metric: map[string]string{"fleet": "fleet-b"}, Value: float64(now.Unix())},
 				{Metric: map[string]string{"fleet": "fleet-c"}, Value: float64(now.Add(-10 * time.Minute).Unix())},

@@ -272,3 +272,6 @@ fabric.properties
 
 # Graph analysis output
 graphify-out/
+
+# Local sensitive files
+ssh-info.yaml

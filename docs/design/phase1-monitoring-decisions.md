@@ -30,21 +30,21 @@
 
 ### D1：Region 连接状态（绿灯）如何定义？
 
-背景：当前架构是 Region Adapter → Vector → Global Prometheus 的推送路径，Region 不会主动与 Global 建立长连接。PDF 要求 TopBar 显示"Region 与 Global 的连接状态"。
+背景：当前架构是 Global Relay 通过 remote_write 推送摘要指标到 Global Prometheus，Region 不会主动与 Global 建立长连接。PDF 要求 TopBar 显示"Region 与 Global 的连接状态"。
 
 | 选项 | 说明 | 推荐 |
 |---|---|---|
-| A | 基于 Adapter 最后成功推送时间判断（例如 5 分钟内有数据视为 connected） | ✅ 推荐 |
-| B | Global 主动探测 Region Adapter `/healthz` | 需要 Global 能访问 Region，与当前推送模型不一致 |
-| C | 基于 Vector Aggregator 自身健康状态判断 | 会放大判断范围，不够精确 |
+| A | 基于 Global Relay 最后成功推送时间判断（例如 5 分钟内有数据视为 connected） | ✅ 推荐 |
+| B | Global 主动探测 Region `/healthz` | 需要 Global 能访问 Region，与当前推送模型不一致 |
+| C | 基于 Remote Write 发送端自身健康状态判断 | 会放大判断范围，不够精确 |
 
 **已决定：A**
 
 具体实现：
 
-- Adapter 暴露 `global_adapter_last_push_timestamp{region="r1"}` 或 `global_region_last_seen{region="r1"}`
+- Global Relay 暴露 `global_relay_last_successful_push_timestamp{region="r1"}` 或 `global_region_last_seen{region="r1"}`
 - Global API `/regions` 根据该指标计算 `connected` 和 `status`
-- 心跳间隔建议在 `region-adapter-spec.md` 中固定为 30s 或 60s
+- 心跳间隔建议在 `global-relay-implementation.md` 中固定为 recording-rule evaluation interval（例如 30s 或 60s）
 
 ### D2：资源用量排行 tab 与 Region 概览 Top10 是否重复？
 
@@ -96,7 +96,7 @@
 
 ### D6：业务空间配额是否纳入 Phase-1？
 
-背景：PDF 一期明确有配额展示，但当前 `global-monitoring-overview.md` 把 hard quota 列为 excluded。
+背景：PDF 一期明确有配额展示，但当前 [global-monitoring-overview.md](global-monitoring-overview.md) 把 hard quota 列为 excluded。
 
 | 选项 | 说明 | 推荐 |
 |---|---|---|
@@ -149,7 +149,7 @@ Quota 数据可能来源：
 
 - 已新增 Global API：`GET /kapis/global-monitoring/v1alpha1/workspaces/{workspace}/clusters`
 - 已注册路由并补充单元测试
-- 已更新 `global-query-api-design.md` API 文档和完成标准
+- 已更新 [global-query-api-design.md](../api/global-query-api-design.md) API 文档和完成标准
 
 ## 5. 测试记录
 
@@ -170,53 +170,28 @@ cd global-apiserver && go test ./test/integration/...
 
 ### 5.2 全链路测试
 
-扩展了容器化 e2e 测试脚本，支持完整链路：
+Global Relay 到 Global Prometheus 的 remote_write 集成验证，以及 Global API Server 对该数据的查询验证，通过以下方式覆盖：
 
-- `region-adapter/test/e2e/docker-compose.yaml`：新增 `global-apiserver` 服务
-- `region-adapter/test/e2e/global-apiserver-config.yaml`：Global API Server e2e 配置
-- `region-adapter/test/e2e/verify.sh`：新增 Global API Server 工作空间集群用量验证
+- 单元/集成测试验证 Global Relay chart 渲染的录制规则和兼容性指标。
+- `global-apiserver` 集成测试使用 mock Prometheus 验证页面 API 的 PromQL 映射和响应格式。
 
-当前环境缺少 Docker daemon，无法直接运行容器化 e2e。作为替代，新增了进程级全链路测试：
-
-- 路径：`region-adapter/test/e2e/proc_e2e_test.go`
-- 链路：mock Region Prometheus → Region Adapter → `/metrics` → mock Global Prometheus → Global API Server → `/workspaces/system-workspace/clusters`
-- 状态：**通过**（约 2.5 分钟，编译三个二进制并启动进程）
-
-运行命令：
-
-```bash
-cd region-adapter/test/e2e && go test -run TestProcE2E_WorkspaceClusterUsage -timeout 300s
-```
-
-常规测试（跳过慢速 e2e）：
-
-```bash
-cd global-apiserver && go test -short ./...
-cd region-adapter && go test -short ./...
-```
-
-状态：**全部通过**
+当前环境缺少 Docker daemon，无法直接运行容器化 e2e。后续可在具备 Docker 的环境补充端到端链路验证。
 
 ### 5.3 容器化 e2e 运行方式
 
-在有 Docker 的环境中执行：
+待补充：基于 `deploy/global-relay/` 和 `deploy/global-monitoring/` 的 Docker / Kind 端到端验证脚本。
 
-```bash
-cd region-adapter/test/e2e && ./verify.sh
-```
+该脚本未来应验证：
 
-该脚本会验证：
-
-1. Region Adapter `/metrics` 暴露 `global_*` 指标
-2. Global Prometheus 通过 Remote Write 接收到指标
-3. Global API Server 返回 workspace cluster usage
+1. Global Relay 成功 remote_write `global_*` 指标到 Global Prometheus
+2. Global API Server 返回正确的 workspace / cluster / region 汇总数据
 
 ## 6. 下一步行动
 
-1. **Region Adapter**：确认 `global_workspace_*` metrics 已包含 `region`、`cluster` label（当前已包含）
+1. **Global Relay**：确认所有 `global_workspace_*` metrics 已包含 `region`、`cluster` label
 2. **Global API Server**：继续实现/完善其余 P1 API 的 PromQL 映射和权限过滤
 3. **集成验证**：在测试环境验证 `/workspaces/{workspace}/clusters` 返回正确的 per-cluster 数据
-4. **V1.1 决策**：待 Global 平台元数据服务ready后，补充集群真实状态字段
+4. **V1.1 决策**：待 Global 平台元数据服务 ready 后，补充集群真实状态字段
 
 ## 7. 当前项目边界声明
 

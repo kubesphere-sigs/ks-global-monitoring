@@ -120,7 +120,7 @@ All business endpoints are query-only. Scope-aware endpoints express scope with 
 | Rankings handler              | implemented | CPU/memory top-N by cluster/workspace/namespace              |
 | Workspace handler             | implemented | ListWorkspaces                                               |
 | Namespace handler             | implemented | ListNamespaces                                               |
-| Status handler                | implemented | MonitoringStatus with adapter health and freshness           |
+| Status handler                | implemented | MonitoringStatus with relay health and freshness           |
 
 ## Layout
 

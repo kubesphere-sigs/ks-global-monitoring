@@ -356,7 +356,7 @@ Common metrics:
 - `fleet_cluster_total`
 - `fleet_namespace_total`
 - `fleet_workspace_total`
-- `fleet_adapter_up`
+- `fleet_relay_up`
 - `fleet_freshness_timestamp_seconds`
 
 Deprecated `region_*` metric filters are still accepted, but responses return
@@ -644,7 +644,7 @@ Use `/region_metrics` for high-level Fleet cards:
 For per-Region health/freshness:
 
 ```text
-/region_metrics?metrics_filter=fleet_adapter_up|fleet_freshness_timestamp_seconds
+/region_metrics?metrics_filter=fleet_relay_up|fleet_freshness_timestamp_seconds
 ```
 
 Compose one row/card per `fleet`.

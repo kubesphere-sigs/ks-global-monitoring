@@ -25,7 +25,7 @@ helm upgrade --install global-monitoring \
 - ConfigMap、PVC（可选）
 - ServiceAccount 与 RBAC
 
-Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet 侧 Vector Aggregator 写入 Remote Write。
+Global Prometheus 默认以 `NodePort` 暴露固定端口 `31789`，供 fleet 侧 Global Relay 写入 Remote Write。
 生产环境建议改为 `LoadBalancer` 或私有网络入口。
 
 如果 OCI registry 需要认证，请先执行：

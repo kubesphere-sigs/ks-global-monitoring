@@ -13,29 +13,26 @@ These repositories are reference material only. They can be consulted to underst
 
 ## 2. Existing Platform Assumptions
 
-The current platform already has Vector-based data pipeline capability.
-
 For the selected phase-1 monitoring design:
 
-- existing Vector Aggregator is reused as the Region-to-Global summary-metrics delivery path
-- this is done by providing plugin-owned Secret configuration
-- existing Vector plugins are not modified
+- Global Relay is the default and only Region-to-Global summary-metrics delivery path
+- Global Relay runs as a per-Region Ruler deployment and remote_writes results to Global Prometheus
+- Global Prometheus is the only metrics receiver
+- Global API Server is a query-only layer
 
 ## 3. Prometheus Design Notes
 
 Recommended guidance for the Global Prometheus deployment:
 
-- use only summary metrics from Region adapters
+- use only summary metrics from Global Relay
 - keep retention short in phase 1, such as 7 to 15 days
 - keep labels stable and low-cardinality
 - avoid unbounded labels such as pod UID or container ID in Global metrics
-- prefer existing Vector Aggregator Secret-based delivery rather than modifying existing monitoring plugins or implementing Remote Write inside adapter code
+- rely on Global Relay remote_write and receiver-side relabeling rather than modifying existing monitoring plugins
 
 ## 4. Component Implementation READMEs
 
-- `region-adapter/README.md`: current Region Adapter build/run notes and package layout
 - `global-apiserver/README.md`: current Global API Server build/run notes and implemented endpoints
-- `vector-aggregator-prometheus-rw-test.yaml`: standalone Vector Aggregator Secret for scrape-transform-remote-write validation in the current environment
 
 ## 5. Data Freshness and Status Details
 
@@ -46,12 +43,12 @@ The following statuses and signals are defined in [architecture.md](architecture
 - `healthy`
 - `disconnected`
 - `monitoring_not_enabled`
-- `adapter_failure`
+- `relay_failure` / `collection_failure`
 - `data_delayed`
 
 ### Observable Signals
 
-Exposed through adapter self-metrics per [region-adapter-spec.md](region-adapter-spec.md#72-self-metrics).
+Exposed through Global Relay compatibility/runtime metrics.
 
 ## 6. Open Questions
 
@@ -60,7 +57,6 @@ The following technical details remain unresolved at the design level. Do not si
 - namespace-level quota metric source, if namespace quota is later required
 - exact workspace-to-namespace mapping source
 - exact compute-node or GPU-node definition
-- exact Vector Aggregator Secret contract details in the target environment
 
 ## 7. Current Region Query-Layer Findings
 

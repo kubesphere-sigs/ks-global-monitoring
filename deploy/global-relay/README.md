@@ -6,11 +6,8 @@ It deploys a standalone Global Relay per Region that:
 
 - Evaluates recording rules against the Region unified monitoring query layer
 - Remote-writes `global_*` summary metrics directly to Global Prometheus
-- Provides an optional side-path that can replace `region-adapter + vector-aggregator` with `Global Relay + remote_write`
-- Recreates fleet adapter status signals for Global API fleet health
-
-The existing adapter path remains the fallback. This extension only changes the
-optional `deploy/global-relay` package.
+- Provides the only Region-to-Global summary-metrics path in phase 1
+- Exposes Ruler runtime/compatibility metrics so Global API Server can determine Region health and freshness
 
 ## Structure
 
@@ -112,7 +109,7 @@ helm template global-relay charts/global-relay \
 
 | 配置项 | 作用 | 启用 / 关闭场景 | 配置示例 |
 | --- | --- | --- | --- |
-| `metrics.enabled` | 是否创建 `ServiceMonitor`，让 Region 统一监控抓取 Global Relay `/metrics` | **建议启用**；关闭后业务指标仍可写入 Global，但 adapter 兼容状态指标会退化 | `true` |
+| `metrics.enabled` | 是否创建 `ServiceMonitor`，让 Region 统一监控抓取 Global Relay `/metrics` | **建议启用**；关闭后业务指标仍可写入 Global，但 Region 健康/新鲜度状态指标会退化 | `true` |
 | `metrics.interval` | 抓取周期 | 希望更快感知 Ruler 状态时调小 | `"30s"` |
 | `metrics.scrapeTimeout` | 抓取超时 | Region 监控访问较慢时调大 | `"10s"` |
 | `metrics.additionalLabels` | 追加到 `ServiceMonitor` 的标签 | 需要被特定 Prometheus Operator 选择时启用 | `{ release: prometheus }` |

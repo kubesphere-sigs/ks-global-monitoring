@@ -237,7 +237,7 @@ func (h *Handlers) platformRegionStatus(ctx context.Context, lastErr *error) Reg
 	}
 
 	upIndex := make(map[string]bool)
-	if upSamples, err := h.instant(ctx, "global_fleet_adapter_up"); err != nil {
+	if upSamples, err := h.instant(ctx, "global_fleet_relay_up"); err != nil {
 		recordFirstErr(lastErr, err)
 	} else {
 		for _, s := range upSamples {
@@ -248,7 +248,7 @@ func (h *Handlers) platformRegionStatus(ctx context.Context, lastErr *error) Reg
 	}
 
 	freshnessIndex := make(map[string]float64)
-	if freshSamples, err := h.instant(ctx, "global_fleet_adapter_last_successful_collect_timestamp_seconds"); err != nil {
+	if freshSamples, err := h.instant(ctx, "global_fleet_relay_last_successful_collect_timestamp_seconds"); err != nil {
 		recordFirstErr(lastErr, err)
 	} else {
 		for _, s := range freshSamples {

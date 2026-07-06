@@ -54,10 +54,10 @@ func TestListFleets_ReturnsAllDiscoveredFleets(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 1},
 			},
-			"global_fleet_adapter_up": {
+			"global_fleet_relay_up": {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 			},
-			"global_fleet_adapter_last_successful_collect_timestamp_seconds": {},
+			"global_fleet_relay_last_successful_collect_timestamp_seconds": {},
 			"sum by (fleet) (global_fleet_cluster_total)": {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 3},
 				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 2},
@@ -124,8 +124,8 @@ func TestListFleets_PaginatesResults(t *testing.T) {
 				{Metric: map[string]string{"fleet": "fleet-a"}, Value: 1},
 				{Metric: map[string]string{"fleet": "fleet-b"}, Value: 1},
 			},
-			"global_fleet_adapter_up": {},
-			"global_fleet_adapter_last_successful_collect_timestamp_seconds":                    {},
+			"global_fleet_relay_up": {},
+			"global_fleet_relay_last_successful_collect_timestamp_seconds":                      {},
 			"sum by (fleet) (global_fleet_cluster_total)":                                       {},
 			"count by (fleet) (global_namespace_info)":                                          {},
 			"count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total))": {},

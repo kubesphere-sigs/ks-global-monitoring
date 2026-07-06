@@ -189,8 +189,8 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "fleet_cluster_total", Aliases: []string{"region_cluster_total"}, Expr: `sum by (fleet) (global_fleet_cluster_total$selector)`},
 				{Name: "fleet_namespace_total", Aliases: []string{"region_namespace_total"}, Expr: `count by (fleet) (global_namespace_info$selector)`},
 				{Name: "fleet_workspace_total", Aliases: []string{"region_workspace_total"}, Expr: `count by (fleet) (count by (fleet, workspace) (global_workspace_namespace_total$selector))`},
-				{Name: "fleet_adapter_up", Aliases: []string{"region_adapter_up"}, Expr: `global_fleet_adapter_up$selector`},
-				{Name: "fleet_freshness_timestamp_seconds", Aliases: []string{"region_freshness_timestamp_seconds"}, Expr: `global_fleet_adapter_last_successful_collect_timestamp_seconds$selector`},
+				{Name: "fleet_relay_up", Aliases: []string{"region_relay_up", "fleet_adapter_up", "region_adapter_up"}, Expr: `global_fleet_relay_up$selector`},
+				{Name: "fleet_freshness_timestamp_seconds", Aliases: []string{"region_freshness_timestamp_seconds"}, Expr: `global_fleet_relay_last_successful_collect_timestamp_seconds$selector`},
 			},
 		},
 		"cluster": {

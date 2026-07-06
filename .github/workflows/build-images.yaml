@@ -19,7 +19,6 @@ jobs:
     strategy:
       matrix:
         module:
-          - path: region-adapter
           - path: global-apiserver
     steps:
       - uses: actions/checkout@v4
@@ -47,24 +46,6 @@ jobs:
           go install github.com/kubesphere/ksbuilder@v0.4.7
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Lint Region Adapter extension
-        run: |
-          output=$(ksbuilder lint deploy/region-adapter \
-            --set global.imageRegistry=registry.example.com \
-            --set global.nodeSelector.os=linux \
-            --set region-adapter.config.region=region-a \
-            --set region-adapter.config.prometheusBaseURL=http://prom:9090 \
-            --set 'region-adapter.config.metricGroups[0]=platform_overview')
-          printf '%s\n' "$output"
-          ! printf '%s\n' "$output" | grep -q '^ERROR:'
-
-      - name: Template Region Adapter extension
-        run: |
-          ksbuilder template deploy/region-adapter \
-            --set region-adapter.config.region=region-a \
-            --set region-adapter.config.prometheusBaseURL=http://prom:9090 \
-            --set 'region-adapter.config.metricGroups[0]=platform_overview'
-
       - name: Lint Global Monitoring extension
         run: |
           output=$(ksbuilder lint deploy/global-monitoring \
@@ -76,15 +57,30 @@ jobs:
       - name: Template Global Monitoring extension
         run: ksbuilder template deploy/global-monitoring
 
+      - name: Lint Global Relay extension
+        run: |
+          output=$(ksbuilder lint deploy/global-relay \
+            --set global.imageRegistry=registry.example.com \
+            --set global.nodeSelector.os=linux \
+            --set global-relay.config.fleet=fleet-a \
+            --set global-relay.config.queryEndpoint=http://prom:9090 \
+            --set global-relay.config.remoteWriteEndpoint=http://global:9090/api/v1/write)
+          printf '%s\n' "$output"
+          ! printf '%s\n' "$output" | grep -q '^ERROR:'
+
+      - name: Template Global Relay extension
+        run: |
+          ksbuilder template deploy/global-relay \
+            --set global-relay.config.fleet=fleet-a \
+            --set global-relay.config.queryEndpoint=http://prom:9090 \
+            --set global-relay.config.remoteWriteEndpoint=http://global:9090/api/v1/write
+
   build:
     needs: test
     runs-on: ${{ vars.RUNNER_LABEL || 'k8s-runners' }}
     strategy:
       matrix:
         component:
-          - name: region-adapter
-            context: region-adapter
-            dockerfile: region-adapter/Dockerfile
           - name: global-apiserver
             context: global-apiserver
             dockerfile: global-apiserver/Dockerfile

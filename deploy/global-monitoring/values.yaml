@@ -65,7 +65,7 @@ global-monitoring:
       tag: "v2.53.0"
     service:
       # Service type for Global Prometheus. NodePort is used here so fleet-side
-      # Vector Aggregators can reach the Remote Write receiver on a fixed port.
+      # Global Relay instances can reach the Remote Write receiver on a fixed port.
       # For production, prefer LoadBalancer or a private network endpoint.
       type: NodePort
       port: 9090
@@ -76,13 +76,13 @@ global-monitoring:
     resources: {}
     enableRemoteWriteReceiver: true
     remoteWrite:
-      # Keep only adapter-produced global_* metrics. Required by architecture:
-      # Global Prometheus must store only summary metrics.
+      # Keep only global_* summary metrics. Required by architecture: Global
+      # Prometheus must store only summary metrics.
       relabelOnlyGlobal: true
     tls:
       # Enable TLS on the Prometheus web server (including Remote Write receiver).
-      # When enabled, Vector must send metrics over HTTPS and the API server must
-      # trust the CA certificate.
+      # When enabled, Global Relay must send metrics over HTTPS and the API server
+      # must trust the CA certificate.
       enabled: false
       # Name of an existing Secret containing:
       #   tls.crt  - server certificate
