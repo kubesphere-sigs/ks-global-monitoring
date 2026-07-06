@@ -80,6 +80,10 @@ spec:
           echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_oomkilled_total' || { echo "missing namespace pod OOMKilled rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_waiting_total' || { echo "missing namespace pod waiting rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'kube_pod_container_status_waiting_reason' || { echo "namespace pod waiting rule does not use waiting reason source" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_ingress_info' || { echo "missing ingress identity rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'global_workspace_ingress_total' || { echo "missing workspace ingress total rule" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'kube_ingress_created' || { echo "ingress rules do not use the validated Region source metric" >&2; exit 1; }
+          ! echo "${RECORDING_RULES}" | grep -q 'kube_ingress_info' || { echo "ingress rules still depend on kube_ingress_info" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_alerts' || { echo "missing alert summary rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'alertstate=~"pending|firing"' || { echo "alert summary does not filter active alert states" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'severity' || { echo "alert summary does not preserve severity labels" >&2; exit 1; }

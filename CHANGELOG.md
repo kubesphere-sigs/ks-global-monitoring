@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Restructured documentation: design and API docs moved to `docs/design/` and `docs/api/`.
 - Rewrote `README.md` to focus on the Global Relay architecture and current component set.
 - Renamed Global Relay compatibility metrics from `global_fleet_adapter_*` to `global_fleet_relay_*` to match the actual component.
+- Documented the route/Ingress source-metric compatibility rule: Global Relay adapts to existing Region query-layer metrics without requiring Region monitoring component changes.
 
 ### Removed
 
@@ -19,6 +20,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Updated `AGENTS.md` to reflect Global Relay as the sole Region-to-Global summary-metrics path.
+- Changed Global Relay route/Ingress rules to use `kube_ingress_created` instead of the commonly denylisted `kube_ingress_info`.
 
 ## [0.1.2] - 2026-06-20
 

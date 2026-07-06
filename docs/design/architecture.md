@@ -48,6 +48,8 @@ A per-Region Thanos Ruler deployment.
 
 - evaluates fixed recording rules against the Region unified monitoring query layer
 - produces `global_*` summary metrics according to the phase-1 metric contract
+- maps stable Region source metrics into that contract when Region metric names
+  differ from the Global API-facing `global_*` names
 - injects the `region` / `fleet` label from its own configuration
 - remote_writes results directly to Global Prometheus
 - exposes Ruler runtime metrics so health and freshness remain observable
@@ -82,6 +84,9 @@ See [global-query-api-design.md](../api/global-query-api-design.md) for endpoint
 2. For multi-cluster Regions, Region global monitoring on Host provides the unified query layer across host and member clusters.
 3. Global Relay evaluates fixed recording rules against the unified query layer.
 4. Global Relay produces `global_*` summary metrics and injects per-Region identity labels.
+   These rules may use Region-native stable source metrics, such as
+   `kube_ingress_created`, to produce the unified Global metric contract, such
+   as `global_ingress_info`.
 5. Global Relay remote_writes summary metrics to Global Prometheus.
 6. Global Prometheus stores the metrics.
 7. Global API Server queries Global Prometheus using PromQL.
@@ -140,6 +145,10 @@ Phase 1 uses a push-based transport model through Prometheus Remote Write.
 - Global Prometheus uses relabel rules to drop any non-`global_*` series at ingestion time
 
 This establishes a clean Region-to-Global data path without modifying existing Region monitoring infrastructure.
+Global API Server depends on the `global_*` contract only; for example, route
+APIs read `global_ingress_info` and do not depend on whether Global Relay
+sourced it from `kube_ingress_created` or another equivalent Region Ingress
+metric.
 
 ## 7. Topology Label Rules
 

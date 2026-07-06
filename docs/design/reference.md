@@ -72,9 +72,19 @@ Global Relay path:
 - `node:node_filesystem_bytes_total:sum`
 - `kubesphere_resourcequota_hard`
 - `kubesphere_resourcequota_used`
+- `kube_ingress_created`
 
 Current phase-1 implications:
 
+- application route counts should use Region Ingress metrics exposed by the
+  existing Region query layer; `kube_ingress_created` has been validated for
+  this purpose
+- `kube_ingress_info` may be absent in Region environments where
+  `kube-state-metrics` denylist rules suppress it, so Global Relay rules must
+  not depend on `kube_ingress_info` as the only route source
+- this project should adapt Global Relay recording rules to available Region
+  query-layer metrics instead of requiring changes to existing Region
+  monitoring component configuration
 - namespace/workspace persistent storage fields should use PVC requested/used semantics
 - emptyDir, hostPath, container writable layer, and other ephemeral storage are
   not included in PVC metrics; they require separate ephemeral/container

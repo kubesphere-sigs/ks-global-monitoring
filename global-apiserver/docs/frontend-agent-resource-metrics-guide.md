@@ -478,10 +478,13 @@ Cluster-split workspace metrics are grouped by `fleet + cluster + workspace`.
 They are intended for workspace drill-down cards that need to show each
 cluster's contribution without calling `/workspace-overview`.
 
-`workspace_route_total` and `workspace_cluster_route_total` are backed by
-Ingress info metrics joined with namespace workspace ownership. The Ingress
-series itself does not carry a `workspace` label, so route totals are attributed
-through `global_namespace_info`.
+`workspace_route_total` and `workspace_cluster_route_total` are backed by the
+Global `global_ingress_info` contract joined with namespace workspace
+ownership. Global Relay generates `global_ingress_info` from Region Ingress
+source metrics, such as `kube_ingress_created`, so frontend code must keep
+using the Global API metric names and must not depend on Region source metric
+names. The Ingress series itself does not carry a `workspace` label, so route
+totals are attributed through `global_namespace_info`.
 
 ### Namespace Metrics
 

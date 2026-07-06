@@ -552,8 +552,11 @@ Returns workspace usage summaries grouped by:
 Workspace summaries include both resource usage and object-count fields needed
 for workspace overview cards, including namespace, pod, deployment,
 statefulset, daemonset, job, cronjob, service, and route totals. In phase 1,
-`routeTotal` is backed by ingress info metrics. Workspace persistent storage
-uses PVC semantics: `pvcUsedBytes` is backed by PVC used bytes and
+`routeTotal` is backed by the Global `global_workspace_ingress_total` /
+`global_ingress_info` contract. Global Relay generates those metrics from
+Region Ingress source metrics, such as `kube_ingress_created`, without
+requiring Region monitoring component configuration changes. Workspace
+persistent storage uses PVC semantics: `pvcUsedBytes` is backed by PVC used bytes and
 `pvcRequestedBytes` is backed by PVC requested bytes. The compatibility
 `storageUsedBytes` response field is also populated from PVC used bytes; it is
 not a separate metric and does not include `emptyDir`, `hostPath`, container

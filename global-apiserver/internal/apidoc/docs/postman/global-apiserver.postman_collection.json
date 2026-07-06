@@ -135,7 +135,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/fleets?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -144,6 +144,24 @@
                 "global-monitoring.kubesphere.io",
                 "v1alpha1",
                 "fleets"
+              ],
+              "query": [
+                {
+                  "key": "fleets",
+                  "value": "fleet-28,fleet-31"
+                },
+                {
+                  "key": "clusters",
+                  "value": "host,c1"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}"
+                }
               ]
             }
           },
@@ -754,7 +772,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/cluster_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -784,6 +802,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -865,7 +887,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}\u0026component=etcd",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/component_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}\u0026component=etcd",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -895,6 +917,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -980,7 +1006,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/region_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1010,6 +1036,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -1091,7 +1121,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/namespace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1121,6 +1151,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -1202,7 +1236,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/node_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1232,6 +1266,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -1313,7 +1351,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/platform_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/platform_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1343,6 +1381,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -1656,7 +1698,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workload_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1686,6 +1728,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",
@@ -1767,7 +1813,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
+              "raw": "{{baseUrl}}/kapis/global-monitoring.kubesphere.io/v1alpha1/workspace_metrics?fleets=fleet-28,fleet-31\u0026clusters=host,c1\u0026nodes=node-1,node-2\u0026workspaces=system-workspace,ws-a\u0026namespaces=kube-system,ns-a\u0026storage_types=BlockStorage,ObjectStorage,FileStorage,Unclassified\u0026workloads=deploy-a,deploy-b\u0026workload_kind=deployment\u0026metrics_filter=cluster_cpu_usage_cores|cluster_memory_usage_bytes\u0026time=1782098089\u0026start=1782094489\u0026end=1782098089\u0026step={{step}}\u0026sort_metric=cluster_cpu_usage_cores\u0026sort_type=desc\u0026page=1\u0026limit={{limit}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1797,6 +1843,10 @@
                 {
                   "key": "namespaces",
                   "value": "kube-system,ns-a"
+                },
+                {
+                  "key": "storage_types",
+                  "value": "BlockStorage,ObjectStorage,FileStorage,Unclassified"
                 },
                 {
                   "key": "workloads",

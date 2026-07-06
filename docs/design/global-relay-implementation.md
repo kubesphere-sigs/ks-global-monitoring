@@ -94,4 +94,25 @@ Required values:
 
 Global Relay must produce exactly the `global_*` summary metrics expected by Global API Server. If metric names, label sets, or aggregation semantics change, both the chart and Global API Server must be updated together.
 
+### Route / Ingress Semantics
+
+Phase-1 application route counts are represented as Kubernetes Ingress
+identity/count metrics in Global:
+
+- `global_ingress_info` is the Global identity metric for Ingress objects.
+- `global_workspace_ingress_total` is the workspace-level route total derived
+  from Ingress objects and namespace workspace ownership.
+
+Global Relay must adapt to stable Ingress source metrics already exposed by the
+Region unified monitoring query layer. It must not require operators to modify
+the Region `kube-state-metrics` configuration. The currently validated source
+for route counts is `kube_ingress_created`; some Region environments denylist
+`kube_ingress_info`, so `kube_ingress_info` must not be treated as the only
+valid source.
+
+Workspace route totals are attributed by joining Ingress identity
+(`cluster + namespace + ingress`) with namespace ownership from
+`kube_namespace_labels`, then preserving the derived `workspace` label in the
+rendered `global_*` metrics.
+
 For the complete phase-1 metric contract, see the recording rules rendered by the chart and the API expectations documented in [global-query-api-design.md](../api/global-query-api-design.md).

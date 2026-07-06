@@ -4650,7 +4650,7 @@
             "type": "number"
           },
           "routeTotal": {
-            "description": "Application route count, backed by ingress info in phase 1.",
+            "description": "Application route count from Global ingress summary metrics in phase 1.",
             "example": 17,
             "type": "number"
           },
@@ -6387,7 +6387,7 @@
             "$ref": "#/components/schemas/WorkspaceQuotaMap"
           },
           "routeTotal": {
-            "description": "Application route count, backed by ingress info in phase 1.",
+            "description": "Application route count from Global ingress summary metrics in phase 1.",
             "example": 17,
             "type": "number"
           },
@@ -6633,7 +6633,7 @@
             "type": "number"
           },
           "routeTotal": {
-            "description": "Application route count, backed by ingress info in phase 1.",
+            "description": "Application route count from Global ingress summary metrics in phase 1.",
             "example": 17,
             "type": "number"
           },
