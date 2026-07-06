@@ -13,6 +13,8 @@ permissions:
 jobs:
   publish-chart:
     runs-on: k8s-runners
+    env:
+      HELM_REGISTRY_CONFIG: ${{ runner.temp }}/helm/registry/config.json
     steps:
       - name: Clone the code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -33,6 +35,7 @@ jobs:
           KUBESPHERE_HUB_USERNAME: ${{ secrets.KUBESPHERE_HUB_USERNAME }}
           KUBESPHERE_HUB_PASSWORD: ${{ secrets.KUBESPHERE_HUB_PASSWORD }}
         run: |
+          mkdir -p "$(dirname "$HELM_REGISTRY_CONFIG")"
           printf '%s' "$KUBESPHERE_HUB_PASSWORD" | helm registry login hub.kubesphere.com.cn \
             -u "$KUBESPHERE_HUB_USERNAME" \
             --password-stdin
@@ -41,4 +44,4 @@ jobs:
         run: |
           helm dependency build deploy/global-monitoring/charts/global-monitoring
           helm package deploy/global-monitoring/charts/global-monitoring
-          helm push global-monitoring-*.tgz oci://hub.kubesphere.com.cn/global-monitoring
+          helm push global-monitoring-*.tgz oci://hub.kubesphere.com.cn/kubesphere-nexus
