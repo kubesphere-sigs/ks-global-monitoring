@@ -83,6 +83,71 @@ These decisions are already fixed for phase 1:
 - Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
 
+## Required Deployment Parameters
+
+Do not deploy production environments by blindly accepting the chart defaults.
+The following values affect data identity, write reachability, query correctness,
+or installation compatibility.
+
+### Global Monitoring
+
+When deploying `deploy/global-monitoring/`, verify these values:
+
+| Parameter | Required setting | Why it matters |
+| --- | --- | --- |
+| `prometheus.enableRemoteWriteReceiver` | Keep `true` | Global Relay writes summary metrics through Prometheus Remote Write. If this is disabled, Region data cannot reach Global Prometheus. |
+| `prometheus.remoteWrite.relabelOnlyGlobal` | Keep `true` | Global Prometheus must store only `global_*` summary metrics. Disabling this can allow raw pod/container metrics into the Global plane. |
+| `prometheus.service.type` | Set to the access method Regions can reach | Region-side Global Relay must be able to reach the Remote Write receiver. Use `NodePort`, `LoadBalancer`, or an internal network endpoint that is reachable from every Region. |
+| `prometheus.service.nodePort` | Set when using `NodePort` | The port must be in the cluster NodePort range and must match the port used in every Relay `config.remoteWriteEndpoint`. |
+| `globalApiServer.apiService.enabled` | Set `false` on pure Kubernetes Global clusters | Pure Kubernetes clusters usually do not have the Nexus `APIService` CRD. Leaving this enabled can make Helm installation fail. |
+| `globalApiServer.config.prometheusUrl` | Set only when querying an external/custom Prometheus | The default points the API Server at the Prometheus deployed by this chart in the same namespace. Override it if Global Prometheus is external or exposed through a custom Service/DNS name. |
+| `prometheus.persistence.enabled` | Set `true` for production | Without persistence, Prometheus uses ephemeral storage and loses TSDB data after Pod recreation. |
+| `prometheus.persistence.storageClass` | Set when persistence is enabled and no default StorageClass is suitable | A wrong or missing StorageClass can prevent Prometheus from starting or persisting data. |
+
+Minimal pure Kubernetes Global example:
+
+```bash
+helm upgrade --install global-monitoring \
+  deploy/global-monitoring/charts/global-monitoring \
+  --namespace kubesphere-monitoring-system --create-namespace \
+  --set globalApiServer.apiService.enabled=false \
+  --set prometheus.enableRemoteWriteReceiver=true \
+  --set prometheus.remoteWrite.relabelOnlyGlobal=true \
+  --set prometheus.service.type=NodePort \
+  --set prometheus.service.nodePort=31789
+```
+
+### Global Relay
+
+When deploying `deploy/global-relay/` in each Region, set these values
+explicitly:
+
+| Parameter | Required setting | Why it matters |
+| --- | --- | --- |
+| `config.fleet` | Stable, globally unique Region/Fleet identity | This value is emitted as the `fleet` label on all Global Relay metrics. Empty, duplicated, or changed values make Global query results belong to the wrong logical Region. |
+| `config.queryEndpoint` | Current Region unified monitoring / Whizard Gateway query endpoint | Global Relay evaluates recording rules against this endpoint. A wrong endpoint produces empty data, stale data, or data from the wrong Region. |
+| `config.remoteWriteEndpoint` | Region-reachable Global Prometheus `/api/v1/write` URL | This must match the Global Monitoring Service exposure, namespace, DNS, NodePort, or LoadBalancer used by the Global cluster. A mismatch means metrics are not written to Global Prometheus. |
+| `metrics.enabled` | Keep `true` unless health/freshness is intentionally disabled | Region monitoring must scrape Global Relay runtime metrics so compatibility rules can expose Region health and freshness signals. |
+| `config.compatibilityMetricsRules` | Keep `true` unless Global API no longer depends on adapter-compatible health signals | These rules recreate fleet health/freshness metrics used by Global API status behavior. |
+| `config.ruleGroups` | Keep the default phase-1 groups unless a page is intentionally unsupported | Removing a group removes the corresponding `global_*` metrics and can make related Global UI/API data incomplete. |
+
+Minimal Region Relay example:
+
+```bash
+helm upgrade --install global-relay \
+  deploy/global-relay/charts/global-relay \
+  --namespace kubesphere-monitoring-system --create-namespace \
+  --set config.fleet="region-alpha" \
+  --set config.queryEndpoint="http://gateway-whizard-operated.kubesphere-monitoring-system.svc:9090" \
+  --set config.remoteWriteEndpoint="http://<global-node-ip-or-lb>:31789/api/v1/write"
+```
+
+The `config.remoteWriteEndpoint` host, namespace, and port must match the
+actual Global Prometheus endpoint. For example, if Global Monitoring is exposed
+through `NodePort 31789`, every Region Relay must write to that NodePort. If it
+uses in-cluster DNS, the namespace in the DNS name must match the namespace
+where Global Monitoring is installed.
+
 ## Deployment Entry Points
 
 - [deploy/global-relay/README.md](deploy/global-relay/README.md) - Region-side
