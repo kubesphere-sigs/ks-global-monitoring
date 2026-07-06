@@ -1,6 +1,6 @@
 apiVersion: kubesphere.io/v1alpha1
 name: global-relay
-version: 0.4.5
+version: 0.4.6
 displayName:
   zh: Global Relay
   en: Global Relay
@@ -36,6 +36,15 @@ dependencies:
   - name: global-relay
     tags:
       - extension
+externalDependencies:
+  - name: whizard-monitoring
+    type: extension
+    version: '>=1.2.2'
+    required: true
+  - name: whizard-monitoring-pro
+    type: extension
+    version: '>=1.0.1'
+    required: true
 installationMode: HostOnly
 namespace: kubesphere-logging-system
 images:
