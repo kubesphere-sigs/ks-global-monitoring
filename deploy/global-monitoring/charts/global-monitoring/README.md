@@ -14,7 +14,7 @@ This directory contains the deployable plugin packaging for the Global side.
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace
 ```
 
@@ -115,7 +115,7 @@ Chart 默认探针使用根路径 `/healthz` 和 `/readyz`，因为这两个路�
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789

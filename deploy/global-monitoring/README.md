@@ -28,7 +28,7 @@ helm template global-monitoring charts/global-monitoring
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
@@ -63,7 +63,7 @@ To use a different NodePort or switch to `ClusterIP`/`LoadBalancer`, override
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789

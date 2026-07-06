@@ -102,7 +102,7 @@ namespace 变更的影响如下：
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set globalApiServer.apiService.enabled=false \
   --set prometheus.service.type=NodePort \
@@ -223,7 +223,7 @@ prometheus:
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   -f pure-k8s-global-monitoring-values.yaml
 ```
@@ -343,7 +343,7 @@ Region Relay 自身部署 namespace 改为 `kubesphere-monitoring-system` 的影
 ```bash
 helm template global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system \
   --set globalApiServer.apiService.enabled=false \
   --set prometheus.service.type=NodePort \
@@ -457,7 +457,7 @@ curl http://localhost:8080/kapis/global-monitoring.kubesphere.io/v1alpha1/status
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
-  --version <chart-version> \
+  --version 0.2.3 \
   --namespace kubesphere-monitoring-system --create-namespace \
   --set globalApiServer.apiService.enabled=false
 ```
