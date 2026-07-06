@@ -2,27 +2,68 @@
 
 ## Purpose
 
-This repository contains the phase-1 design and implementation for KubeSphere Global monitoring support.
+This repository contains the phase-1 design and implementation for KubeSphere
+Global monitoring support.
 
-This README is the single entry point to the document set.
+This README is the entry point for the current architecture, deployment
+documents, and implementation notes.
+
+## Current Data Path
+
+The default phase-1 path is:
+
+```text
+KubeSphere Region
+  -> Global Relay
+  -> remote_write
+  -> Global Prometheus
+  -> Global API Server
+```
+
+Global Relay is the primary Region-to-Global summary-metrics delivery path. It
+evaluates fixed recording rules against the Region unified monitoring query
+layer and remote_writes `global_*` summary metrics to Global Prometheus.
+
+The older `Region Adapter + Vector Aggregator` path is retained only as an
+alternative/fallback path. Do not treat it as the default implementation path
+unless the requirements explicitly select the Region Adapter alternative.
 
 ## Components
 
-- `region-adapter/` — Region Adapter Go service and plugin packaging
-- `global-apiserver/` — Global API Server Go service
-- `deploy/region-adapter/` — KubeSphere extension package for the Region Adapter
-- `deploy/global-monitoring/` — KubeSphere extension package for Global Prometheus and the Global API Server
+Primary path:
+
+- `deploy/global-relay/` - KubeSphere extension package for the Region-side
+  Global Relay.
+- `deploy/global-monitoring/` - KubeSphere extension package for Global
+  Prometheus and the Global API Server.
+- `global-apiserver/` - Global API Server Go service.
+- `deploy/PURE_K8S_GLOBAL_MONITORING.md` - deployment guide for a pure
+  Kubernetes Global cluster with KubeSphere Region clusters.
+
+Alternative/fallback path:
+
+- `region-adapter/` - Region Adapter Go service.
+- `deploy/region-adapter/` - KubeSphere extension package for the Region
+  Adapter and its Vector Aggregator integration.
 
 ## Recommended Reading Order
 
 If you are new to this work, read the documents in this order:
 
-1. `README.md` — this entry point
-2. [global-monitoring-overview.md](global-monitoring-overview.md) — context and background
-3. [architecture.md](architecture.md) — system architecture and data flow
-4. [region-adapter-spec.md](region-adapter-spec.md) — Region Adapter implementation
-5. [global-query-api-design.md](global-query-api-design.md) — Global API design
-6. [reference.md](reference.md) — reference repositories and supplementary notes
+1. `README.md` - this entry point
+2. [global-monitoring-overview.md](global-monitoring-overview.md) - context,
+   goals, non-goals, scope boundaries, and risks
+3. [architecture.md](architecture.md) - component model, data flow, labels,
+   freshness model, and fixed architecture decisions
+4. [global-query-api-design.md](global-query-api-design.md) - Global API Server
+   query API behavior and response model
+5. [deploy/PURE_K8S_GLOBAL_MONITORING.md](deploy/PURE_K8S_GLOBAL_MONITORING.md)
+   - pure Kubernetes Global deployment guide
+6. [reference.md](reference.md) - reference repositories, platform assumptions,
+   and supplementary notes
+
+Read [region-adapter-spec.md](region-adapter-spec.md) only when working on the
+Region Adapter alternative/fallback path.
 
 ## Core Decisions
 
@@ -30,13 +71,28 @@ These decisions are already fixed for phase 1:
 
 - Global phase 1 only targets monitoring panels and summary views.
 - Multi-cluster Regions must enable KubeSphere global monitoring.
-- Region Adapter depends on the Region unified monitoring query layer.
-- Region Adapter exposes summary metrics through `/metrics`.
-- Existing Vector Aggregator scrapes Region Adapter `/metrics` via plugin-owned Secret configuration.
-- Existing Vector Aggregator remote_writes summary metrics to Global Prometheus.
+- Global Relay is the default Region-to-Global summary-metrics delivery path.
+- Global Relay is a Ruler-based recording-rule service that evaluates fixed
+  PromQL against the Region unified monitoring query layer.
+- Global Relay remote_writes `global_*` summary metrics directly to Global
+  Prometheus.
+- Region Adapter remains a supported alternative/fallback path.
+- The Vector Aggregator scrape path is used only when the Region Adapter
+  alternative is active.
 - Global Prometheus is the only metrics receiver.
-- Global API Server only provides query APIs, not custom ingest APIs.
+- Global API Server provides query APIs only, not custom ingest APIs.
 - Global stores only summary metrics, not full raw pod or container metrics.
+
+## Deployment Entry Points
+
+- [deploy/global-relay/README.md](deploy/global-relay/README.md) - Region-side
+  Global Relay extension package.
+- [deploy/global-monitoring/README.md](deploy/global-monitoring/README.md) -
+  Global-side KubeSphere extension package.
+- [deploy/PURE_K8S_GLOBAL_MONITORING.md](deploy/PURE_K8S_GLOBAL_MONITORING.md)
+  - pure Kubernetes Global deployment guide.
+- [deploy/region-adapter/README.md](deploy/region-adapter/README.md) -
+  Region Adapter alternative/fallback extension package.
 
 ## Document Map
 
@@ -57,21 +113,21 @@ These decisions are already fixed for phase 1:
   - push/delivery model, topology labels, freshness model
   - fixed architecture decisions
 
-### Region Implementation
-
-- [region-adapter-spec.md](region-adapter-spec.md)
-  - Region Adapter module split and responsibilities
-  - runtime behavior and execution flow
-  - scrape and Remote Write delivery model
-  - metric contract (`global_*` metrics)
-  - **completion criteria** — what counts as done for Region Adapter
-
-### Global Implementation
+### Global Query API
 
 - [global-query-api-design.md](global-query-api-design.md)
   - Global API Server query API surface
   - frontend-facing endpoints, response models, query behavior
-  - **completion criteria** — what counts as done for Global API Server, Global Prometheus, and integration
+  - completion criteria for Global API Server, Global Prometheus, and
+    integration
+
+### Region Alternative Path
+
+- [region-adapter-spec.md](region-adapter-spec.md)
+  - Region Adapter alternative path module split and responsibilities
+  - adapter runtime behavior and execution flow
+  - adapter `/metrics` contract and Vector Aggregator integration
+  - completion criteria for Region Adapter fallback compatibility
 
 ### Reference
 
@@ -84,31 +140,30 @@ These decisions are already fixed for phase 1:
 
 ### Scope Decisions
 
-- [`phase1-monitoring-decisions.md`](phase1-monitoring-decisions.md)
-  - aligns Phase-1 PDF requirements with the current monitoring project boundary
+- [phase1-monitoring-decisions.md](phase1-monitoring-decisions.md)
+  - aligns Phase-1 PDF requirements with the current monitoring project
+    boundary
   - lists open decisions, recommended version splits, and next actions
 
-### Entry Point
+### Agent Instructions
 
-- `README.md`
-- `AGENTS.md` — agent-specific reading order and instruction override
-
-## Current Truth
-
-This is the phase-1 data path as currently fixed:
-
-- Region Adapter queries the Region unified monitoring query layer.
-- Region Adapter exposes summary metrics on `/metrics`.
-- Existing Vector Aggregator scrapes the Region Adapter `/metrics` endpoint.
-- Existing Vector Aggregator remote_writes those summary metrics to Global Prometheus.
-- Global API Server queries Global Prometheus summary metrics and shapes product APIs.
+- [AGENTS.md](AGENTS.md) - agent-specific reading order and instruction
+  overrides.
 
 ## Practical Rule
 
 For any new information:
 
-- if it changes system responsibilities or fixed decisions, update `global-monitoring-overview.md`
-- if it changes the component model or data flow, update `architecture.md`
-- if it changes Region implementation, update `region-adapter-spec.md`
-- if it changes frontend/backend query behavior, update `global-query-api-design.md`
-- if it updates reference material, repository pointers, or supplementary notes, update `reference.md`
+- if it changes context, goals, scope, or risks, update
+  `global-monitoring-overview.md`
+- if it changes system responsibilities, component model, or data flow, update
+  `architecture.md`
+- if it changes Global Relay or deployment behavior, update the relevant
+  `deploy/global-relay/`, `deploy/global-monitoring/`, or
+  `deploy/PURE_K8S_GLOBAL_MONITORING.md` documentation
+- if it changes frontend/backend query behavior, update
+  `global-query-api-design.md`
+- if it changes the Region Adapter alternative/fallback path, update
+  `region-adapter-spec.md`
+- if it updates reference material, repository pointers, or supplementary
+  notes, update `reference.md`
