@@ -3,9 +3,17 @@
 本文档说明如何把 Global Monitoring 部署到一个纯 Kubernetes 集群上，同时在
 KubeSphere Region 集群中使用 Global Relay 作为默认指标上报路径。
 
+注意：本文档只适用于不经过 Nexus 的直连、port-forward 或自建 Ingress/Gateway
+访问方式。若 Global 集群实际是 KubeSphere/Nexus 环境，不能关闭
+`globalApiServer.apiService.enabled`，否则 Nexus 无法代理转发
+`/kapis/global-monitoring.kubesphere.io/v1alpha1/*` 请求。
+
 适用场景：
 
 - Global 集群不是 KubeSphere 集群。
+- Global 集群没有 `extension.nexus.kubesphere.io/v1alpha1` `APIService` CRD。
+- Global API Server 通过直连、port-forward、Ingress 或自建网关访问，不通过 Nexus
+  代理。
 - Region 集群仍然是 KubeSphere 环境。
 - Region 侧使用当前仓库默认路径：`global-relay`。
 
@@ -76,7 +84,7 @@ namespace 变更的影响如下：
 | Region Relay Remote Write 地址 | 可能受影响 | 如果 Region 通过 NodePort/LoadBalancer 写入，不受 namespace 影响；如果使用集群内 DNS，必须写成 `global-monitoring-prometheus.kubesphere-monitoring-system.svc:9090`。 |
 | kubectl / helm 命令 | 受影响 | 所有 `-n` / `--namespace` 都应使用 `kubesphere-monitoring-system`。 |
 | PVC 与历史数据 | 受影响 | Prometheus PVC 属于 namespace 资源。已有数据在旧 namespace 时，直接换 namespace 不会自动迁移 TSDB 数据。 |
-| KubeSphere/Nexus APIService URL | 纯 K8s 不启用 | 本指南关闭 `globalApiServer.apiService.enabled`。如果以后启用，APIService 后端 URL 会包含 `.Release.Namespace`。 |
+| KubeSphere/Nexus APIService URL | 纯 K8s 直连场景不启用 | 本指南关闭 `globalApiServer.apiService.enabled`，因此不支持 Nexus 代理转发。KubeSphere/Nexus Global 集群必须使用默认开启的 APIService。 |
 
 结论：
 
@@ -110,15 +118,19 @@ helm registry login hub.kubesphere.com.cn
 本地源码路径 `deploy/global-monitoring/charts/global-monitoring` 只用于开发、
 渲染检查或未发布版本验证，不作为正式部署入口。
 
-`globalApiServer.apiService.enabled=false` 是纯 Kubernetes 环境的必要配置。
-chart 默认会创建 KubeSphere/Nexus 的 `APIService`：
+`globalApiServer.apiService.enabled=false` 只适用于没有 Nexus APIService CRD、且不需要
+Nexus 代理转发的纯 Kubernetes 直连环境。chart 默认会创建 KubeSphere/Nexus 的
+`APIService`：
 
 ```yaml
 apiVersion: extension.nexus.kubesphere.io/v1alpha1
 kind: APIService
 ```
 
-纯 Kubernetes 集群通常没有这个 CRD，不关闭会导致 Helm 安装失败。
+纯 Kubernetes 集群通常没有这个 CRD，不关闭会导致 Helm 安装失败。反过来，如果目标
+集群是 KubeSphere/Nexus Global 集群，则必须保持默认的
+`globalApiServer.apiService.enabled=true`，并按
+[`deploy/global-monitoring/README.md`](global-monitoring/README.md) 的主部署路径安装。
 
 推荐的纯 Kubernetes 基线配置如下：
 
@@ -339,7 +351,7 @@ helm template global-monitoring \
   > /tmp/global-monitoring-rendered.yaml
 ```
 
-确认没有渲染 KubeSphere/Nexus APIService：
+确认纯 Kubernetes 直连场景没有渲染 KubeSphere/Nexus APIService：
 
 ```bash
 grep -n "kind: APIService" /tmp/global-monitoring-rendered.yaml || true
@@ -435,11 +447,12 @@ curl http://localhost:8080/kapis/global-monitoring.kubesphere.io/v1alpha1/status
 
 ## 11. 故障排查
 
-### 11.1 Helm 安装失败并提示 APIService CRD 不存在
+### 11.1 纯 K8s 直连场景 Helm 安装失败并提示 APIService CRD 不存在
 
-原因：`globalApiServer.apiService.enabled` 仍然是 `true`。
+原因：纯 Kubernetes 集群没有 Nexus `APIService` CRD，但
+`globalApiServer.apiService.enabled` 仍然是 `true`。
 
-修复：
+修复：仅在不通过 Nexus 代理转发的纯 K8s 直连场景关闭 APIService。
 
 ```bash
 helm upgrade --install global-monitoring \
@@ -449,7 +462,35 @@ helm upgrade --install global-monitoring \
   --set globalApiServer.apiService.enabled=false
 ```
 
-### 11.2 `/readyz` 返回 503
+### 11.2 KubeSphere/Nexus `/kapis/...` 无法代理转发
+
+原因：KubeSphere/Nexus 主路径依赖 Nexus `APIService`。如果安装时关闭了
+`globalApiServer.apiService.enabled`，Nexus 无法注册
+`global-monitoring.kubesphere.io/v1alpha1`，也就无法把
+`/kapis/global-monitoring.kubesphere.io/v1alpha1/*` 转发到 Global API Server。
+
+检查：
+
+```bash
+helm get values global-monitoring -n kubesphere-monitoring-system
+
+kubectl get apiservice.extension.nexus.kubesphere.io \
+  v1alpha1.global-monitoring.kubesphere.io \
+  -o yaml
+```
+
+预期结果：
+
+- `globalApiServer.apiService.enabled` 为 `true` 或未显式覆盖。
+- `APIService` 资源存在。
+- `spec.url` 指向 Global API Server Service，例如
+  `http://global-monitoring-api-server.kubesphere-monitoring-system.svc:8080`。
+
+修复：在 KubeSphere/Nexus Global 集群按
+[`deploy/global-monitoring/README.md`](global-monitoring/README.md) 的主部署路径重新安装或升级，
+不要使用本纯 K8s 指南中的 `globalApiServer.apiService.enabled=false`。
+
+### 11.3 `/readyz` 返回 503
 
 表示 Global API Server 无法查询 Global Prometheus。
 

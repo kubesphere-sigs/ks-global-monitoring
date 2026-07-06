@@ -30,7 +30,6 @@ helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
   --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
-  --set globalApiServer.apiService.enabled=false \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
 ```
@@ -42,6 +41,10 @@ helm registry login hub.kubesphere.com.cn
 ```
 
 `charts/global-monitoring` 只用于本地开发、渲染检查或未发布版本验证。
+
+KubeSphere/Nexus 环境必须保持 `globalApiServer.apiService.enabled=true`（chart 默认值）。
+否则不会创建 Nexus `APIService`，Nexus 也就无法代理转发
+`/kapis/global-monitoring.kubesphere.io/v1alpha1/*` 到 Global API Server。
 
 ### Remote Write Endpoint
 
@@ -87,7 +90,7 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 | --- | --- | --- | --- |
 | `globalApiServer.enabled` | 是否部署 Global API Server | 需要提供 Global 查询接口时启用；仅需要 Prometheus 接收端时可关闭 | `true` |
 | `globalApiServer.replicaCount` | API Server Pod 副本数 | 生产环境可配置 2 以上保证高可用；单节点测试可保持 1 | `1` |
-| `globalApiServer.apiService.enabled` | 是否创建 Nexus APIService | 需要通过 Nexus/KubeSphere API Server 访问 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 时启用 | `true` |
+| `globalApiServer.apiService.enabled` | 是否创建 Nexus APIService | KubeSphere/Nexus 代理访问 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 的必要条件；只有无 Nexus CRD 的纯 K8s 直连场景才关闭 | `true` |
 | `globalApiServer.image` | API Server 镜像信息 | 使用私有镜像或固定版本时修改 | 见默认值 |
 | `globalApiServer.service` | Service 类型、端口和可选固定 NodePort | 默认 ClusterIP；若需外部访问可改为 NodePort / LoadBalancer | 见默认值 |
 | `globalApiServer.resources` | CPU / 内存请求和限制 | 生产环境必须设置 | `{ limits: { cpu: 500m, memory: 256Mi } }` |
@@ -101,7 +104,18 @@ Global Monitoring 扩展通过 `values.yaml` 中的 `global-monitoring` 键配�
 Global API Server 同时注册 `globalApiServer.config.apiPrefix` 下的完整路径和去掉该前缀后的根路径。
 因此经由 KubeSphere API Server 转发并剥离 `/kapis/global-monitoring.kubesphere.io/v1alpha1` 后，请求 `/workspaces`、`/overview` 等路径仍会命中同一组接口。
 Chart 默认探针使用根路径 `/healthz` 和 `/readyz`，因为这两个路径不依赖对外 API group 前缀。
-当 `globalApiServer.apiService.enabled=true` 时，chart 会创建 `extension.nexus.kubesphere.io/v1alpha1` 的 `APIService`，注册 `global-monitoring.kubesphere.io/v1alpha1` 到 Global API Server Service。
+当 `globalApiServer.apiService.enabled=true` 时，chart 会创建 `extension.nexus.kubesphere.io/v1alpha1` 的 `APIService`，注册 `global-monitoring.kubesphere.io/v1alpha1` 到 Global API Server Service。这是 Nexus 代理转发 `/kapis/global-monitoring.kubesphere.io/v1alpha1/*` 请求的必要资源。
+
+安装后可验证 APIService 是否注册到正确后端：
+
+```bash
+kubectl get apiservice.extension.nexus.kubesphere.io \
+  v1alpha1.global-monitoring.kubesphere.io \
+  -o jsonpath='{.spec.url}{"\n"}'
+```
+
+输出应指向当前 release namespace 下的 Global API Server Service，例如
+`http://global-monitoring-api-server.kubesphere-monitoring-system.svc:8080`。
 
 当 `globalApiServer.service.type=NodePort` 时，也可以显式指定 `globalApiServer.service.nodePort`。
 若留空，则由 Kubernetes 自动分配 NodePort 端口。

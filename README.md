@@ -99,24 +99,28 @@ When deploying `deploy/global-monitoring/`, verify these values:
 | `prometheus.remoteWrite.relabelOnlyGlobal` | Keep `true` | Global Prometheus must store only `global_*` summary metrics. Disabling this can allow raw pod/container metrics into the Global plane. |
 | `prometheus.service.type` | Set to the access method Regions can reach | Region-side Global Relay must be able to reach the Remote Write receiver. Use `NodePort`, `LoadBalancer`, or an internal network endpoint that is reachable from every Region. |
 | `prometheus.service.nodePort` | Set when using `NodePort` | The port must be in the cluster NodePort range and must match the port used in every Relay `config.remoteWriteEndpoint`. |
-| `globalApiServer.apiService.enabled` | Set `false` on pure Kubernetes Global clusters | Pure Kubernetes clusters usually do not have the Nexus `APIService` CRD. Leaving this enabled can make Helm installation fail. |
+| `globalApiServer.apiService.enabled` | Keep `true` for KubeSphere/Nexus Global clusters | Nexus requires the `APIService` resource to register `global-monitoring.kubesphere.io/v1alpha1` and proxy `/kapis/global-monitoring.kubesphere.io/v1alpha1/*` requests to the Global API Server. |
 | `globalApiServer.config.prometheusUrl` | Set only when querying an external/custom Prometheus | The default points the API Server at the Prometheus deployed by this chart in the same namespace. Override it if Global Prometheus is external or exposed through a custom Service/DNS name. |
 | `prometheus.persistence.enabled` | Set `true` for production | Without persistence, Prometheus uses ephemeral storage and loses TSDB data after Pod recreation. |
 | `prometheus.persistence.storageClass` | Set when persistence is enabled and no default StorageClass is suitable | A wrong or missing StorageClass can prevent Prometheus from starting or persisting data. |
 
-Minimal pure Kubernetes Global example:
+Minimal KubeSphere/Nexus Global example:
 
 ```bash
 helm upgrade --install global-monitoring \
   oci://hub.kubesphere.com.cn/global-monitoring/global-monitoring \
   --version <chart-version> \
   --namespace kubesphere-monitoring-system --create-namespace \
-  --set globalApiServer.apiService.enabled=false \
+  --set globalApiServer.apiService.enabled=true \
   --set prometheus.enableRemoteWriteReceiver=true \
   --set prometheus.remoteWrite.relabelOnlyGlobal=true \
   --set prometheus.service.type=NodePort \
   --set prometheus.service.nodePort=31789
 ```
+
+Only disable `globalApiServer.apiService.enabled` for direct-access pure
+Kubernetes validation environments that do not go through Nexus and do not have
+the `extension.nexus.kubesphere.io/v1alpha1` `APIService` CRD installed.
 
 If the OCI registry requires authentication, run `helm registry login
 hub.kubesphere.com.cn` before installing. Use the local chart path
