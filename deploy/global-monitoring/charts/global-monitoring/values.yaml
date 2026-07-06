@@ -20,7 +20,7 @@ globalApiServer:
     registry: docker.io
     repository: birdhk/global-apiserver
     pullPolicy: Always
-    tag: "main"
+    tag: "codex-global-monitoring-api-redesign"
   service:
     type: ClusterIP
     port: 8080
