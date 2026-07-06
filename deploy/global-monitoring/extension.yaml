@@ -1,6 +1,6 @@
 apiVersion: kubesphere.io/v1alpha1
 name: global-monitoring
-version: 0.2.2
+version: 0.2.3
 displayName:
   zh: Global Monitoring
   en: Global Monitoring
@@ -36,7 +36,7 @@ dependencies:
     tags:
       - extension
 installationMode: HostOnly
-namespace: kubesphere-logging-system
+namespace: kubesphere-monitoring-system
 images:
   - docker.io/birdhk/global-apiserver:main
   - docker.io/prom/prometheus:v2.53.0
