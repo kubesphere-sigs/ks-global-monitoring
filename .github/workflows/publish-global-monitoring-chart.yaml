@@ -20,6 +20,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.15.4
+
+      - name: Verify Helm
+        run: helm version --short
+
       - name: Login OCI Registry
         env:
           KUBESPHERE_HUB_USERNAME: ${{ secrets.KUBESPHERE_HUB_USERNAME }}
