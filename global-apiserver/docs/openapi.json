@@ -2135,7 +2135,7 @@
           "ResourceMetrics"
         ],
         "summary": "Platform Metrics",
-        "description": "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, namespaces, storage types, or other supported selectors. Selectors filter the source series first; platform metrics then return the selected scope as an overall aggregate instead of grouping by selector labels. Percentage metrics are calculated from aggregated numerators and denominators. Object storage and independent file-storage metrics are not exposed without workspace-attributable Region source metrics.",
+        "description": "Queries aggregate platform-level metrics across selected fleets, clusters, workspaces, namespaces, storage types, or other supported selectors. Selectors filter the source series first; platform metrics then return the selected scope as an overall aggregate instead of grouping by selector labels. ResourceQuota platform metrics are the exception: `platform_workspace_resourcequota_*` and `platform_namespace_resourcequota_*` return one series per `resource` so quota hard/used values remain interpretable. Percentage metrics are calculated from aggregated numerators and denominators. Object storage and independent file-storage metrics are not exposed without workspace-attributable Region source metrics.",
         "operationId": "platformMetrics",
         "parameters": [
           {

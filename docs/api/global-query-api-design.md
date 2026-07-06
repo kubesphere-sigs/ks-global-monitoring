@@ -63,11 +63,12 @@ example, all-Region CPU usage ratio is computed as
 not as an average of per-Region ratios. `*_percent` names are kept for
 compatibility with existing monitoring APIs, but their values use the existing
 monitoring convention of `0~1` ratios rather than `0~100` percentage points.
-Workspace-specific `platform_workspace_*` metrics are an exception to the
-single-value aggregate shape: they return one series per `fleet + workspace`
-after applying the selected `fleets`, `clusters`, and `workspaces` filters.
-This supports platform pages that use the platform metrics API but need
-workspace-grouped cards or tables.
+`platform_workspace_*` and `platform_namespace_*` metrics keep the platform
+aggregate shape: selectors filter the source series, and the response is
+aggregated across the selected scope. ResourceQuota platform metrics are the
+exception: `platform_workspace_resourcequota_*` and
+`platform_namespace_resourcequota_*` return one series per `resource` so quota
+hard/used values remain interpretable.
 
 Core routes:
 

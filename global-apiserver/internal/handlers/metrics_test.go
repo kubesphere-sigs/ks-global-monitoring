@@ -187,7 +187,7 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 			`count(count by (fleet, cluster) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{}, Value: 2},
 			},
-			`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+			`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{}, Value: 7},
 			},
 			`sum(global_workspace_pvc_total{workspace="ws-a"})`: {
@@ -225,7 +225,7 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 		`sum(global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
 		`count(count by (fleet) (global_namespace_info{workspace="ws-a"}))`,
 		`count(count by (fleet, cluster) (global_namespace_info{workspace="ws-a"}))`,
-		`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
+		`sum(global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`,
 		`sum(global_workspace_pvc_total{workspace="ws-a"})`,
 	}, mock.InstantCalls)
 }
@@ -260,12 +260,13 @@ func TestPlatformMetrics_WorkspaceRatioQuotaAndStorageTypeTemplatesAggregateSele
 		`(sum(global_workspace_cpu_used_cores{workspace="ws-a"}) / sum(global_workspace_cpu_limits_cores{workspace="ws-a"}))`,
 		`(sum(global_workspace_memory_used_bytes{workspace="ws-a"}) / sum(global_workspace_memory_limits_bytes{workspace="ws-a"}))`,
 		`sum(global_workspace_pvc_used_bytes{storage_type=~"BlockStorage|FileStorage",workspace="ws-a"})`,
-		`(sum(global_workspace_resourcequota_used{workspace="ws-a"}) / sum(global_workspace_resourcequota_hard{workspace="ws-a"}))`,
+		`(sum by (resource) (global_workspace_resourcequota_used{workspace="ws-a"}) / sum by (resource) (global_workspace_resourcequota_hard{workspace="ws-a"}))`,
 	}
 	mock := &prometheus.MockClient{InstantResults: map[string][]prometheus.Sample{}}
-	for i, expr := range expressions {
+	for i, expr := range expressions[:3] {
 		mock.InstantResults[expr] = []prometheus.Sample{{Metric: map[string]string{}, Value: float64(i + 1)}}
 	}
+	mock.InstantResults[expressions[3]] = []prometheus.Sample{{Metric: map[string]string{"resource": "limits.cpu"}, Value: 4}}
 	h := New(testConfig(), mock)
 	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&storage_types=BlockStorage,FileStorage&metrics_filter=platform_workspace_cpu_limits_usage_percent|platform_workspace_memory_limits_usage_percent|platform_workspace_pvc_used_bytes_by_storage_type|platform_workspace_resourcequota_usage_percent", nil)
 	rec := httptest.NewRecorder()
@@ -276,10 +277,12 @@ func TestPlatformMetrics_WorkspaceRatioQuotaAndStorageTypeTemplatesAggregateSele
 	var resp MetricsResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Len(t, resp.Results, 4)
-	for _, result := range resp.Results {
+	for _, result := range resp.Results[:3] {
 		require.Len(t, result.Data.Result, 1)
 		assert.Empty(t, result.Data.Result[0].Metric)
 	}
+	require.Len(t, resp.Results[3].Data.Result, 1)
+	assert.Equal(t, map[string]string{"resource": "limits.cpu"}, resp.Results[3].Data.Result[0].Metric)
 	assert.ElementsMatch(t, expressions, mock.InstantCalls)
 }
 
@@ -409,13 +412,13 @@ func TestPlatformMetrics_WorkspacePodStatusTemplates(t *testing.T) {
 func TestPlatformMetrics_NamespaceQuotaAndPodOperationalTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`sum(global_namespace_resourcequota_hard{namespace="ns-a"})`:                                                                {},
-			`sum(global_namespace_resourcequota_used{namespace="ns-a"})`:                                                                {},
-			`(sum(global_namespace_resourcequota_used{namespace="ns-a"}) / sum(global_namespace_resourcequota_hard{namespace="ns-a"}))`: {},
-			`sum(global_namespace_pod_oomkilled_total{namespace="ns-a"})`:                                                               {},
-			`sum(global_namespace_pod_waiting_total{namespace="ns-a"})`:                                                                 {},
-			`sum(global_pod_restart_count{namespace="ns-a"})`:                                                                           {},
-			`sum(increase(global_pod_restart_count{namespace="ns-a"}[1h]))`:                                                             {{Metric: map[string]string{}, Value: 1}},
+			`sum by (resource) (global_namespace_resourcequota_hard{namespace="ns-a"})`:                                                                               {{Metric: map[string]string{"resource": "limits.cpu"}, Value: 10}},
+			`sum by (resource) (global_namespace_resourcequota_used{namespace="ns-a"})`:                                                                               {{Metric: map[string]string{"resource": "limits.cpu"}, Value: 5}},
+			`(sum by (resource) (global_namespace_resourcequota_used{namespace="ns-a"}) / sum by (resource) (global_namespace_resourcequota_hard{namespace="ns-a"}))`: {{Metric: map[string]string{"resource": "limits.cpu"}, Value: 0.5}},
+			`sum(global_namespace_pod_oomkilled_total{namespace="ns-a"})`:                                                                                             {},
+			`sum(global_namespace_pod_waiting_total{namespace="ns-a"})`:                                                                                               {},
+			`sum(global_pod_restart_count{namespace="ns-a"})`:                                                                                                         {},
+			`sum(increase(global_pod_restart_count{namespace="ns-a"}[1h]))`:                                                                                           {{Metric: map[string]string{}, Value: 1}},
 		},
 	}
 	h := New(testConfig(), mock)
@@ -444,10 +447,14 @@ func TestPlatformMetrics_NamespaceQuotaAndPodOperationalTemplates(t *testing.T) 
 		resp.Results[5].MetricName,
 		resp.Results[6].MetricName,
 	})
+	for i := range 3 {
+		require.Len(t, resp.Results[i].Data.Result, 1)
+		assert.Equal(t, map[string]string{"resource": "limits.cpu"}, resp.Results[i].Data.Result[0].Metric)
+	}
 	assert.ElementsMatch(t, []string{
-		`sum(global_namespace_resourcequota_hard{namespace="ns-a"})`,
-		`sum(global_namespace_resourcequota_used{namespace="ns-a"})`,
-		`(sum(global_namespace_resourcequota_used{namespace="ns-a"}) / sum(global_namespace_resourcequota_hard{namespace="ns-a"}))`,
+		`sum by (resource) (global_namespace_resourcequota_hard{namespace="ns-a"})`,
+		`sum by (resource) (global_namespace_resourcequota_used{namespace="ns-a"})`,
+		`(sum by (resource) (global_namespace_resourcequota_used{namespace="ns-a"}) / sum by (resource) (global_namespace_resourcequota_hard{namespace="ns-a"}))`,
 		`sum(global_namespace_pod_oomkilled_total{namespace="ns-a"})`,
 		`sum(global_namespace_pod_waiting_total{namespace="ns-a"})`,
 		`sum(global_pod_restart_count{namespace="ns-a"})`,
@@ -819,10 +826,10 @@ func TestWorkspaceMetrics_SupportsClusterAggregationTemplates(t *testing.T) {
 			`sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 3000},
 			},
-			`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+			`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "workspace": "ws-a"}, Value: 6},
 			},
-			`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`: {
+			`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 2},
 			},
 		},
@@ -852,15 +859,15 @@ func TestWorkspaceMetrics_SupportsClusterAggregationTemplates(t *testing.T) {
 		`sum by (fleet, cluster, workspace) (global_workspace_pvc_requested_bytes{workspace="ws-a"})`,
 		`sum by (fleet, cluster, workspace) (global_workspace_pvc_used_bytes{workspace="ws-a"})`,
 		`sum by (fleet, cluster, workspace) (global_workspace_pvc_total{workspace="ws-a"})`,
-		`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
-		`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{workspace="ws-a"})`,
+		`sum by (fleet, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`,
+		`sum by (fleet, cluster, workspace) (global_ingress_info * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{workspace="ws-a"}))`,
 	}, mock.InstantCalls)
 }
 
 func TestWorkspaceMetrics_RouteTotalDoesNotApplyWorkspaceSelectorToIngress(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{
-			`sum by (fleet, cluster, workspace) (global_ingress_info{cluster="host",namespace="ns-a"} * on(fleet, cluster, namespace) group_left(workspace) global_namespace_info{cluster="host",namespace="ns-a",workspace="ws-a"})`: {
+			`sum by (fleet, cluster, workspace) (global_ingress_info{cluster="host",namespace="ns-a"} * on(fleet, cluster, namespace) group_left(workspace) max by (fleet, cluster, namespace, workspace) (global_namespace_info{cluster="host",namespace="ns-a",workspace="ws-a"}))`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "host", "workspace": "ws-a"}, Value: 1},
 			},
 		},

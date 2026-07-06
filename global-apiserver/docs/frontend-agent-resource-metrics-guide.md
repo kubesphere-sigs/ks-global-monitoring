@@ -319,7 +319,10 @@ filters source series by selectors such as `fleets`, `clusters`, `workspaces`,
 platform aggregate. `platform_workspace_*` metrics therefore do not group by
 `fleet`, `workspace`, or `storage_type`; use `/workspace_metrics`,
 `/cluster_metrics`, or `/namespace_metrics` when a page needs dimensional
-breakdowns.
+breakdowns. ResourceQuota platform metrics are the exception:
+`platform_workspace_resourcequota_*` and `platform_namespace_resourcequota_*`
+return one series per `resource`, because quota hard/used values are not
+meaningful without that label.
 `platform_workspace_pvc_limit` follows the current PVC contract and maps to PVC
 requested bytes; it is not a hard storage quota. Object storage and independent
 file-storage metrics are not exposed until Region source metrics provide a
