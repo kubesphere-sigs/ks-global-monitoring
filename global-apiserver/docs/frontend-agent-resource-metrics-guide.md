@@ -252,6 +252,7 @@ Common metrics:
 - `platform_workload_total`
 - `platform_workspace_total`
 - `platform_namespace_total`
+- `platform_workspace_namespace_total`
 - `platform_workspace_cpu_used_cores`
 - `platform_workspace_cpu_usage` (alias of `platform_workspace_cpu_used_cores`)
 - `platform_workspace_cpu_requests_cores`
