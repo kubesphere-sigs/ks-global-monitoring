@@ -1,0 +1,121 @@
+name: Publish Global Relay Chart
+
+on:
+  push:
+    tags:
+      - 'global-relay-v*'
+  workflow_dispatch:
+    inputs:
+      chart-name:
+        description: '扩展名称 (对应 charts/ 目录下的子目录名)'
+        type: string
+        required: true
+        default: 'global-relay'
+
+permissions:
+  contents: read
+
+jobs:
+  publish-chart:
+    runs-on: k8s-runners
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.15.4
+
+      - name: Verify Helm
+        run: helm version --short
+
+      - name: Parse chart name
+        id: chart-info
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "name=${{ github.event.inputs.chart-name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=global-relay" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate chart exists
+        run: |
+          if [ ! -d "deploy/${{ steps.chart-info.outputs.name }}/charts/${{ steps.chart-info.outputs.name }}" ]; then
+            echo "Error: chart '${{ steps.chart-info.outputs.name }}' not found in deploy/"
+            ls deploy/
+            exit 1
+          fi
+
+      - name: Get chart version from extension.yaml
+        id: chart-version
+        run: |
+          VERSION=$(grep -m1 '^version:' "deploy/${{ steps.chart-info.outputs.name }}/extension.yaml" | awk '{print $2}')
+          if [ -z "$VERSION" ]; then
+            echo "Error: could not read version from extension.yaml"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate tag version matches extension.yaml
+        if: github.event_name == 'push'
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TAG_VERSION="${TAG#global-relay-v}"
+          EXT_VERSION="${{ steps.chart-version.outputs.version }}"
+          if [ "$TAG_VERSION" != "$EXT_VERSION" ]; then
+            echo "Error: tag version ($TAG_VERSION) does not match extension.yaml version ($EXT_VERSION)"
+            exit 1
+          fi
+
+      - name: Get Architecture
+        id: get-architectures
+        run: |
+          ARCH=$(uname -m)
+          if [ "$ARCH" == "x86_64" ]; then
+            ARCH="amd64"
+          elif [ "$ARCH" == "aarch64" ]; then
+            ARCH="arm64"
+          fi
+          echo "arch=$ARCH" >> "$GITHUB_OUTPUT"
+
+      - name: Install KSBuilder
+        run: |
+          KSBUILDER_VERSION=v0.4.7
+          curl -L -O "https://github.com/kubesphere/ksbuilder/releases/download/${KSBUILDER_VERSION}/ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz"
+          sudo tar -zxf "ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz" -C /usr/local/bin/ ksbuilder
+          rm -f "ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz"
+
+      - name: Package chart
+        run: ksbuilder package ${{ steps.chart-info.outputs.name }}
+        working-directory: deploy
+
+      - name: Login OCI Registry
+        env:
+          KUBESPHERE_HUB_USERNAME: ${{ secrets.KUBESPHERE_HUB_USERNAME }}
+          KUBESPHERE_HUB_PASSWORD: ${{ secrets.KUBESPHERE_HUB_PASSWORD }}
+        run: |
+          printf '%s' "$KUBESPHERE_HUB_PASSWORD" | helm registry login hub.kubesphere.com.cn \
+            -u "$KUBESPHERE_HUB_USERNAME" \
+            --password-stdin
+
+      - name: Push chart
+        run: |
+          CHART="${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}.tgz"
+          if [ ! -f "$CHART" ]; then
+            echo "Error: packaged chart not found: $CHART"
+            ls -la
+            exit 1
+          fi
+          helm push "$CHART" oci://hub.kubesphere.com.cn/kubesphere-nexus
+        working-directory: deploy
+
+      - name: Upload packaged chart
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}
+          path: deploy/${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}.tgz
+          if-no-files-found: error
