@@ -46,6 +46,127 @@ func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestPlatformMetrics_AutoRoutesPodTotalToWorkspaceSource(t *testing.T) {
+	expr := `sum(global_workspace_pod_total{workspace="ws-a"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {{Metric: map[string]string{}, Value: 42}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&metrics_filter=platform_pod_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_pod_total", resp.Results[0].MetricName)
+	assert.Empty(t, resp.Results[0].Error)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "42", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_AutoRoutesRunningPodTotalToWorkspaceSource(t *testing.T) {
+	expr := `sum(global_workspace_running_pod_total{workspace="ws-a"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {{Metric: map[string]string{}, Value: 15}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&metrics_filter=platform_running_pod_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_running_pod_total", resp.Results[0].MetricName)
+	assert.Empty(t, resp.Results[0].Error)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "15", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_AutoRoutesWorkloadTotalToWorkspaceSource(t *testing.T) {
+	expr := `sum(global_workspace_workload_total{workspace="ws-a"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {{Metric: map[string]string{}, Value: 7}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?workspaces=ws-a&metrics_filter=platform_workload_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_workload_total", resp.Results[0].MetricName)
+	assert.Empty(t, resp.Results[0].Error)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "7", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_KeepsClusterPodTotalWithoutWorkspaceFilter(t *testing.T) {
+	expr := `sum(global_cluster_pod_total)`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {{Metric: map[string]string{}, Value: 100}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?metrics_filter=platform_pod_total", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 1)
+	assert.Equal(t, "platform_pod_total", resp.Results[0].MetricName)
+	assert.Empty(t, resp.Results[0].Error)
+	require.Len(t, resp.Results[0].Data.Result, 1)
+	assert.Equal(t, "100", resp.Results[0].Data.Result[0].Value[1])
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
+func TestPlatformMetrics_NamespaceOnlyFilterStillRejectedForCountMetrics(t *testing.T) {
+	expr := `sum(global_namespace_cpu_used_cores{namespace="ns1"})`
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			expr: {{Metric: map[string]string{}, Value: 5}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet, "/platform_metrics?namespaces=ns1&metrics_filter=platform_pod_total|platform_namespace_cpu_used_cores", nil)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 2)
+	assert.Equal(t, "platform_pod_total", resp.Results[0].MetricName)
+	assert.Contains(t, resp.Results[0].Error, "does not support workspace or namespace selectors")
+	assert.Equal(t, "platform_namespace_cpu_used_cores", resp.Results[1].MetricName)
+	assert.Empty(t, resp.Results[1].Error)
+	// Only the successful metric issues a PromQL query
+	assert.Equal(t, []string{expr}, mock.InstantCalls)
+}
+
 func TestClusterMetrics_SupportsUsagePercentTemplates(t *testing.T) {
 	mock := &prometheus.MockClient{
 		InstantResults: map[string][]prometheus.Sample{

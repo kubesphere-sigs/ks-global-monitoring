@@ -329,6 +329,17 @@ file-storage metrics are not exposed until Region source metrics provide a
 workspace-attributable signal. Do not treat PVC metrics as object storage or
 product-level file storage.
 
+**Auto-routing for count metrics:**
+`platform_pod_total`, `platform_running_pod_total`, and `platform_workload_total`
+automatically switch to workspace-attributed source data when a `workspaces`
+selector is provided. For example, `platform_pod_total + workspaces=ws-a` queries
+`global_workspace_pod_total` — no need to use `platform_workspace_pod_total`.
+Without a workspace selector, these metrics still return cluster-level totals
+(including system pods/workloads). When routed, the `namespaces` selector is
+stripped from the PromQL because `global_workspace_*` series do not carry a
+`namespace` label. A namespace-only filter (without `workspaces`) will still
+reject these metrics with a `RejectBusinessScope` error.
+
 Physical capacity metrics such as `platform_cpu_usage_percent` support all
 data, Fleet, and cluster selectors. Workspace and namespace selectors should
 use the workspace or namespace request/limit percentage metrics instead.

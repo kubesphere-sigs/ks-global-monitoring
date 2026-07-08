@@ -439,9 +439,11 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 	}
 
 	results := make([]MetricResult, 0, len(templates))
-	for _, tmpl := range templates {
+	for i := range templates {
+		tmpl := &templates[i]
+		autoRouteWorkspaceMetric(tmpl, q.selector)
 		result := MetricResult{MetricName: tmpl.Name}
-		if err := validateMetricTemplateSelector(tmpl, q.selector); err != nil {
+		if err := validateMetricTemplateSelector(*tmpl, q.selector); err != nil {
 			result.Error = err.Error()
 			results = append(results, result)
 			continue
@@ -481,6 +483,29 @@ func (h *Handlers) handleResourceMetrics(w http.ResponseWriter, r *http.Request,
 	response.JSON(w, http.StatusOK, resp)
 }
 
+var workspaceScopeAutoRoute = map[string]string{
+	"platform_pod_total":         `sum(global_workspace_pod_total$selector_without_namespace)`,
+	"platform_running_pod_total": `sum(global_workspace_running_pod_total$selector_without_namespace)`,
+	"platform_workload_total":    `sum(global_workspace_workload_total$selector_without_namespace)`,
+}
+
+// autoRouteWorkspaceMetric rewrites a RejectBusinessScope metric to use the
+// workspace-attributed source series when a workspaces selector is present.
+// When the route applies, the metric's Expr is replaced and RejectBusinessScope
+// is cleared so workspace-scoped queries succeed without a separate metric name.
+// Namespace-only selectors (without workspaces) are not routed and still reject.
+func autoRouteWorkspaceMetric(tmpl *metricTemplate, selector map[string][]string) {
+	if !tmpl.RejectBusinessScope || len(selector["workspace"]) == 0 {
+		return
+	}
+	newExpr, ok := workspaceScopeAutoRoute[tmpl.Name]
+	if !ok {
+		return
+	}
+	tmpl.Expr = newExpr
+	tmpl.RejectBusinessScope = false
+}
+
 func validateMetricTemplateSelector(tmpl metricTemplate, selector map[string][]string) error {
 	if !tmpl.RejectBusinessScope {
 		return nil
@@ -514,6 +539,9 @@ func renderMetricTemplateExpr(expr string, selector map[string][]string) string 
 	}
 	if strings.Contains(expr, "$selector_without_workspace") {
 		expr = strings.ReplaceAll(expr, "$selector_without_workspace", matchers(selectorWithoutLabels(effectiveSelector, "workspace")))
+	}
+	if strings.Contains(expr, "$selector_without_namespace") {
+		expr = strings.ReplaceAll(expr, "$selector_without_namespace", matchers(selectorWithoutLabels(effectiveSelector, "namespace")))
 	}
 	return strings.ReplaceAll(expr, "$selector", matchers(effectiveSelector))
 }

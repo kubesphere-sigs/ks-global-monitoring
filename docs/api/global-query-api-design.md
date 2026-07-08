@@ -70,6 +70,29 @@ exception: `platform_workspace_resourcequota_*` and
 `platform_namespace_resourcequota_*` return one series per `resource` so quota
 hard/used values remain interpretable.
 
+### Workspace-scoped metric auto-routing
+
+Introduced to eliminate the confusing dual-metric-name pattern for workspace-attributable count metrics.
+The following `platform_*` metrics auto-route to `global_workspace_*` source series when a `workspaces` selector is provided:
+
+| Platform metric | Without workspace selector | With workspace selector |
+|----------------|---------------------------|------------------------|
+| `platform_pod_total` | queries `global_cluster_pod_total` (all pods including system) | queries `global_workspace_pod_total` (workspace-attributed pods only) |
+| `platform_running_pod_total` | queries `global_cluster_running_pod_total` | queries `global_workspace_running_pod_total` |
+| `platform_workload_total` | queries `global_cluster_workload_total` (all workloads including system) | queries `global_workspace_workload_total` (workspace-attributed workloads only) |
+
+**Rules:**
+- Auto-routing triggers when the `workspaces` selector is non-empty.
+- When routing, the `namespaces` selector is stripped from the generated PromQL because `global_workspace_*` series do not carry a `namespace` label.
+- If only `namespaces` is present (without `workspaces`), the metric still returns a `RejectBusinessScope` error.
+- These three metrics do not expose a duplicate `platform_workspace_*` name. The same metric name always works: without workspace filtering it returns cluster scope; with workspace filtering it returns workspace scope.
+
+Non-auto-routed physical capacity metrics (`platform_cpu_usage_percent`, `platform_node_total`, etc.) continue to reject workspace and namespace selectors.
+
+### Future direction
+
+The auto-routing pattern can be extended to more metrics if Global Relay emits additional workspace-attributed `global_workspace_*` series. An alternative long-term approach is to emit a unified `global_*` series carrying a `workspace` label from Global Relay directly, eliminating the dual-series pattern at the storage level. See `docs/design/reference.md` for the trade-off analysis.
+
 Core routes:
 
 - `GET /platform_metrics`
