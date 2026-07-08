@@ -166,6 +166,12 @@ func builtInMetricSets() map[string]metricTemplateSet {
 				{Name: "platform_namespace_pod_waiting", Expr: `sum(global_namespace_pod_waiting_total$selector)`},
 				{Name: "platform_namespace_pod_restart_count", Expr: `sum(global_pod_restart_count$selector)`},
 				{Name: "platform_namespace_pod_restart_increase_1h", Expr: `sum(increase(global_pod_restart_count$selector[1h]))`},
+				{Name: "platform_deployment_total", Expr: `count(global_deployment_info$selector)`},
+				{Name: "platform_statefulset_total", Expr: `count(global_statefulset_info$selector)`},
+				{Name: "platform_daemonset_total", Expr: `count(global_daemonset_info$selector)`},
+				{Name: "platform_job_total", Expr: `count(global_job_info$selector)`},
+				{Name: "platform_cronjob_total", Expr: `count(global_cronjob_info$selector)`},
+				{Name: "platform_service_total", Expr: `count(global_service_info$selector)`},
 			},
 		},
 		"region": {
