@@ -110,7 +110,7 @@ jobs:
             ls -la
             exit 1
           fi
-          helm push "$CHART" oci://hub.kubesphere.com.cn/kubesphere-nexus
+          helm push "$CHART" oci://hub.kubesphere.com.cn/charts
         working-directory: deploy
 
       - name: Upload packaged chart
