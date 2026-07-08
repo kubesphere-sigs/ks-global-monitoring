@@ -288,6 +288,11 @@ Common metrics:
 - `platform_workspace_pod_guaranteed`
 - `platform_workspace_pod_burstable`
 - `platform_workspace_pod_besteffort`
+- `platform_workspace_deployment_total`
+- `platform_workspace_statefulset_total`
+- `platform_workspace_daemonset_total`
+- `platform_workspace_job_total`
+- `platform_workspace_service_total`
 - `platform_workspace_resourcequota_hard`
 - `platform_workspace_resourcequota_used`
 - `platform_workspace_resourcequota_usage_percent`

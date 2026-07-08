@@ -46,6 +46,46 @@ func TestClusterMetrics_FiltersSortsAndPagesNamedMetrics(t *testing.T) {
 	}, mock.InstantCalls)
 }
 
+func TestPlatformMetrics_WorkspaceWorkloadTypeCounts(t *testing.T) {
+	mock := &prometheus.MockClient{
+		InstantResults: map[string][]prometheus.Sample{
+			`sum(global_workspace_deployment_total{workspace="ws-a"})`:  {{Metric: map[string]string{}, Value: 10}},
+			`sum(global_workspace_statefulset_total{workspace="ws-a"})`: {{Metric: map[string]string{}, Value: 4}},
+			`sum(global_workspace_daemonset_total{workspace="ws-a"})`:   {{Metric: map[string]string{}, Value: 3}},
+			`sum(global_workspace_job_total{workspace="ws-a"})`:         {{Metric: map[string]string{}, Value: 8}},
+			`sum(global_workspace_service_total{workspace="ws-a"})`:     {{Metric: map[string]string{}, Value: 25}},
+		},
+	}
+	h := New(testConfig(), mock)
+	req := httptest.NewRequest(http.MethodGet,
+		"/platform_metrics?workspaces=ws-a&metrics_filter=platform_workspace_deployment_total|platform_workspace_statefulset_total|platform_workspace_daemonset_total|platform_workspace_job_total|platform_workspace_service_total",
+		nil,
+	)
+	rec := httptest.NewRecorder()
+
+	h.PlatformMetrics(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp MetricsResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Results, 5)
+
+	assert.Equal(t, "platform_workspace_deployment_total", resp.Results[0].MetricName)
+	assert.Equal(t, "10", resp.Results[0].Data.Result[0].Value[1])
+
+	assert.Equal(t, "platform_workspace_statefulset_total", resp.Results[1].MetricName)
+	assert.Equal(t, "4", resp.Results[1].Data.Result[0].Value[1])
+
+	assert.Equal(t, "platform_workspace_daemonset_total", resp.Results[2].MetricName)
+	assert.Equal(t, "3", resp.Results[2].Data.Result[0].Value[1])
+
+	assert.Equal(t, "platform_workspace_job_total", resp.Results[3].MetricName)
+	assert.Equal(t, "8", resp.Results[3].Data.Result[0].Value[1])
+
+	assert.Equal(t, "platform_workspace_service_total", resp.Results[4].MetricName)
+	assert.Equal(t, "25", resp.Results[4].Data.Result[0].Value[1])
+}
+
 func TestPlatformMetrics_AutoRoutesPodTotalToWorkspaceSource(t *testing.T) {
 	expr := `sum(global_workspace_pod_total{workspace="ws-a"})`
 	mock := &prometheus.MockClient{
