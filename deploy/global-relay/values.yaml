@@ -13,10 +13,10 @@ global-relay:
   replicaCount: 1
 
   image:
-    registry: quay.io
-    repository: thanos/thanos
+    registry: hub.kubesphere.com.cn
+    repository: thanosio/thanos
     pullPolicy: IfNotPresent
-    tag: "v0.37.1"
+    tag: "v0.36.1"
 
   imagePullSecrets: []
 
