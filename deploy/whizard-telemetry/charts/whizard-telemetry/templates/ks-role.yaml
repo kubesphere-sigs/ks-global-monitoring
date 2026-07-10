@@ -1,0 +1,104 @@
+{{- if and (ne .Values.platformBackend "ufl") .Values.ksServiceAccount.create }}
+apiVersion: kubesphere.io/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: {{ include "whizard-telemetry.platformServiceAccountName" . }}
+  namespace: {{ include "whizard-telemetry.namespace" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+{{- end }}
+
+{{- if and (ne .Values.platformBackend "ufl") .Values.ksRbac.create }}
+---
+apiVersion: iam.kubesphere.io/v1beta1
+kind: GlobalRole
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - "iam.kubesphere.io"
+    resources:
+      - subjectaccessreviews
+    verbs:
+      - create
+  - apiGroups:
+      - "logging.whizard.io"
+    resources:
+      - '*'
+    verbs:
+      - '*'
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+      - pods
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - cluster.kubesphere.io
+    resources:
+      - clusters
+    verbs:
+      - list
+      - get
+      - watch
+  - nonResourceURLs:
+      - /proxy/prometheus.io/*
+    verbs:
+      - '*'
+---
+apiVersion: iam.kubesphere.io/v1beta1
+kind: GlobalRoleBinding
+metadata:
+  name: {{ template "whizard-telemetry.fullname" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: iam.kubesphere.io
+  kind: GlobalRole
+  name: {{ include "whizard-telemetry.fullname" . }}
+subjects:
+  - apiGroup: kubesphere.io
+    kind: ServiceAccount
+    name: {{ include "whizard-telemetry.platformServiceAccountName" . }}
+    namespace: {{ include "whizard-telemetry.namespace" . }}
+
+---
+apiVersion: iam.kubesphere.io/v1beta1
+kind: GlobalRole
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+rules:
+  - resources:
+      - '*'
+    apiGroups:
+      - 'logging.kubesphere.io'
+      - 'monitoring.kubesphere.io'
+      - 'network.wiztelemetry.io'
+      - 'events.alerting.wiztelemetry.io'
+      - 'metrics.alerting.wiztelemetry.io'
+    verbs:
+      - '*'
+  - nonResourceURLs:
+      - /proxy/monitoring.kubesphere.io/v1beta1/*
+    verbs:
+      - '*'
+
+---
+apiVersion: iam.kubesphere.io/v1beta1
+kind: GlobalRoleBinding
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+roleRef:
+  apiGroup: iam.kubesphere.io
+  kind: GlobalRole
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+subjects:
+  - apiGroup: iam.kubesphere.io
+    kind: Group
+    name: system:authenticated
+{{- end }}

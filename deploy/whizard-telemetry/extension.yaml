@@ -1,0 +1,47 @@
+apiVersion: v1
+name: whizard-telemetry
+version: 2.2.4-nexus
+displayName:
+  zh: WizTelemetry 平台服务
+  en: WizTelemetry Platform Service
+description:
+  zh: |-
+    WizTelemetry 平台服务是 KubeSphere 团队开发的 WizTelemetry 可观测平台中各扩展组件的公共服务。它是各个可观测性扩展组件通用的 APIServer，为所有可观测性扩展组件提供公共的后端平台服务。
+  en: |-
+    WizTelemetry Platform Service is a common service for all observability extensions of KubeSphere's WizTelemetry Observability Platform. It is a common APIServer for all observability extensions, providing common backend platform services for all observability extensions.
+category: observability
+keywords:
+  - APIServer
+  - Observability
+  - Monitoring
+  - Logging
+home: https://kubesphere.com.cn/
+sources: []
+kubeVersion: '>=1.19.0-0'
+ksVersion: '>=4.2.0-0'
+maintainers:
+  - name: KubeSphere
+    email: kubesphere@yunify.com
+dependencies:
+  - name: whizard-telemetry
+    tags:
+      - extension
+  - name: wiz-telemetry-console
+    tags:
+      - extension
+installationMode: HostOnly
+provider:
+  zh:
+    name: 北京青云科技股份有限公司
+    email: kubesphere@yunify.com
+    url: https://kubesphere.com.cn/
+  en:
+    name: QingCloud Technologies
+    email: kubesphere@yunify.com
+    url: https://kubesphere.co/
+staticFileDirectory: static
+icon: ./static/favicon.svg
+images:
+  - hub.kubesphere.com.cn/kubesphere/whizard-telemetry-apiserver:open-access
+  - hub.kubesphere.com.cn/kubesphere/wiz-telemetry-console:latest
+docs: https://docs.kubesphere.com.cn/

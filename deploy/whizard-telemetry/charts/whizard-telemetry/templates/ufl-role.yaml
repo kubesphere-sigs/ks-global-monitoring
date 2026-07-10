@@ -1,0 +1,102 @@
+{{- if eq .Values.platformBackend "ufl" }}
+apiVersion: foundationlayer.io/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: {{ include "whizard-telemetry.platformServiceAccountName" . }}
+  namespace: {{ include "whizard-telemetry.namespace" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+
+---
+apiVersion: iam.foundationlayer.io/v1alpha1
+kind: GlobalRole
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - "iam.kubesphere.io"
+    resources:
+      - subjectaccessreviews
+    verbs:
+      - create
+  - apiGroups:
+      - "logging.whizard.io"
+    resources:
+      - '*'
+    verbs:
+      - '*'
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+      - pods
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - cluster.kubesphere.io
+    resources:
+      - clusters
+    verbs:
+      - list
+      - get
+      - watch
+  - nonResourceURLs:
+      - /proxy/prometheus.io/*
+    verbs:
+      - '*'
+---
+apiVersion: iam.foundationlayer.io/v1alpha1
+kind: GlobalRoleBinding
+metadata:
+  name: {{ template "whizard-telemetry.fullname" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: iam.foundationlayer.io
+  kind: GlobalRole
+  name: {{ include "whizard-telemetry.fullname" . }}
+subjects:
+  - apiGroup: foundationlayer.io
+    kind: ServiceAccount
+    name: {{ include "whizard-telemetry.platformServiceAccountName" . }}
+    namespace: {{ include "whizard-telemetry.namespace" . }}
+
+---
+apiVersion: iam.foundationlayer.io/v1alpha1
+kind: GlobalRole
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+rules:
+  - resources:
+      - '*'
+    apiGroups:
+      - 'logging.kubesphere.io'
+      - 'monitoring.kubesphere.io'
+      - 'network.wiztelemetry.io'
+      - 'events.alerting.wiztelemetry.io'
+      - 'metrics.alerting.wiztelemetry.io'
+    verbs:
+      - '*'
+  - nonResourceURLs:
+      - /proxy/monitoring.kubesphere.io/v1beta1/*
+    verbs:
+      - '*'
+
+---
+apiVersion: iam.foundationlayer.io/v1alpha1
+kind: GlobalRoleBinding
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+roleRef:
+  apiGroup: iam.foundationlayer.io
+  kind: GlobalRole
+  name: {{ include "whizard-telemetry.fullname" . }}-anonymous
+subjects:
+  - apiGroup: iam.foundationlayer.io
+    kind: Group
+    name: system:authenticated
+{{- end }}

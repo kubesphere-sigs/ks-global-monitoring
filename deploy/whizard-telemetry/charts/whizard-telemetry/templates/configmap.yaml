@@ -1,0 +1,77 @@
+{{- if .Values.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "whizard-telemetry.fullname" . }}-config
+  namespace: {{ include "whizard-telemetry.namespace" . }}
+  labels:
+    {{- include "whizard-telemetry.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+  {{- if .Values.config.observability.enabled }}
+    observability:
+      enable: true
+      configs:
+        endpoint: {{ .Values.config.observability.configs.endpoint }}
+    monitoring:
+      kind: 2
+      endpoint: {{ .Values.config.observability.endpoint }}
+  {{- else if .Values.config.monitoring.enabled }}
+    monitoring:
+      kind: {{ .Values.config.monitoring.kind }}
+      endpoint: {{ .Values.config.monitoring.endpoint }}
+  {{- end }}
+    notification:
+{{- toYaml .Values.config.notification | nindent 6 }}
+    logging:
+{{- toYaml .Values.config.logging | nindent 6 }}
+    auditing:
+{{- toYaml .Values.config.auditing | nindent 6 }}
+    events:
+{{- toYaml .Values.config.events | nindent 6 }}
+    ebpf:
+{{- toYaml .Values.config.ebpf | nindent 6 }}
+{{- if eq .Values.platformBackend "ufl" }}
+    ufl:
+      host: {{ .Values.config.ufl.host }}
+    {{- if .Values.config.ufl.qps }}
+      qps: {{ .Values.config.ufl.qps}}
+    {{- end }}
+    {{- if .Values.config.ufl.burst }}
+      burst: {{ .Values.config.ufl.burst }}
+    {{- end }}
+{{- else }}
+    kubesphere:
+      host: {{ .Values.config.kubesphere.host }}
+    {{- if .Values.config.kubesphere.username }}
+      username: {{ .Values.config.kubesphere.username }}
+    {{- end }}
+    {{- if .Values.config.kubesphere.password }}
+      password: {{ .Values.config.kubesphere.password }}
+    {{- end }}
+    {{- if .Values.config.kubesphere.qps }}
+      qps: {{ .Values.config.kubesphere.qps}}
+    {{- end }}
+    {{- if .Values.config.kubesphere.burst }}
+      burst: {{ .Values.config.kubesphere.burst }}
+    {{- end }}
+{{- end }}
+{{- if .Values.config.externalMonitoringTemplate.enabled }}
+    template:
+{{- if .Values.config.externalMonitoringTemplate.content }}
+      file: "/etc/whizard-telemetry/template.yaml"
+{{ else }}
+      file: {{ .Values.config.externalMonitoringTemplate.path }}
+{{- end }}
+{{- end }}
+    tracing:
+{{- toYaml .Values.config.tracing | nindent 6 }}
+{{- with .Values.config.externalMonitoringTemplate.content }}
+  template.yaml: |
+    {{- toYaml . | nindent 4 }}
+{{- end }}
+    eventsAlerting:
+{{- toYaml .Values.config.eventsAlerting | nindent 6 }}
+    metricsAlerting:
+{{- toYaml .Values.config.metricsAlerting | nindent 6 }}
+{{- end }}
