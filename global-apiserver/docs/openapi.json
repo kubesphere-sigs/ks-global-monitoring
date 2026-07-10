@@ -5539,7 +5539,7 @@
             "type": "number"
           },
           "pvcRequestedBytes": {
-            "description": "PVC requested bytes.",
+            "description": "PVC capacity/pre-reserved bytes. The field name is retained for API compatibility.",
             "example": 4294967296,
             "type": "number"
           },
@@ -6374,7 +6374,7 @@
             "type": "number"
           },
           "pvcRequestedBytes": {
-            "description": "PVC requested bytes aggregated by workspace.",
+            "description": "PVC capacity/pre-reserved bytes aggregated by workspace. The field name is retained for API compatibility.",
             "example": 107374182400,
             "type": "number"
           },
@@ -6682,7 +6682,7 @@
       "WorkspaceStorageUsage": {
         "properties": {
           "requestedBytes": {
-            "description": "PVC requested bytes.",
+            "description": "PVC capacity/pre-reserved bytes. The field name is retained for API compatibility.",
             "example": 107374182400,
             "type": "number"
           },

@@ -341,10 +341,10 @@ func TestPlatformMetrics_WorkspaceAggregationTemplates(t *testing.T) {
 				{Metric: map[string]string{}, Value: 4},
 			},
 			`sum(global_workspace_pvc_used_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{}, Value: 5},
+				{Metric: map[string]string{}, Value: 10737418240},
 			},
 			`sum(global_workspace_pvc_requested_bytes{workspace="ws-a"})`: {
-				{Metric: map[string]string{}, Value: 6},
+				{Metric: map[string]string{}, Value: 21474836480},
 			},
 			`count(count by (fleet) (global_namespace_info{workspace="ws-a"}))`: {
 				{Metric: map[string]string{}, Value: 2},

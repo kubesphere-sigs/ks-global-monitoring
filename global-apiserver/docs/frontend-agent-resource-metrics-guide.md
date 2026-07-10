@@ -329,8 +329,9 @@ breakdowns. ResourceQuota platform metrics are the exception:
 `platform_workspace_resourcequota_*` and `platform_namespace_resourcequota_*`
 return one series per `resource`, because quota hard/used values are not
 meaningful without that label.
-`platform_workspace_pvc_limit` follows the current PVC contract and maps to PVC
-requested bytes; it is not a hard storage quota. Object storage and independent
+`platform_workspace_pvc_limit` follows the current compatibility contract and
+maps to PVC capacity/pre-reserved bytes, even though the backing metric keeps
+the historical `requested` name. It is not a ResourceQuota hard value. Object storage and independent
 file-storage metrics are not exposed until Region source metrics provide a
 workspace-attributable signal. Do not treat PVC metrics as object storage or
 product-level file storage.
@@ -486,7 +487,8 @@ Common metrics:
 
 For storage-style workspace views, use PVC metrics:
 `workspace_pvc_requested_bytes`, `workspace_pvc_used_bytes`, and
-`workspace_pvc_requested_usage_percent`. Do not request removed
+`workspace_pvc_requested_usage_percent`. The `requested` name is retained for
+API compatibility; its value is PVC capacity/pre-reserved bytes. Do not request removed
 `workspace_storage_*` filters.
 
 Use `workspace_cluster_total` for the number of clusters containing a
@@ -542,7 +544,8 @@ Common metrics:
 
 For storage-style namespace/project views, use PVC metrics:
 `namespace_pvc_requested_bytes`, `namespace_pvc_used_bytes`, and
-`namespace_pvc_requested_usage_percent`. Do not request removed
+`namespace_pvc_requested_usage_percent`. The `requested` name is retained for
+API compatibility; its value is PVC capacity/pre-reserved bytes. Do not request removed
 `namespace_storage_*` filters.
 
 Namespace traffic metrics are not part of phase 1.

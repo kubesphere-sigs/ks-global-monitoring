@@ -215,7 +215,7 @@ Typical use:
 - `/workspace_metrics?workspaces=system-workspace&metrics_filter=workspace_.*`
 
 Workspace metric templates include CPU/memory used, requests, limits, PVC
-requested/used, workspace ResourceQuota hard/used values, object totals, pod
+capacity/used, workspace ResourceQuota hard/used values, object totals, pod
 phase, and request/limit usage percentages. Request/limit percentage metrics
 use workspace requests or limits as the denominator. Quota percentage metrics
 use workspace ResourceQuota hard values as the denominator.
@@ -230,7 +230,7 @@ Typical use:
 - `/namespace_metrics?workspaces=ws1&metrics_filter=namespace_cpu_used_cores|namespace_cpu_requests_usage_percent&sort_metric=namespace_cpu_requests_usage_percent&page=1&limit=10`
 
 Namespace metric templates include namespace identity, CPU/memory used,
-requests, limits, PVC requested/used, pod/workload totals, pod phase, and
+requests, limits, PVC capacity/used, pod/workload totals, pod phase, and
 request/limit usage percentages. Namespace ingress and egress traffic remain
 unsupported until a stable Region-side namespace traffic source exists.
 
@@ -581,7 +581,8 @@ statefulset, daemonset, job, cronjob, service, and route totals. In phase 1,
 Region Ingress source metrics, such as `kube_ingress_created`, without
 requiring Region monitoring component configuration changes. Workspace
 persistent storage uses PVC semantics: `pvcUsedBytes` is backed by PVC used bytes and
-`pvcRequestedBytes` is backed by PVC requested bytes. The compatibility
+`pvcRequestedBytes` keeps its compatibility name but is backed by PVC capacity bytes
+from `kubelet_volume_stats_capacity_bytes`. The compatibility
 `storageUsedBytes` response field is also populated from PVC used bytes; it is
 not a separate metric and does not include `emptyDir`, `hostPath`, container
 writable layer, or other ephemeral storage.
@@ -606,12 +607,12 @@ platform metrics API as their single integration path:
 - `/platform_metrics?metrics_filter=platform_workspace_.*`
 
 These workspace platform metrics cover CPU/memory used and limits, PVC
-used/requested, Fleet/cluster/route/PVC counts, and pod buckets for total,
+used/capacity, Fleet/cluster/route/PVC counts, and pod buckets for total,
 Running, Succeeded, Failed, Pending, Unknown, OOMKilled, restart count,
 Guaranteed, Burstable, and BestEffort. Most metrics are grouped by
 `fleet + workspace`; `platform_workspace_fleet_total` is grouped by `workspace`
 and counts distinct Fleets containing that workspace. `platform_workspace_pvc_limit`
-maps to PVC requested bytes. Object storage and independent file-storage metrics
+keeps its compatibility name and maps to PVC capacity/pre-reserved bytes. Object storage and independent file-storage metrics
 are intentionally not exposed until the Region source metrics provide a
 workspace-attributable signal; PVC metrics must not be used as product-level
 file storage.
@@ -636,7 +637,7 @@ Replacement using core APIs:
 - `/namespace_metrics?metrics_filter=namespace_.*`
 
 Namespace summaries include CPU and memory usage, requests, and limits, PVC
-requested/used bytes, namespace ResourceQuota hard/used summaries, and pod
+capacity/used bytes, namespace ResourceQuota hard/used summaries, and pod
 operational aggregates such as OOMKilled, waiting, and restart counts. The
 compatibility endpoint supports sorting by the same namespace metric names used
 by `/namespace_metrics`, including computed request/limit and quota usage

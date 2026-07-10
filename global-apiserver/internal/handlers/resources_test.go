@@ -92,8 +92,8 @@ func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_requests_bytes)`: {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_memory_limits_bytes)`:   {},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_requested_bytes)`: {
-				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 7},
-				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 8},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 20},
+				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c2", "workspace": "ws1", "namespace": "default"}, Value: 22},
 			},
 			`sum by (fleet, cluster, workspace, namespace) (global_namespace_pvc_used_bytes)`: {
 				{Metric: map[string]string{"fleet": "fleet-a", "cluster": "c1", "workspace": "ws1", "namespace": "default"}, Value: 9},
@@ -117,9 +117,10 @@ func TestListNamespaces_SeparatesSameNamespaceAcrossClustersAndReturnsPVCFields(
 	require.Len(t, resp.Items, 2)
 	assert.Equal(t, "c1", resp.Items[0].Cluster)
 	assert.Equal(t, 3.0, resp.Items[0].CPURequestsCores)
-	assert.Equal(t, 7.0, resp.Items[0].PVCRequestedBytes)
+	assert.Equal(t, 20.0, resp.Items[0].PVCRequestedBytes)
 	assert.Equal(t, 9.0, resp.Items[0].StorageUsedBytes)
 	assert.Equal(t, "c2", resp.Items[1].Cluster)
+	assert.Equal(t, 22.0, resp.Items[1].PVCRequestedBytes)
 	assert.Equal(t, 10.0, resp.Items[1].PVCUsedBytes)
 	assert.Equal(t, 10.0, resp.Items[1].StorageUsedBytes)
 }

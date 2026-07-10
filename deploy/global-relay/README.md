@@ -86,7 +86,8 @@ helm template global-relay charts/global-relay \
 
 - workspace / namespace 的持久化存储字段采用 PVC 语义：
   - used = `kubelet_volume_stats_used_bytes`
-  - requested = `kube_persistentvolumeclaim_resource_requests_storage_bytes`
+  - requested = `kubelet_volume_stats_capacity_bytes`
+  - `requested` 保留历史字段/指标名，实际语义对齐原始监控中的 PVC 预留量/容量
 - `emptyDir`、`hostPath`、容器 writable layer 等临时或非 PVC 存储不纳入 PVC 统计；如需统计应新增独立的 `ephemeral_storage_*` 或 container filesystem 指标
 - 对象存储和独立文件存储当前不产出 workspace 指标；不能用 PVC 指标冒充对象存储或产品层文件存储
 - region / cluster 的磁盘字段采用 node filesystem 语义：

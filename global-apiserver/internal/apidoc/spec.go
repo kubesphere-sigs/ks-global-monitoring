@@ -865,7 +865,7 @@ func schemaComponents() map[string]any {
 		}, "usedBytes", "requestsBytes", "limitsBytes"),
 		"WorkspaceStorageUsage": obj(map[string]any{
 			"usedBytes":      numSchema("PVC used bytes.", 74616664064),
-			"requestedBytes": numSchema("PVC requested bytes.", 107374182400),
+			"requestedBytes": numSchema("PVC capacity/pre-reserved bytes. The field name is retained for API compatibility.", 107374182400),
 		}, "usedBytes", "requestedBytes"),
 		"WorkspaceResourceUsage": obj(map[string]any{
 			"cpu":     ref("#/components/schemas/WorkspaceCPUUsage"),
@@ -939,7 +939,7 @@ func schemaComponents() map[string]any {
 			"memoryRequestsBytes": numSchema("Requested memory in bytes.", 8589934592),
 			"memoryLimitsBytes":   numSchema("Memory limits in bytes.", 17179869184),
 			"storageUsedBytes":    numSchema("PVC used bytes aggregated by workspace.", 74616664064),
-			"pvcRequestedBytes":   numSchema("PVC requested bytes aggregated by workspace.", 107374182400),
+			"pvcRequestedBytes":   numSchema("PVC capacity/pre-reserved bytes aggregated by workspace. The field name is retained for API compatibility.", 107374182400),
 			"pvcUsedBytes":        numSchema("PVC used bytes aggregated by workspace.", 74616664064),
 			"podTotal":            numSchema("Pod count.", 52),
 			"runningPodTotal":     numSchema("Running pod count.", 51),
@@ -973,7 +973,7 @@ func schemaComponents() map[string]any {
 			"memoryRequestsBytes": numSchema("Requested memory.", 536870912),
 			"memoryLimitsBytes":   numSchema("Memory limits.", 1073741824),
 			"storageUsedBytes":    numSchema("PVC used bytes.", 2147483648),
-			"pvcRequestedBytes":   numSchema("PVC requested bytes.", 4294967296),
+			"pvcRequestedBytes":   numSchema("PVC capacity/pre-reserved bytes. The field name is retained for API compatibility.", 4294967296),
 			"pvcUsedBytes":        numSchema("PVC used bytes.", 2147483648),
 			"podTotal":            numSchema("Pod count.", 10),
 			"runningPodTotal":     numSchema("Running pod count.", 9),

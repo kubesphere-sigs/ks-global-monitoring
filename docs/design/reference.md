@@ -66,7 +66,7 @@ Global Relay path:
 - `kube_pod_container_resource_requests`
 - `kube_pod_container_resource_limits`
 - `kubelet_volume_stats_used_bytes`
-- `kube_persistentvolumeclaim_resource_requests_storage_bytes`
+- `kubelet_volume_stats_capacity_bytes`
 - `kube_node_status_capacity{resource="pods"}`
 - `node:node_filesystem_used_bytes:sum`
 - `node:node_filesystem_bytes_total:sum`
@@ -85,7 +85,7 @@ Current phase-1 implications:
 - this project should adapt Global Relay recording rules to available Region
   query-layer metrics instead of requiring changes to existing Region
   monitoring component configuration
-- namespace/workspace persistent storage fields should use PVC requested/used semantics
+- namespace/workspace persistent storage fields should use PVC capacity/used semantics; the existing `requested` field and metric names are retained for API compatibility
 - emptyDir, hostPath, container writable layer, and other ephemeral storage are
   not included in PVC metrics; they require separate ephemeral/container
   filesystem metrics if needed later
