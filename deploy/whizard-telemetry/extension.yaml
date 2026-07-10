@@ -43,5 +43,5 @@ staticFileDirectory: static
 icon: ./static/favicon.svg
 images:
   - hub.kubesphere.com.cn/kubesphere/whizard-telemetry-apiserver:open-access
-  - hub.kubesphere.com.cn/kubesphere/wiz-telemetry-console:latest
+  - hub.kubesphere.com.cn/kubesphere/wiz-telemetry-console:v2.2.0
 docs: https://docs.kubesphere.com.cn/
