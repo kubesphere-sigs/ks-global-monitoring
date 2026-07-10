@@ -1,11 +1,16 @@
 name: Publish Global Monitoring Chart
 
 on:
-  workflow_dispatch:
   push:
     tags:
-      - 'helm-chart-*'
-      - 'v*'
+      - 'global-monitoring-v*'
+  workflow_dispatch:
+    inputs:
+      chart-name:
+        description: '扩展名称 (对应 charts/ 目录下的子目录名)'
+        type: string
+        required: true
+        default: 'global-monitoring'
 
 permissions:
   contents: read
@@ -28,6 +33,75 @@ jobs:
       - name: Verify Helm
         run: helm version --short
 
+      - name: Parse chart name
+        id: chart-info
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "name=${{ github.event.inputs.chart-name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=global-monitoring" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate extension exists
+        run: |
+          if [ ! -d "deploy/${{ steps.chart-info.outputs.name }}/charts/${{ steps.chart-info.outputs.name }}" ]; then
+            echo "Error: extension '${{ steps.chart-info.outputs.name }}' not found in deploy/"
+            ls deploy/
+            exit 1
+          fi
+
+      - name: Get extension version from extension.yaml
+        id: chart-version
+        run: |
+          VERSION=$(grep -m1 '^version:' "deploy/${{ steps.chart-info.outputs.name }}/extension.yaml" | awk '{print $2}')
+          if [ -z "$VERSION" ]; then
+            echo "Error: could not read version from extension.yaml"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate tag version matches extension.yaml
+        if: github.event_name == 'push'
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TAG_VERSION="${TAG#global-monitoring-v}"
+          EXT_VERSION="${{ steps.chart-version.outputs.version }}"
+          if [ "$TAG_VERSION" != "$EXT_VERSION" ]; then
+            echo "Error: tag version ($TAG_VERSION) does not match extension.yaml version ($EXT_VERSION)"
+            exit 1
+          fi
+
+      - name: Validate embedded chart version matches extension.yaml
+        run: |
+          EXT_VERSION="${{ steps.chart-version.outputs.version }}"
+          CHART_VERSION=$(grep -m1 '^version:' "deploy/${{ steps.chart-info.outputs.name }}/charts/${{ steps.chart-info.outputs.name }}/Chart.yaml" | awk '{print $2}')
+          if [ "$CHART_VERSION" != "$EXT_VERSION" ]; then
+            echo "Error: Chart.yaml version ($CHART_VERSION) does not match extension.yaml version ($EXT_VERSION)"
+            exit 1
+          fi
+
+      - name: Get Architecture
+        id: get-architectures
+        run: |
+          ARCH=$(uname -m)
+          if [ "$ARCH" == "x86_64" ]; then
+            ARCH="amd64"
+          elif [ "$ARCH" == "aarch64" ]; then
+            ARCH="arm64"
+          fi
+          echo "arch=$ARCH" >> "$GITHUB_OUTPUT"
+
+      - name: Install KSBuilder
+        run: |
+          KSBUILDER_VERSION=v0.4.7
+          curl -L -O "https://github.com/kubesphere/ksbuilder/releases/download/${KSBUILDER_VERSION}/ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz"
+          sudo tar -zxf "ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz" -C /usr/local/bin/ ksbuilder
+          rm -f "ksbuilder_${KSBUILDER_VERSION#v}_linux_${{ steps.get-architectures.outputs.arch }}.tar.gz"
+
+      - name: Package KubeSphere extension
+        run: ksbuilder package ${{ steps.chart-info.outputs.name }}
+        working-directory: deploy
+
       - name: Login OCI Registry
         env:
           KUBESPHERE_HUB_USERNAME: ${{ secrets.KUBESPHERE_HUB_USERNAME }}
@@ -37,8 +111,48 @@ jobs:
             -u "$KUBESPHERE_HUB_USERNAME" \
             --password-stdin
 
-      - name: Push Chart to OCI
+      - name: Push KubeSphere extension package
         run: |
-          helm dependency build deploy/global-monitoring/charts/global-monitoring
-          helm package deploy/global-monitoring/charts/global-monitoring
-          helm push global-monitoring-*.tgz oci://hub.kubesphere.com.cn/kubesphere-nexus
+          EXT_TGZ="${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}.tgz"
+          if [ ! -f "$EXT_TGZ" ]; then
+            echo "Error: packaged extension not found: $EXT_TGZ"
+            ls -la
+            exit 1
+          fi
+          helm push "$EXT_TGZ" oci://hub.kubesphere.com.cn/charts
+        working-directory: deploy
+
+      - name: Build and push raw Helm chart
+        run: |
+          set -e
+          NAME="${{ steps.chart-info.outputs.name }}"
+          VERSION="${{ steps.chart-version.outputs.version }}"
+          CHART_DIR="deploy/${NAME}/charts/${NAME}"
+          OUT_DIR="$(pwd)/helm-out"
+          mkdir -p "$OUT_DIR"
+
+          helm dependency build "$CHART_DIR"
+          helm package "$CHART_DIR" --destination "$OUT_DIR"
+
+          CHART_TGZ="${OUT_DIR}/${NAME}-${VERSION}.tgz"
+          if [ ! -f "$CHART_TGZ" ]; then
+            echo "Error: packaged Helm chart not found: $CHART_TGZ"
+            ls -la "$OUT_DIR"
+            exit 1
+          fi
+
+          helm push "$CHART_TGZ" oci://hub.kubesphere.com.cn/kubesphere-nexus
+
+      - name: Upload packaged extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.chart-info.outputs.name }}-extension-${{ steps.chart-version.outputs.version }}
+          path: deploy/${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}.tgz
+          if-no-files-found: error
+
+      - name: Upload packaged Helm chart
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.chart-info.outputs.name }}-helm-${{ steps.chart-version.outputs.version }}
+          path: helm-out/${{ steps.chart-info.outputs.name }}-${{ steps.chart-version.outputs.version }}.tgz
+          if-no-files-found: error
