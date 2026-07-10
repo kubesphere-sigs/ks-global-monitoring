@@ -1,6 +1,6 @@
 apiVersion: kubesphere.io/v1alpha1
 name: global-relay
-version: 0.5.0
+version: 0.5.1
 displayName:
   zh: Global Relay
   en: Global Relay
