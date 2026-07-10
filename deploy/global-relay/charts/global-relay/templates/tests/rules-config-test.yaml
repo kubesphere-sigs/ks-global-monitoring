@@ -80,7 +80,8 @@ spec:
           echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_oomkilled_total' || { echo "missing namespace pod OOMKilled rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'global_namespace_pod_waiting_total' || { echo "missing namespace pod waiting rule" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'kube_pod_container_status_waiting_reason' || { echo "namespace pod waiting rule does not use waiting reason source" >&2; exit 1; }
-          echo "${RECORDING_RULES}" | grep -q 'container!="",container!="POD",image!=""' || { echo "container usage rules do not filter empty container/image series" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'container!="",container!="POD"' || { echo "container usage rules do not prefer real container series" >&2; exit 1; }
+          echo "${RECORDING_RULES}" | grep -q 'unless on(cluster, namespace, pod)' || { echo "container usage rules do not fall back to pod-level series safely" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'kubelet_volume_stats_capacity_bytes' || { echo "PVC requested/capacity rules do not use kubelet volume capacity" >&2; exit 1; }
           echo "${RECORDING_RULES}" | grep -q 'kubelet_volume_stats_used_bytes' || { echo "PVC used rules do not use kubelet volume used bytes" >&2; exit 1; }
           ! echo "${RECORDING_RULES}" | grep -q 'kube_persistentvolumeclaim_resource_requests_storage_bytes' || { echo "PVC requested rules still use PVC spec request bytes" >&2; exit 1; }
